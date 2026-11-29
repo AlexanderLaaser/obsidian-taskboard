@@ -4,7 +4,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Features
 
-- **Home:** today at a glance, quick add (`Write report #Work !high @14:30`), overdue and backlog suggestions.
+- **Home:** your daily overview. It lists what is due today, sorted by time and priority, and adds quick add (`Write report #Work !high @14:30`), overdue tasks and suggestions from your backlog.
 - **Planner:** weekly and monthly view, drag tasks onto days, backlog panel.
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, category, target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
@@ -12,7 +12,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Views
 
-**Home:** today at a glance with quick add, overdue tasks, backlog suggestions and a progress bar.
+**Home:** your daily overview: today's tasks (sorted by time, then priority), overdue items, backlog suggestions, quick add and a progress bar for what you finished today.
 
 ![Home](docs/images/home.png)
 
@@ -26,7 +26,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Install
 
-**With BRAT (recommended for now):** install the *BRAT* plugin, run *BRAT: Add a beta plugin* and enter `AlexanderLaaser/obsidian-taskboard`.
+**With BRAT (recommended for now):** [BRAT](https://github.com/TfTHacker/obsidian42-brat) (Beta Reviewers Auto-update Tester) is a community plugin that installs plugins straight from a GitHub repository and keeps them updated. Install it from *Settings → Community plugins*, run *BRAT: Add a beta plugin* and enter `AlexanderLaaser/obsidian-taskboard`.
 
 **Manually:**
 
@@ -86,6 +86,10 @@ OBSIDIAN_VAULT=/path/to/vault npm run dev   # watch mode, copies into the vault'
 ```
 
 Releases: `npm version <x.y.z>` updates `manifest.json` and `versions.json`; push the commit and the tag `<x.y.z>` and the release workflow publishes the assets.
+
+## Contributing
+
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
