@@ -1,0 +1,55 @@
+<script lang="ts">
+  import { nextStatus, PRIORITY_LABEL, STATUS_LABEL, type Task } from "../model/task";
+  import type { TaskStore } from "../store";
+  import { icon } from "./icons";
+  import Timer from "./Timer.svelte";
+  import { showTaskMenu } from "./taskMenu";
+
+  let {
+    task,
+    store,
+    onopen,
+    pending = false,
+    compact = false,
+    neutral = false,
+  }: {
+    task: Task;
+    store: TaskStore;
+    onopen: (id: string) => void;
+    pending?: boolean;
+    compact?: boolean;
+    /** No status colour: used where the surrounding column already shows the status. */
+    neutral?: boolean;
+  } = $props();
+</script>
+
+<div class="tb-item status-{task.status}" class:is-compact={compact} class:is-neutral={neutral}>
+  <button
+    class="tb-status-bar"
+    title="Status: {STATUS_LABEL[task.status]} – click to change"
+    aria-label="Change status, currently {STATUS_LABEL[task.status]}"
+    onclick={() => store.update(task.id, { status: nextStatus(task.status) })}
+  ></button>
+  <div
+    class="tb-body"
+    role="button"
+    tabindex="0"
+    onclick={() => onopen(task.id)}
+    oncontextmenu={(e) => showTaskMenu(task, e)}
+    onkeydown={(e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onopen(task.id);
+      }
+    }}
+  >
+    <div class="tb-title">{#if task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}</div>
+    <div class="tb-tags">
+      {#if task.category}<span class="tb-tag tb-time" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
+      <span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>
+      <Timer {task} {store} control={false} />
+      <span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>
+      {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,92 @@
+# Taskboard
+
+A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Board. Every task is a plain Markdown file in your vault, so your data stays yours.
+
+## Features
+
+- **Home:** today at a glance, quick add (`Write report #Work !high @14:30`), overdue and backlog suggestions.
+- **Planner:** weekly and monthly view, drag tasks onto days, backlog panel.
+- **Board:** Open, In progress, On hold, Done; drag between columns.
+- **Tasks:** priority, category, target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
+- **Time tracking:** play/pause per task, several timers at once, stored as `timeSpent` (seconds) in the frontmatter.
+
+## Views
+
+**Home:** today at a glance with quick add, overdue tasks, backlog suggestions and a progress bar.
+
+![Home](docs/images/home.png)
+
+**Planner:** weekly or monthly, drag tasks onto days; the backlog panel holds undated tasks.
+
+![Planner](docs/images/planner.png)
+
+**Board:** Kanban columns by status; drag cards between them.
+
+![Board](docs/images/board.png)
+
+## Install
+
+**With BRAT (recommended for now):** install the *BRAT* plugin, run *BRAT: Add a beta plugin* and enter `AlexanderLaaser/obsidian-taskboard`.
+
+**Manually:**
+
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/AlexanderLaaser/obsidian-taskboard/releases/latest).
+2. Put them into `<your vault>/.obsidian/plugins/taskboard/`.
+3. Reload Obsidian and enable **Taskboard** under *Settings → Community plugins*.
+
+Open it with the ribbon icon or the command **Taskboard: Open board**. Requires Obsidian 1.6.6 or newer; works on desktop and mobile.
+
+## Where tasks live
+
+Tasks are Markdown files in `Tasks/Items` (parked ones in `Tasks/Outbox`). Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.
+
+```markdown
+---
+id: t-20261129-a1b2
+title: Write report
+status: in-progress
+priority: high
+vault: work
+targetDate: 2026-12-01
+targetTime: "14:30"
+timeSpent: 1800
+---
+Notes go here.
+```
+
+## Multiple vaults
+
+Each task has a **Vault** field (for example `private` or `work`), so one board can plan across several vaults.
+
+1. In *Settings → Taskboard*, set a **Vault name** for the current vault.
+2. Under **Other vaults**, add the name and the folder path of each other vault (on desktop, with the folder button). The path is the folder that contains the `Tasks` folder. Paths are stored per device.
+
+How a task reaches its vault:
+
+| Situation | What happens |
+| --- | --- |
+| Task is for the open vault | Saved in its `Tasks/Items`. |
+| Desktop, other vault configured | Written straight into that vault's `Tasks/Items`. |
+| Mobile, or other vault not reachable | Saved in the open vault's `Tasks/Outbox` and shown as "awaiting delivery". |
+| Later, on a desktop with the other vault configured | The outbox is delivered automatically; tasks in an outbox that are addressed to the open vault are imported. |
+
+With Obsidian Sync (or any sync tool) the outbox travels along, so a task created on your phone for another vault arrives there the next time your desktop runs.
+
+## Privacy and security
+
+No network access, no telemetry. The plugin only reads and writes the `Tasks` folders of your vault and of the other vaults you configure. Details in [SECURITY.md](SECURITY.md).
+
+## Development
+
+```bash
+npm ci
+npm test
+npm run build          # production build -> main.js
+OBSIDIAN_VAULT=/path/to/vault npm run dev   # watch mode, copies into the vault's plugins folder
+```
+
+Releases: `npm version <x.y.z>` updates `manifest.json` and `versions.json`; push the commit and the tag `<x.y.z>` and the release workflow publishes the assets.
+
+## License
+
+[MIT](LICENSE)

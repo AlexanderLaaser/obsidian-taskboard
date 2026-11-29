@@ -1,0 +1,10 @@
+{
+  "id": "taskboard",
+  "name": "Taskboard",
+  "version": "1.0.0",
+  "minAppVersion": "1.6.6",
+  "description": "A task board with weekly and monthly planning. Every task is a Markdown file in your vault.",
+  "author": "Alexander Laaser",
+  "isDesktopOnly": false,
+  "authorUrl": "https://github.com/AlexanderLaaser"
+}

@@ -1,0 +1,167 @@
+<script lang="ts">
+  import { Component, MarkdownRenderer, type App } from "obsidian";
+  import { getContext, untrack } from "svelte";
+  import { PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Status, type Task } from "../model/task";
+  import type { TaskStore } from "../store";
+  import { icon } from "./icons";
+  import Timer from "./Timer.svelte";
+  import { mountNotesEditor, type NotesEditor } from "./notesEditor";
+  import { showTaskMenu } from "./taskMenu";
+
+  let {
+    task,
+    store,
+    onopen,
+    pending = false,
+    action,
+    postpone,
+  }: {
+    task: Task;
+    store: TaskStore;
+    onopen: (id: string) => void;
+    pending?: boolean;
+    /** Main shortcut for this task, e.g. "Today" for overdue tasks. */
+    action?: { label: string; run: () => void };
+    /** Moves the task to tomorrow. */
+    postpone?: () => void;
+  } = $props();
+
+  const app = getContext<App>("app");
+
+  let editing = $state(false);
+  let draft = untrack(() => task.notes);
+  let timer: number | null = null;
+  let editor: NotesEditor | null = null;
+
+  /** Shows the notes as rendered Markdown (headings, lists, checkboxes ...). */
+  function preview(el: HTMLElement) {
+    const component = new Component();
+    component.load();
+    $effect(() => {
+      const markdown = task.notes;
+      el.empty();
+      if (markdown.trim() === "") return;
+      void MarkdownRenderer.render(app, markdown, el, "", component);
+    });
+    return { destroy: () => component.unload() };
+  }
+
+  /** Ticking a rendered checkbox writes the change back into the notes. */
+  function onNotesClick(event: MouseEvent) {
+    const box = event.target instanceof HTMLInputElement && event.target.type === "checkbox" ? event.target : null;
+    if (!box) {
+      // A click on a link follows the link; anywhere else starts editing.
+      if (!(event.target instanceof HTMLElement && event.target.closest("a"))) editing = true;
+      return;
+    }
+    const boxes = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+    const index = boxes.indexOf(box);
+    const lines = task.notes.split("\n");
+    let seen = -1;
+    for (let i = 0; i < lines.length; i++) {
+      const m = /^(\s*[-*+] \[)([ xX])(\].*)$/.exec(lines[i]);
+      if (m && ++seen === index) {
+        lines[i] = `${m[1]}${m[2] === " " ? "x" : " "}${m[3]}`;
+        break;
+      }
+    }
+    store.update(task.id, { notes: lines.join("\n") });
+  }
+
+  /** Inline editing with Obsidian's own editor, same as in the dialog. */
+  function edit(el: HTMLElement) {
+    draft = task.notes;
+    editor = mountNotesEditor(app, el, draft, (value) => {
+      draft = value;
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(save, 500);
+    });
+    editor.focus();
+    return {
+      destroy: () => {
+        editor?.destroy();
+        editor = null;
+      },
+    };
+  }
+
+  function save() {
+    if (timer !== null) window.clearTimeout(timer);
+    timer = null;
+    if (draft !== task.notes) store.update(task.id, { notes: draft });
+  }
+
+  function finish() {
+    save();
+    editing = false;
+  }
+
+  function onFocusOut(event: FocusEvent) {
+    const box = event.currentTarget as HTMLElement;
+    // Wait a tick: focus moving between parts of the editor must not close it.
+    window.setTimeout(() => {
+      if (editing && !box.contains(document.activeElement)) finish();
+    }, 0);
+  }
+
+  const toggleDone = () => store.update(task.id, { status: task.status === "done" ? "open" : "done" });
+</script>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="tb-ht status-{task.status}" class:has-actions={!!action || !!postpone} oncontextmenu={(e) => showTaskMenu(task, e)}>
+  <button
+    class="tb-ht-check"
+    class:is-done={task.status === "done"}
+    title={task.status === "done" ? "Mark as open" : "Mark as done"}
+    aria-label={task.status === "done" ? "Mark as open" : "Mark as done"}
+    onclick={toggleDone}
+  >
+    {#if task.status === "done"}✓{/if}
+  </button>
+
+  <div class="tb-ht-main">
+    <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
+      {#if task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}
+    </div>
+
+    <div class="tb-ht-meta">
+      <span class="tb-ht-pillwrap" data-status={task.status}><span use:icon={"loader-circle"}></span>
+      <select class="tb-ht-pill" data-status={task.status} value={task.status} aria-label="Status" onchange={(e) => store.update(task.id, { status: e.currentTarget.value as Status })}>
+        {#each STATUSES as s (s)}<option value={s}>{STATUS_LABEL[s]}</option>{/each}
+      </select></span>
+      <span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>
+      {#if task.category}<span class="tb-tag tb-time" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
+      <span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>
+      {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
+    </div>
+
+    {#if editing}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="tb-ht-editor" use:edit onfocusout={onFocusOut} onkeydown={(e) => e.key === "Escape" && finish()}></div>
+    {:else}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="tb-ht-notes" class:is-empty={task.notes.trim() === ""} onclick={onNotesClick}>
+        {#if task.notes.trim() === ""}
+          <span class="tb-ht-placeholder">Add a description…</span>
+        {:else}
+          <div class="tb-ht-rendered markdown-rendered" use:preview></div>
+        {/if}
+      </div>
+    {/if}
+  </div>
+
+  <div class="tb-ht-timer"><Timer {task} {store} /></div>
+
+  <div class="tb-ht-actions">
+    {#if action}
+      <button class="tb-ht-move" onclick={action.run} title="Move to today">
+        <span use:icon={"sun"}></span>{action.label}
+      </button>
+    {/if}
+    {#if postpone}
+      <button class="tb-ht-move" onclick={postpone} title="Move to tomorrow">
+        Tomorrow<span use:icon={"arrow-right"}></span>
+      </button>
+    {/if}
+  </div>
+</div>

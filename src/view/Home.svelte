@@ -1,0 +1,147 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { addDays, toKey } from "../model/dates";
+  import { buildHome, OVERDUE_LIMIT, parseQuickAdd, type HomeData } from "../model/home";
+  import type { TaskStore } from "../store";
+  import type { NewTaskInit } from "./dnd";
+  import HomeTask from "./HomeTask.svelte";
+
+  let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
+
+  const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], alsoInProgress: [], tomorrow: [], suggestions: [] };
+  let home: HomeData = $state(empty);
+  let todayKey = $state(toKey(new Date()));
+  let pendingIds: Set<string> = $state(new Set());
+  let quick = $state("");
+  let showTomorrow = $state(false);
+
+  $effect(() => {
+    const refresh = () => {
+      const now = new Date();
+      todayKey = toKey(now);
+      home = buildHome(store.all(), todayKey, toKey(addDays(now, 1)));
+      pendingIds = new Set(store.all().filter((t) => store.isPending(t.id)).map((t) => t.id));
+    };
+    untrack(refresh);
+    return store.subscribe(refresh);
+  });
+
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const dateLabel = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+  const total = $derived(home.today.length + home.doneToday.length);
+  const percent = $derived(total === 0 ? 0 : Math.round((home.doneToday.length / total) * 100));
+
+  function addQuick() {
+    const parsed = parseQuickAdd(quick);
+    if (parsed.title === "") return;
+    store.create({ title: parsed.title, category: parsed.category, priority: parsed.priority, targetDate: todayKey, targetTime: parsed.time });
+    quick = "";
+  }
+
+  const tomorrowKey = () => toKey(addDays(new Date(), 1));
+  const moveToToday = (id: string) => store.setDay(id, todayKey);
+  const moveToTomorrow = (id: string) => store.setDay(id, tomorrowKey());
+  const allToToday = () => home.overdueAll.forEach((t) => moveToToday(t.id));
+</script>
+
+<div class="tb-home">
+  <header class="tb-home-head">
+    <div>
+      <h2>{greeting}</h2>
+      <div class="tb-home-date">{dateLabel}</div>
+    </div>
+  </header>
+
+  <div class="tb-home-grid">
+  <div class="tb-home-main">
+  <div class="tb-home-add">
+    <input
+      type="text"
+      placeholder="Add a task for today …"
+      bind:value={quick}
+      onkeydown={(e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), addQuick())}
+    />
+    <button title="New task with all fields" aria-label="New task" onclick={() => oncreate({ targetDate: todayKey })}>+</button>
+  </div>
+  <div class="tb-home-hint">Shortcuts: <code>#Category</code>, <code>!high</code> / <code>!medium</code> / <code>!low</code> and <code>@14:30</code>, e.g. “Call Anna #Work !high @14:30”.</div>
+
+  {#if home.overdue.length > 0}
+    <section class="tb-home-section">
+      <div class="tb-home-section-head">
+        <h3 class="is-overdue">Overdue ({home.overdueAll.length})</h3>
+        <button class="tb-link" onclick={allToToday}>Move all to today</button>
+      </div>
+      {#each home.overdue as task (task.id)}
+        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
+      {/each}
+      {#if home.overdueAll.length > OVERDUE_LIMIT}
+        <div class="tb-home-more">Showing the {OVERDUE_LIMIT} oldest of {home.overdueAll.length}. The rest follows as you clear these.</div>
+      {/if}
+    </section>
+  {/if}
+
+  <section class="tb-home-section">
+    <div class="tb-home-section-head"><h3>Today ({home.today.length})</h3></div>
+    {#each home.today as task (task.id)}
+      <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} postpone={() => moveToTomorrow(task.id)} />
+    {:else}
+      <div class="tb-home-empty">
+        {total > 0 ? "All done for today. Nice work!" : "Nothing planned for today. Add a task above or pull one from your backlog below."}
+      </div>
+    {/each}
+  </section>
+
+  {#if home.alsoInProgress.length > 0}
+    <section class="tb-home-section">
+      <div class="tb-home-section-head"><h3>Also in progress ({home.alsoInProgress.length})</h3></div>
+      {#each home.alsoInProgress as task (task.id)}
+        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
+      {/each}
+    </section>
+  {/if}
+
+  <section class="tb-home-section">
+    <div class="tb-home-section-head">
+      <h3>Done today ({home.doneToday.length})</h3>
+      <div class="tb-home-progress" title="{home.doneToday.length} of {total} done today">
+        <span>{home.doneToday.length} / {total} done</span>
+        <div class="tb-home-bar"><div class="tb-home-bar-fill" style="width: {percent}%"></div></div>
+      </div>
+    </div>
+    {#each home.doneToday as task (task.id)}
+      <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} />
+    {:else}
+      <div class="tb-home-empty">Nothing done yet today.</div>
+    {/each}
+  </section>
+  </div>
+
+  <aside class="tb-home-side">
+  {#if home.suggestions.length > 0}
+    <section class="tb-home-section">
+      <div class="tb-home-section-head"><h3>From your backlog</h3></div>
+      {#each home.suggestions as task (task.id)}
+        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
+      {/each}
+    </section>
+  {/if}
+
+  {#if home.tomorrow.length > 0}
+    <section class="tb-home-section">
+      <div class="tb-home-section-head">
+        <h3>Tomorrow ({home.tomorrow.length})</h3>
+        <button class="tb-link" onclick={() => (showTomorrow = !showTomorrow)}>{showTomorrow ? "Hide" : "Show"}</button>
+      </div>
+      {#if showTomorrow}
+        {#each home.tomorrow as task (task.id)}
+          <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
+        {/each}
+      {/if}
+    </section>
+  {/if}
+  </aside>
+  </div>
+</div>
