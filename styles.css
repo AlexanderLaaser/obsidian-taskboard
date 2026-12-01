@@ -183,7 +183,7 @@
 .tb-title {
   max-width: 100%;
   text-align: left;
-  font-size: var(--font-ui-medium);
+  font-size: calc(var(--font-ui-medium) - 1px);
   font-weight: var(--font-bold);
   overflow-wrap: anywhere;
 }
@@ -530,7 +530,7 @@
 
 .tb-week {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tb-cols, 7), minmax(0, 1fr));
   gap: var(--size-4-2);
   min-height: 100%;
 }
@@ -545,7 +545,7 @@
 .tb-month-head,
 .tb-month-row {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tb-cols, 7), minmax(0, 1fr));
   gap: var(--size-4-1);
 }
 
@@ -696,9 +696,13 @@
   align-items: start;
 }
 
+.tb-home-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+
+.tb-home-side-toggle { display: inline-flex; align-items: center; gap: var(--size-4-1); }
+.tb-home-side-toggle .svg-icon { width: 14px; height: 14px; }
+.tb-home-more .tb-link { display: inline; margin-left: var(--size-4-1); text-decoration: underline; }
+
 .tb-home-side {
-  position: sticky;
-  top: 0;
   padding-top: var(--size-4-1);
 }
 
@@ -719,9 +723,17 @@
 }
 
 .tb-home-add button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-2);
   height: 40px;
-  width: 40px;
-  font-size: 1.3em;
+  padding: 0 var(--size-4-4);
+  white-space: nowrap;
+}
+
+.tb-home-add button .svg-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .tb-home-hint {
@@ -803,31 +815,6 @@
   background: rgba(var(--tb-color), 0.06);
 }
 
-.tb-ht-check.tb-ht-check {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-top: 2px;
-  padding: 0;
-  border: 2px solid var(--text-faint);
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-on-accent);
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.tb-ht-check.tb-ht-check:hover {
-  background: var(--background-modifier-hover);
-}
-
-.tb-ht-check.tb-ht-check.is-done {
-  background: rgb(var(--tb-done));
-  border-color: rgb(var(--tb-done));
-}
-
 .tb-ht-main {
   flex: 1;
   min-width: 0;
@@ -837,7 +824,7 @@
 }
 
 .tb-ht-title {
-  font-size: var(--font-ui-large);
+  font-size: calc(var(--font-ui-large) - 3px);
   font-weight: var(--font-bold);
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -849,8 +836,6 @@
 }
 
 .tb-ht-notes {
-  max-height: 11em;
-  overflow-y: auto;
   cursor: text;
   color: var(--text-muted);
   font-size: var(--font-ui-small);
@@ -946,24 +931,23 @@
 /* The move buttons float over the top right corner, so text fields can use the full row width. */
 .tb-ht-actions {
   position: absolute;
-  bottom: var(--size-4-3);
+  top: var(--size-4-3);
   right: var(--size-4-3);
   z-index: 1;
   display: flex;
-  flex-direction: row;
-  gap: var(--size-4-2);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--size-4-1);
   opacity: 0;
   transition: opacity 0.1s;
 }
 
-/* The timer sits in the top right corner and is always visible. */
+/* The timer is the first element of the row, always visible; without it the title starts at the left edge. */
 .tb-ht-timer {
-  position: absolute;
-  top: var(--size-4-3);
-  right: var(--size-4-3);
-  z-index: 1;
+  flex: none;
+  min-width: 36px;
 }
-.tb-ht-timer .tb-timer { gap: var(--size-4-2); font-size: var(--font-ui-small); }
+.tb-ht-timer .tb-timer { flex-direction: column; align-items: center; gap: 2px; font-size: var(--font-ui-xsmall); }
 .tb-ht-timer .tb-timer-btn {
   width: 32px;
   height: 32px;
@@ -974,7 +958,8 @@
 .tb-ht-timer .tb-timer-btn .svg-icon { width: 16px; height: 16px; }
 .tb-ht-timer .tb-timer.is-running { color: rgb(var(--tb-timer)); }
 .tb-ht-timer .tb-timer.is-running .tb-timer-btn { background: rgb(var(--tb-timer)); color: #fff; }
-.tb-ht .tb-ht-title { padding-right: 120px; }
+/* Only rows with move buttons reserve room for them. */
+.tb-ht.has-actions .tb-ht-title { padding-right: 120px; }
 
 .tb-ht:has(.tb-ht-editor) .tb-ht-actions {
   display: none;
@@ -994,8 +979,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--size-4-2);
-  min-width: 100px;
-  height: 28px;
+  min-width: 0;
+  height: 24px;
   padding: 0 var(--size-4-3);
   border: 1px solid var(--background-modifier-border);
   border-radius: 999px;
@@ -1059,3 +1044,46 @@
   cursor: pointer;
 }
 .tb-timer.is-running .tb-timer-btn { background: var(--interactive-accent); color: var(--text-on-accent); }
+
+/* Category tag: soft indigo pill, deliberately not one of the status or priority colours. */
+.tb-cat {
+  --tb-cat-fg: hsl(245 45% 42%);
+  color: var(--tb-cat-fg);
+  background: hsl(245 70% 60% / 0.13);
+  border-color: hsl(245 70% 60% / 0.35);
+  font-weight: var(--font-semibold);
+}
+.theme-dark .tb-cat { --tb-cat-fg: hsl(245 85% 78%); }
+
+/* Long descriptions are clipped with a soft fade and can be expanded. */
+.tb-ht-clip.is-collapsed { max-height: 9em; overflow: hidden; }
+.tb-ht-clip.is-collapsed.is-overflowing {
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.tb-ht .tb-ht-more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  height: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+.tb-ht-more:hover { color: var(--text-normal); }
+.tb-ht-more .svg-icon { width: 14px; height: 14px; }
+
+/* A task without a description shows nothing there. */
+.tb-ht-notes.is-empty { display: none; }
+
+/* Home: Today highlights while an overdue or tomorrow task is dragged over it. */
+.tb-home-section.tb-drop-over {
+  outline: 2px dashed var(--interactive-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-m);
+}

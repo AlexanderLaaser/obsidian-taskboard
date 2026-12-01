@@ -1,7 +1,9 @@
 import { debounce, normalizePath, Notice, Plugin } from "obsidian";
-import { itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, tasksRoot } from "./paths";
+import { itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, STATUS_FOLDERS, tasksRoot } from "./paths";
+import { DEFAULT_FEATURES } from "./features";
 import { DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
 import { VaultBackend } from "./storage/backend";
+import { ReminderService } from "./reminderService";
 import { TaskStore } from "./store";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
@@ -9,6 +11,7 @@ export default class TaskPlugin extends Plugin {
   settings: TaskSettings = DEFAULT_SETTINGS;
   backend!: VaultBackend;
   store!: TaskStore;
+  reminders!: ReminderService;
   private stopWatching: () => void = () => {};
   private warned = new Set<string>();
 
@@ -25,6 +28,8 @@ export default class TaskPlugin extends Plugin {
       new Notice("Taskboard: saving or delivering failed, see the console.");
     });
 
+    this.store.features = this.settings.features;
+
     this.registerView(VIEW_TYPE_TASK, (leaf) => new TaskView(leaf, this));
     this.addRibbonIcon("list-checks", "Open Taskboard", () => this.activateView());
     this.addCommand({
@@ -33,6 +38,8 @@ export default class TaskPlugin extends Plugin {
       callback: () => this.activateView(),
     });
     this.addSettingTab(new TaskSettingTab(this.app, this));
+    this.reminders = new ReminderService(this);
+    this.reminders.start();
 
     // Wait for the layout so the initial file scan does not fire one event per file.
     this.app.workspace.onLayoutReady(async () => {
@@ -78,7 +85,12 @@ export default class TaskPlugin extends Plugin {
     // Earlier versions (plugin id "quest") called the setting "questFolder".
     const location = saved.taskFolder ?? saved.questFolder;
     delete saved.questFolder;
-    this.settings = { ...DEFAULT_SETTINGS, ...saved, taskFolder: migrateLocation(location) };
+    this.settings = {
+      ...DEFAULT_SETTINGS,
+      ...saved,
+      features: { ...DEFAULT_FEATURES, ...(saved.features ?? {}) },
+      taskFolder: migrateLocation(location),
+    };
   }
 
   /** Creates the Tasks folder with Items and Outbox, so it exists (and is visible) from the start. */
@@ -89,7 +101,8 @@ export default class TaskPlugin extends Plugin {
     if (legacyFolder && !this.app.vault.getAbstractFileByPath(tasksRoot(this.settings.taskFolder))) {
       await this.app.fileManager.renameFile(legacyFolder, tasksRoot(this.settings.taskFolder));
     }
-    for (const folder of [itemsFolder(this.settings.taskFolder), outboxFolder(this.settings.taskFolder)]) {
+    const statusFolders = STATUS_FOLDERS.map((name) => `${itemsFolder(this.settings.taskFolder)}/${name}`);
+    for (const folder of [...statusFolders, outboxFolder(this.settings.taskFolder)]) {
       let current = "";
       for (const part of folder.split("/")) {
         current = current ? `${current}/${part}` : part;
@@ -143,5 +156,19 @@ export default class TaskPlugin extends Plugin {
 
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
+  }
+
+  private settingsListeners = new Set<() => void>();
+
+  /** Called by views that must rebuild when features or vault settings change. Returns an unsubscribe function. */
+  onSettingsChanged(listener: () => void): () => void {
+    this.settingsListeners.add(listener);
+    return () => this.settingsListeners.delete(listener);
+  }
+
+  /** Pushes the current settings into the store and tells the views to rebuild. */
+  applySettings(): void {
+    this.store.features = this.settings.features;
+    for (const listener of this.settingsListeners) listener();
   }
 }

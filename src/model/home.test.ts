@@ -34,13 +34,17 @@ describe("buildHome", () => {
     expect(home.overdue.map((t) => t.title)).toEqual(["late"]);
   });
 
-  it("shows only the five oldest overdue tasks by creation date and keeps the full list", () => {
-    const tasks = Array.from({ length: 7 }, (_, i) =>
-      make(`late ${i}`, { targetDate: "2026-12-01", created: `2026-11-0${i + 1}T10:00:00`, priority: i === 6 ? "high" : "medium" }),
-    );
+  it("shows the three most recently due overdue tasks and keeps the full list", () => {
+    const tasks = [
+      make("d1", { targetDate: "2026-11-28" }),
+      make("d2", { targetDate: "2026-11-29" }),
+      make("d3", { targetDate: "2026-11-30" }),
+      make("d4", { targetDate: "2026-12-01" }),
+      make("d5", { targetDate: "2026-11-20" }),
+    ];
     const home = buildHome(tasks, today, tomorrow);
-    expect(home.overdue.map((t) => t.title)).toEqual(["late 0", "late 1", "late 2", "late 3", "late 4"]);
-    expect(home.overdueAll).toHaveLength(7);
+    expect(home.overdue.map((t) => t.title)).toEqual(["d4", "d3", "d2"]);
+    expect(home.overdueAll).toHaveLength(5);
   });
 
   it("lists in-progress tasks planned elsewhere, but not those already shown", () => {

@@ -3,8 +3,9 @@
   import { addDays, toKey } from "../model/dates";
   import { buildHome, OVERDUE_LIMIT, parseQuickAdd, type HomeData } from "../model/home";
   import type { TaskStore } from "../store";
-  import type { NewTaskInit } from "./dnd";
+  import { dragSource, droppedId, endDrag, startDrag, type NewTaskInit } from "./dnd";
   import HomeTask from "./HomeTask.svelte";
+  import { icon } from "./icons";
 
   let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
 
@@ -13,7 +14,6 @@
   let todayKey = $state(toKey(new Date()));
   let pendingIds: Set<string> = $state(new Set());
   let quick = $state("");
-  let showTomorrow = $state(false);
 
   $effect(() => {
     const refresh = () => {
@@ -34,16 +34,48 @@
   const total = $derived(home.today.length + home.doneToday.length);
   const percent = $derived(total === 0 ? 0 : Math.round((home.doneToday.length / total) * 100));
 
+  const shortcuts = $derived(
+    [
+      store.features.category ? "#Category" : "",
+      store.features.priority ? "!high / !medium / !low" : "",
+      store.features.targetTime ? "@14:30" : "",
+    ]
+      .filter(Boolean)
+      .join(", ") || "none enabled",
+  );
+
   function addQuick() {
     const parsed = parseQuickAdd(quick);
     if (parsed.title === "") return;
-    store.create({ title: parsed.title, category: parsed.category, priority: parsed.priority, targetDate: todayKey, targetTime: parsed.time });
+    const on = store.features;
+    store.create({
+      title: parsed.title,
+      category: on.category ? parsed.category : "",
+      priority: on.priority ? parsed.priority : undefined,
+      targetDate: todayKey,
+      targetTime: on.targetTime ? parsed.time : undefined,
+    });
     quick = "";
   }
 
   const tomorrowKey = () => toKey(addDays(new Date(), 1));
   const moveToToday = (id: string) => store.setDay(id, todayKey);
   const moveToTomorrow = (id: string) => store.setDay(id, tomorrowKey());
+  let showAllOverdue = $state(false);
+  // The side panel opens by itself when it has something planned; the button overrides that.
+  let sideOverride: boolean | null = $state(null);
+  const sideOpen = $derived(sideOverride ?? (home.overdue.length + home.tomorrow.length + home.alsoInProgress.length > 0));
+  const overdueShown = $derived(showAllOverdue ? home.overdueAll : home.overdue);
+  let overToday = $state(false);
+  const canDropOnToday = () => dragSource() === "overdue" || dragSource() === "tomorrow";
+  function dropOnToday(e: DragEvent) {
+    overToday = false;
+    if (!canDropOnToday()) return;
+    e.preventDefault();
+    const id = droppedId(e);
+    if (id) moveToToday(id);
+    endDrag();
+  }
   const allToToday = () => home.overdueAll.forEach((t) => moveToToday(t.id));
 </script>
 
@@ -53,9 +85,12 @@
       <h2>{greeting}</h2>
       <div class="tb-home-date">{dateLabel}</div>
     </div>
+    <button class="tb-link tb-home-side-toggle" onclick={() => (sideOverride = !sideOpen)}>
+      <span use:icon={sideOpen ? "panel-right-close" : "panel-right-open"}></span>{sideOpen ? "Hide side panel" : "Show side panel"}
+    </button>
   </header>
 
-  <div class="tb-home-grid">
+  <div class="tb-home-grid" class:is-single={!sideOpen}>
   <div class="tb-home-main">
   <div class="tb-home-add">
     <input
@@ -64,26 +99,24 @@
       bind:value={quick}
       onkeydown={(e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), addQuick())}
     />
-    <button title="New task with all fields" aria-label="New task" onclick={() => oncreate({ targetDate: todayKey })}>+</button>
+    <button class="tb-home-new" title="New task with all fields" aria-label="New task" onclick={() => oncreate({ targetDate: todayKey })}><span use:icon={"plus"}></span>New task</button>
   </div>
-  <div class="tb-home-hint">Shortcuts: <code>#Category</code>, <code>!high</code> / <code>!medium</code> / <code>!low</code> and <code>@14:30</code>, e.g. “Call Anna #Work !high @14:30”.</div>
+  <div class="tb-home-hint">Shortcuts: {shortcuts}.</div>
 
-  {#if home.overdue.length > 0}
-    <section class="tb-home-section">
-      <div class="tb-home-section-head">
-        <h3 class="is-overdue">Overdue ({home.overdueAll.length})</h3>
-        <button class="tb-link" onclick={allToToday}>Move all to today</button>
-      </div>
-      {#each home.overdue as task (task.id)}
-        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
-      {/each}
-      {#if home.overdueAll.length > OVERDUE_LIMIT}
-        <div class="tb-home-more">Showing the {OVERDUE_LIMIT} oldest of {home.overdueAll.length}. The rest follows as you clear these.</div>
-      {/if}
-    </section>
-  {/if}
-
-  <section class="tb-home-section">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <section
+    class="tb-home-section"
+    class:tb-drop-over={overToday}
+    ondragover={(e) => {
+      if (!canDropOnToday()) return;
+      e.preventDefault();
+      overToday = true;
+    }}
+    ondragleave={(e) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) overToday = false;
+    }}
+    ondrop={dropOnToday}
+  >
     <div class="tb-home-section-head"><h3>Today ({home.today.length})</h3></div>
     {#each home.today as task (task.id)}
       <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} postpone={() => moveToTomorrow(task.id)} />
@@ -93,15 +126,6 @@
       </div>
     {/each}
   </section>
-
-  {#if home.alsoInProgress.length > 0}
-    <section class="tb-home-section">
-      <div class="tb-home-section-head"><h3>Also in progress ({home.alsoInProgress.length})</h3></div>
-      {#each home.alsoInProgress as task (task.id)}
-        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
-      {/each}
-    </section>
-  {/if}
 
   <section class="tb-home-section">
     <div class="tb-home-section-head">
@@ -119,13 +143,26 @@
   </section>
   </div>
 
+  {#if sideOpen}
   <aside class="tb-home-side">
-  {#if home.suggestions.length > 0}
+  {#if home.overdue.length > 0}
     <section class="tb-home-section">
-      <div class="tb-home-section-head"><h3>From your backlog</h3></div>
-      {#each home.suggestions as task (task.id)}
-        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
+      <div class="tb-home-section-head">
+        <h3 class="is-overdue">Overdue ({home.overdueAll.length})</h3>
+        <button class="tb-link" onclick={allToToday}>Move all to today</button>
+      </div>
+      {#each overdueShown as task (task.id)}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div draggable="true" ondragstart={(e) => startDrag(e, task.id, "overdue")} ondragend={endDrag}>
+          <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} />
+        </div>
       {/each}
+      {#if home.overdueAll.length > OVERDUE_LIMIT}
+        <div class="tb-home-more">
+          {showAllOverdue ? `Showing all ${home.overdueAll.length}.` : `Showing the ${OVERDUE_LIMIT} most recent of ${home.overdueAll.length}.`}
+          <button class="tb-link" onclick={() => (showAllOverdue = !showAllOverdue)}>{showAllOverdue ? "Show fewer" : "Show all"}</button>
+        </div>
+      {/if}
     </section>
   {/if}
 
@@ -133,15 +170,34 @@
     <section class="tb-home-section">
       <div class="tb-home-section-head">
         <h3>Tomorrow ({home.tomorrow.length})</h3>
-        <button class="tb-link" onclick={() => (showTomorrow = !showTomorrow)}>{showTomorrow ? "Hide" : "Show"}</button>
       </div>
-      {#if showTomorrow}
-        {#each home.tomorrow as task (task.id)}
-          <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
-        {/each}
-      {/if}
+      {#each home.tomorrow as task (task.id)}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div draggable="true" ondragstart={(e) => startDrag(e, task.id, "tomorrow")} ondragend={endDrag}>
+          <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} />
+        </div>
+      {/each}
+    </section>
+  {/if}
+
+  {#if home.alsoInProgress.length > 0}
+    <section class="tb-home-section">
+      <div class="tb-home-section-head"><h3>Also in progress ({home.alsoInProgress.length})</h3></div>
+      {#each home.alsoInProgress as task (task.id)}
+        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
+      {/each}
+    </section>
+  {/if}
+
+  {#if home.suggestions.length > 0}
+    <section class="tb-home-section">
+      <div class="tb-home-section-head"><h3>From your backlog</h3></div>
+      {#each home.suggestions as task (task.id)}
+        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
+      {/each}
     </section>
   {/if}
   </aside>
+  {/if}
   </div>
 </div>

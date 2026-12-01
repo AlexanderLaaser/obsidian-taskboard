@@ -7,7 +7,7 @@ export const byPriority = (a: Task, b: Task): number =>
   Number(a.targetTime === "") - Number(b.targetTime === "") || a.targetTime.localeCompare(b.targetTime) || rank(a) - rank(b) || a.order - b.order || a.created.localeCompare(b.created);
 
 export interface HomeData {
-  /** The oldest overdue tasks (by creation date), at most `OVERDUE_LIMIT`. */
+  /** The most recently due overdue tasks (yesterday first), at most `OVERDUE_LIMIT`. */
   overdue: Task[];
   /** All overdue tasks: planned for an earlier day and not done. */
   overdueAll: Task[];
@@ -16,18 +16,19 @@ export interface HomeData {
   doneToday: Task[];
   /** In progress, but planned for another day (or none): easy to lose sight of. */
   alsoInProgress: Task[];
+  /** All tasks planned for tomorrow. */
   tomorrow: Task[];
   /** Best backlog candidates to pull into today. */
   suggestions: Task[];
 }
 
-export const OVERDUE_LIMIT = 5;
+export const OVERDUE_LIMIT = 3;
 
 export function buildHome(tasks: Task[], todayKey: string, tomorrowKey: string, suggestionCount = 5): HomeData {
   const open = (t: Task) => t.status !== "done";
   const overdueAll = tasks
     .filter((t) => t.targetDate !== "" && t.targetDate < todayKey && open(t))
-    .sort((a, b) => a.created.localeCompare(b.created) || byPriority(a, b));
+    .sort((a, b) => b.targetDate.localeCompare(a.targetDate) || byPriority(a, b));
   return {
     overdue: overdueAll.slice(0, OVERDUE_LIMIT),
     overdueAll,

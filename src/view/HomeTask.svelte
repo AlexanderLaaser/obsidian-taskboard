@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Component, MarkdownRenderer, type App } from "obsidian";
   import { getContext, untrack } from "svelte";
+  import { toKey } from "../model/dates";
   import { PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Status, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon } from "./icons";
@@ -15,6 +16,7 @@
     pending = false,
     action,
     postpone,
+    notes = true,
   }: {
     task: Task;
     store: TaskStore;
@@ -24,11 +26,38 @@
     action?: { label: string; run: () => void };
     /** Moves the task to tomorrow. */
     postpone?: () => void;
+    /** Show the description. Off in the narrow side column, which lists only title and meta data. */
+    notes?: boolean;
   } = $props();
+
+  const features = $derived(store.features);
+  // Time can only be tracked on tasks planned for today that are not done; a running timer can always be stopped.
+  const canTrack = $derived((task.targetDate === toKey(new Date()) && task.status !== "done") || task.timerStart !== "");
+  const showVault = $derived(store.showVault());
 
   const app = getContext<App>("app");
 
   let editing = $state(false);
+  let expanded = $state(false);
+  let overflowing = $state(false);
+
+  /** Detects whether the rendered description is taller than its collapsed limit. */
+  function clip(el: HTMLElement) {
+    const check = () => {
+      if (!expanded) overflowing = el.scrollHeight > el.clientHeight + 1;
+    };
+    const resize = new ResizeObserver(check);
+    const mutate = new MutationObserver(check);
+    resize.observe(el);
+    mutate.observe(el, { childList: true, subtree: true });
+    check();
+    return {
+      destroy() {
+        resize.disconnect();
+        mutate.disconnect();
+      },
+    };
+  }
   let draft = untrack(() => task.notes);
   let timer: number | null = null;
   let editor: NotesEditor | null = null;
@@ -103,25 +132,15 @@
       if (editing && !box.contains(document.activeElement)) finish();
     }, 0);
   }
-
-  const toggleDone = () => store.update(task.id, { status: task.status === "done" ? "open" : "done" });
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="tb-ht status-{task.status}" class:has-actions={!!action || !!postpone} oncontextmenu={(e) => showTaskMenu(task, e)}>
-  <button
-    class="tb-ht-check"
-    class:is-done={task.status === "done"}
-    title={task.status === "done" ? "Mark as open" : "Mark as done"}
-    aria-label={task.status === "done" ? "Mark as open" : "Mark as done"}
-    onclick={toggleDone}
-  >
-    {#if task.status === "done"}✓{/if}
-  </button>
+  {#if features.timeTracking && canTrack}<div class="tb-ht-timer"><Timer {task} {store} /></div>{/if}
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
-      {#if task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}
+      {#if features.targetTime && task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}
     </div>
 
     <div class="tb-ht-meta">
@@ -129,28 +148,33 @@
       <select class="tb-ht-pill" data-status={task.status} value={task.status} aria-label="Status" onchange={(e) => store.update(task.id, { status: e.currentTarget.value as Status })}>
         {#each STATUSES as s (s)}<option value={s}>{STATUS_LABEL[s]}</option>{/each}
       </select></span>
-      <span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>
-      {#if task.category}<span class="tb-tag tb-time" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
-      <span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>
+      {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
+      {#if features.category && task.category}<span class="tb-tag tb-time tb-cat" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
+      {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>
 
-    {#if editing}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="tb-ht-editor" use:edit onfocusout={onFocusOut} onkeydown={(e) => e.key === "Escape" && finish()}></div>
-    {:else}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="tb-ht-notes" class:is-empty={task.notes.trim() === ""} onclick={onNotesClick}>
-        {#if task.notes.trim() === ""}
-          <span class="tb-ht-placeholder">Add a description…</span>
-        {:else}
-          <div class="tb-ht-rendered markdown-rendered" use:preview></div>
+    {#if notes}
+      {#if editing}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="tb-ht-editor" use:edit onfocusout={onFocusOut} onkeydown={(e) => e.key === "Escape" && finish()}></div>
+      {:else}
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div class="tb-ht-notes" class:is-empty={task.notes.trim() === ""} onclick={onNotesClick}>
+          {#if task.notes.trim() !== ""}
+            <div class="tb-ht-clip" class:is-collapsed={!expanded} class:is-overflowing={overflowing && !expanded} use:clip>
+              <div class="tb-ht-rendered markdown-rendered" use:preview></div>
+            </div>
+          {/if}
+        </div>
+        {#if overflowing}
+          <button class="tb-ht-more" onclick={() => (expanded = !expanded)}>
+            <span use:icon={expanded ? "chevron-up" : "chevron-down"}></span>{expanded ? "Show less" : "Show more"}
+          </button>
         {/if}
-      </div>
+      {/if}
     {/if}
   </div>
-
-  <div class="tb-ht-timer"><Timer {task} {store} /></div>
 
   <div class="tb-ht-actions">
     {#if action}

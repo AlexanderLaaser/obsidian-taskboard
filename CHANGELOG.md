@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.0
+
+**Heads-up (storage change):** task files now live in one subfolder per status. Existing flat files in `Tasks/Items` are migrated automatically on first load; if you read or write task files with your own tooling, update the paths.
+
+### Added
+- Task files are stored in `Tasks/Items/Open`, `In Progress`, `On Hold` and `Done` and move when the status changes. The Outbox stays flat.
+- Reminders: a native system notification (macOS, Windows) before a task's target time; lead time configurable (default 15 minutes), once per task, only for tasks of the vault that is open. Works while Obsidian is running; on mobile as an in-app notice.
+- Claude Code skill `taskboard-create-tasks` (with a dependency-free helper script) creates tasks from chat. It finds the tasks folder via the plugin's Task location setting, detects the vault name itself and capitalises categories.
+- Settings: switch optional features (priority, category, target time, time tracking, reminders) on or off.
+- Home: "New task" button; "Show all" for overdue tasks (the 3 most recent are shown by default); side panel toggle, Today uses the full width when the side panel has nothing planned.
+- Planner: "Weekends" toggle, on by default.
+
+### Changed
+- Home layout: Today and Done today on the left; Overdue, Tomorrow, Also in progress and backlog on the right (titles and meta only).
+- Home: overdue and tomorrow tasks are dragged onto Today instead of using a Today button; the "mark as done" checkbox is gone (use the status), the timer takes its place; long descriptions in Today are collapsed with Show more / Show less (full height, no scrollbar).
+- The vault is only shown when more than one vault is configured.
+- Category tags use one uniform colour, independent of the status.
+- Slightly smaller task titles on cards and in Home.
+- Tasks without a vault in their file are assigned to the open vault.
+
+### Fixed
+- Reminders no longer fire twice (concurrent checks, and two vaults that both load the same task).
+
 ## 1.0.0
 
 First public release.

@@ -14,6 +14,7 @@
   let anchor = $state(new Date());
   // The backlog is hidden by default; the toggle shows it below the days.
   let showBacklog = $state(false);
+  let showWeekends = $state(true);
 
   let byDay: Map<string, Task[]> = $state(new Map());
   let pendingIds: Set<string> = $state(new Set());
@@ -36,7 +37,8 @@
       ? `Week ${isoWeek(anchor)} · ${fmt(days[0])} – ${fmt(days[6])}/${days[6].getFullYear()}`
       : anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
   );
-  const weekdayNames = $derived(days.map((d) => d.toLocaleDateString("en-GB", { weekday: "short" })));
+  const visible = (list: Date[]) => (showWeekends ? list : list.slice(0, 5));
+  const weekdayNames = $derived(visible(days).map((d) => d.toLocaleDateString("en-GB", { weekday: "short" })));
 
   const shift = (n: number) => (anchor = mode === "month" ? addMonths(anchor, n) : addDays(anchor, 7 * n));
   const goToday = () => (anchor = new Date());
@@ -57,14 +59,15 @@
     </div>
 
     <span class="tb-plan-label">{label}</span>
+    <button class="tb-plan-backlog-toggle" class:is-active={showWeekends} onclick={() => (showWeekends = !showWeekends)}><span use:icon={"calendar-days"}></span>Weekends</button>
     <button class="tb-plan-backlog-toggle" class:is-active={showBacklog} onclick={() => (showBacklog = !showBacklog)}><span use:icon={"inbox"}></span>Backlog</button>
   </div>
 
   <div class="tb-plan-layout">
     <div class="tb-plan-main">
       {#if mode === "week"}
-        <div class="tb-week">
-          {#each days as day (toKey(day))}
+        <div class="tb-week" style="--tb-cols: {showWeekends ? 7 : 5}">
+          {#each visible(days) as day (toKey(day))}
             <DayCell
               date={day}
               tasks={byDay.get(toKey(day)) ?? []}
@@ -78,13 +81,13 @@
           {/each}
         </div>
       {:else}
-        <div class="tb-month">
+        <div class="tb-month" style="--tb-cols: {showWeekends ? 7 : 5}">
           <div class="tb-month-head">
             {#each weekdayNames as name (name)}<span>{name}</span>{/each}
           </div>
           {#each grid as week (toKey(week[0]))}
             <div class="tb-month-row" class:is-current={inAnchorWeek(week)}>
-              {#each week as day (toKey(day))}
+              {#each visible(week) as day (toKey(day))}
                 <DayCell
                   date={day}
                   tasks={byDay.get(toKey(day)) ?? []}

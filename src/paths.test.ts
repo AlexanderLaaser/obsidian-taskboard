@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { externalLocation, itemsFolder, migrateLocation, outboxFolder, tasksRoot } from "./paths";
+import { STATUS_FOLDERS, externalLocation, itemsFolder, migrateLocation, outboxFolder, statusFolder, statusFolderPath, tasksRoot, uniqueFileName } from "./paths";
+
+describe("status folders", () => {
+  it("names one subfolder per status", () => {
+    expect(STATUS_FOLDERS).toEqual(["Open", "In Progress", "On Hold", "Done"]);
+    expect(statusFolder("in-progress")).toBe("In Progress");
+    expect(statusFolderPath("raw/x", "on-hold")).toBe("raw/x/Tasks/Items/On Hold");
+  });
+
+  it("numbers colliding file names, ignoring case", () => {
+    expect(uniqueFileName("A.md", new Set())).toBe("A.md");
+    expect(uniqueFileName("A.md", new Set(["a.md"]))).toBe("A-2.md");
+    expect(uniqueFileName("A", new Set(["a.md", "a-2.md"]))).toBe("A-3.md");
+  });
+});
 
 describe("task paths", () => {
   it("puts the Tasks folder in the vault root by default", () => {

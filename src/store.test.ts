@@ -68,6 +68,18 @@ describe("routing", () => {
   });
 });
 
+describe("tasks without a vault", () => {
+  it("assigns the own vault and writes it back", async () => {
+    const { backend, store } = setup();
+    const q = createTask({ title: "Ohne Vault", vault: "", order: 1000 });
+    mem(backend.local).set(q.id, q);
+    await store.load();
+    expect(store.get(q.id)?.vault).toBe("privat");
+    await store.whenIdle();
+    expect(mem(backend.local).get(q.id)?.vault).toBe("privat");
+  });
+});
+
 describe("delivery", () => {
   it("moves outbox tasks to the other vault once it is reachable", async () => {
     const { backend, store } = setup();

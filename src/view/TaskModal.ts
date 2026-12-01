@@ -61,8 +61,11 @@ export class TaskModal extends Modal {
     title.addEventListener("input", () => this.set({ title: title.value }));
 
     const props = contentEl.createDiv({ cls: "tb-props" });
-    const row = (icon: string, label: string) => {
+    const features = this.store.features;
+    // Rows of disabled features stay in the DOM (the code below wires them up) but are hidden.
+    const row = (icon: string, label: string, visible = true) => {
       const r = props.createDiv({ cls: "tb-prop" });
+      if (!visible) r.hide();
       const l = r.createDiv({ cls: "tb-prop-label" });
       setIcon(l.createSpan({ cls: "tb-prop-icon" }), icon);
       l.createSpan({ text: label });
@@ -80,7 +83,7 @@ export class TaskModal extends Modal {
     });
 
     // Priority
-    const priority = row("signal", "Priority").createEl("select", { cls: "tb-pill is-plain" });
+    const priority = row("signal", "Priority", features.priority).createEl("select", { cls: "tb-pill is-plain" });
     for (const p of PRIORITIES) priority.createEl("option", { value: p, text: PRIORITY_LABEL[p] });
     priority.value = this.draft.priority;
     priority.dataset.priority = this.draft.priority;
@@ -92,13 +95,13 @@ export class TaskModal extends Modal {
     // Vault
     const vaults = this.store.vaults();
     if (!vaults.includes(this.draft.vault)) vaults.push(this.draft.vault);
-    const vault = row("vault", "Vault").createEl("select", { cls: "tb-pill is-plain" });
+    const vault = row("vault", "Vault", this.store.showVault()).createEl("select", { cls: "tb-pill is-plain" });
     for (const v of vaults) vault.createEl("option", { value: v, text: v });
     vault.value = this.draft.vault;
 
     // Category: free text with suggestions from the chosen vault
     const listId = `tb-categories-${this.id ?? "new"}`;
-    const category = row("tag", "Category").createEl("input", {
+    const category = row("tag", "Category", features.category).createEl("input", {
       cls: "tb-field",
       type: "text",
       attr: { list: listId, placeholder: "Empty" },
@@ -132,7 +135,7 @@ export class TaskModal extends Modal {
     });
 
     // Target time: optional, independent of the date
-    const timeWrap = row("clock", "Target time");
+    const timeWrap = row("clock", "Target time", features.targetTime);
     const time = timeWrap.createEl("input", { cls: "tb-field", type: "time" });
     time.value = this.draft.targetTime;
     time.addEventListener("change", () => this.set({ targetTime: time.value }));
@@ -151,7 +154,7 @@ export class TaskModal extends Modal {
 
     if (existing) {
       // Tracked time, live while a timer runs. The same value is stored as `timeSpent` (seconds) in the file.
-      const spent = row("timer", "Time spent").createSpan({ cls: "tb-prop-static" });
+      const spent = row("timer", "Time spent", features.timeTracking).createSpan({ cls: "tb-prop-static" });
       const showSpent = () => {
         const q = this.id ? this.store.get(this.id) : undefined;
         if (!q) return;

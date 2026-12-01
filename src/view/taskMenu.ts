@@ -61,11 +61,13 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
     }
   });
 
-  submenu(menu, "Priority", "signal", (sub) => {
-    for (const p of PRIORITIES) {
-      sub.addItem((i) => i.setTitle(PRIORITY_LABEL[p]).setChecked(task.priority === p).onClick(() => store.update(task.id, { priority: p })));
-    }
-  });
+  if (store.features.priority) {
+    submenu(menu, "Priority", "signal", (sub) => {
+      for (const p of PRIORITIES) {
+        sub.addItem((i) => i.setTitle(PRIORITY_LABEL[p]).setChecked(task.priority === p).onClick(() => store.update(task.id, { priority: p })));
+      }
+    });
+  }
 
   submenu(menu, "Category", "tag", (sub) => {
     sub.addItem((i) => i.setTitle("None").setChecked(task.category === "").onClick(() => store.update(task.id, { category: "" })));
