@@ -26,6 +26,11 @@ describe("create-task.mjs", () => {
     expect(serializeTask(t)).toBe(text);
   });
 
+  it("capitalises the category", () => {
+    const p = createTaskFile({ location: root(), title: "Cat", category: "customer work" });
+    expect(parseTask(read(p)).category).toBe("Customer work");
+  });
+
   it("handles minimal tasks, collisions and appends order", () => {
     const r = root();
     const a = createTaskFile({ root: r, title: "Same" });

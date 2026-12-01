@@ -59,6 +59,9 @@ export function serialize(t) {
   return `---\n${fm.join("\n")}\n---\n${t.notes === "" ? "" : `\n${t.notes}\n`}`;
 }
 
+/** Categories always start with a capital letter. */
+const capitalize = (v) => v.trim().replace(/^./u, (c) => c.toUpperCase());
+
 function validDate(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m) return false;
@@ -184,7 +187,7 @@ export function createTaskFile(opts) {
   // Same rule as the plugin when appending: last order in the list + 1000 (1000 for an empty list).
   const order = (maxOrder(dir) ?? 0) + 1000;
   const task = {
-    id: newId(now), title, status, priority, vault, category: opts.category ?? "",
+    id: newId(now), title, status, priority, vault, category: capitalize(opts.category ?? ""),
     targetDate: date, targetTime: time, order, created: ts, updated: ts,
     notes: (opts.notes ?? "").replace(/\r\n/g, "\n").replace(/\n+$/, ""),
   };
