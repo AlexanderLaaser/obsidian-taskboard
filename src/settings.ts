@@ -1,4 +1,5 @@
 import { AbstractInputSuggest, App, Platform, PluginSettingTab, Setting, TFolder, type TextComponent } from "obsidian";
+import { features } from "./features";
 import type TaskPlugin from "./main";
 import { loadExternal, saveExternal } from "./storage/backend";
 import { canPickFolder, pickFolder } from "./storage/folderPicker";
@@ -10,12 +11,18 @@ export interface TaskSettings {
   vaultName: string;
   /** Names of the other vaults tasks can be assigned to. Their paths are stored per device, not here. */
   otherVaults: string[];
+  /** Minutes before a task's target time at which the reminder fires (0 = at the time). */
+  reminderLeadMinutes: number;
+  /** Keys of reminders already shown, so a reload does not repeat them. */
+  remindedKeys: string[];
 }
 
 export const DEFAULT_SETTINGS: TaskSettings = {
   taskFolder: "",
   vaultName: "",
   otherVaults: [],
+  reminderLeadMinutes: 15,
+  remindedKeys: [],
 };
 
 class FolderSuggest extends AbstractInputSuggest<TFolder> {
@@ -83,7 +90,33 @@ export class TaskSettingTab extends PluginSettingTab {
           }),
       );
 
+    this.displayReminders(containerEl);
     this.displayOtherVaults(containerEl);
+  }
+
+  private displayReminders(containerEl: HTMLElement): void {
+    if (!features.reminders || !features.targetTime) return;
+    const s = this.plugin.settings;
+    new Setting(containerEl).setName("Reminders").setHeading();
+    new Setting(containerEl)
+      .setName("Reminder lead time (minutes)")
+      .setDesc(
+        "Notify this many minutes before a task's target time (0 = at the time). " +
+          "Reminders only work while Obsidian is open; on mobile they appear as in-app notices.",
+      )
+      .addSlider((slider) =>
+        slider
+          .setLimits(0, 120, 5)
+          .setValue(s.reminderLeadMinutes)
+          .setDynamicTooltip()
+          .onChange(async (value) => {
+            s.reminderLeadMinutes = value;
+            await this.plugin.saveSettings();
+          }),
+      );
+    new Setting(containerEl)
+      .setName("Send test notification")
+      .addButton((b) => b.setButtonText("Send").onClick(() => this.plugin.reminders.test()));
   }
 
   /** Adds a button that fills the given path field from the operating system's folder dialog. */

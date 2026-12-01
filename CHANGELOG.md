@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reminders: tasks with a target time send a notification before they start (lead time configurable, default 15 minutes).
+
 ## 1.0.0
 
 First public release.
