@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Claude Code skill `taskboard-create-tasks` (with a dependency-free helper script) to create tasks from chat.
+
 ## 1.0.0
 
 First public release.
