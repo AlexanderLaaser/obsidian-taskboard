@@ -952,7 +952,8 @@
 .tb-ht-timer .tb-timer-btn .svg-icon { width: 16px; height: 16px; }
 .tb-ht-timer .tb-timer.is-running { color: rgb(var(--tb-timer)); }
 .tb-ht-timer .tb-timer.is-running .tb-timer-btn { background: rgb(var(--tb-timer)); color: #fff; }
-.tb-ht .tb-ht-title { padding-right: 120px; }
+/* Only rows with move buttons reserve room for them. */
+.tb-ht.has-actions .tb-ht-title { padding-right: 120px; }
 
 .tb-ht:has(.tb-ht-editor) .tb-ht-actions {
   display: none;
