@@ -61,6 +61,11 @@
   const tomorrowKey = () => toKey(addDays(new Date(), 1));
   const moveToToday = (id: string) => store.setDay(id, todayKey);
   const moveToTomorrow = (id: string) => store.setDay(id, tomorrowKey());
+  let showAllOverdue = $state(false);
+  // The side panel opens by itself when it has something planned; the button overrides that.
+  let sideOverride: boolean | null = $state(null);
+  const sideOpen = $derived(sideOverride ?? (home.overdue.length + home.tomorrow.length + home.alsoInProgress.length > 0));
+  const overdueShown = $derived(showAllOverdue ? home.overdueAll : home.overdue);
   let overToday = $state(false);
   const canDropOnToday = () => dragSource() === "overdue" || dragSource() === "tomorrow";
   function dropOnToday(e: DragEvent) {
@@ -80,9 +85,12 @@
       <h2>{greeting}</h2>
       <div class="tb-home-date">{dateLabel}</div>
     </div>
+    <button class="tb-link tb-home-side-toggle" onclick={() => (sideOverride = !sideOpen)}>
+      <span use:icon={sideOpen ? "panel-right-close" : "panel-right-open"}></span>{sideOpen ? "Hide side panel" : "Show side panel"}
+    </button>
   </header>
 
-  <div class="tb-home-grid">
+  <div class="tb-home-grid" class:is-single={!sideOpen}>
   <div class="tb-home-main">
   <div class="tb-home-add">
     <input
@@ -135,6 +143,7 @@
   </section>
   </div>
 
+  {#if sideOpen}
   <aside class="tb-home-side">
   {#if home.overdue.length > 0}
     <section class="tb-home-section">
@@ -142,14 +151,17 @@
         <h3 class="is-overdue">Overdue ({home.overdueAll.length})</h3>
         <button class="tb-link" onclick={allToToday}>Move all to today</button>
       </div>
-      {#each home.overdue as task (task.id)}
+      {#each overdueShown as task (task.id)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div draggable="true" ondragstart={(e) => startDrag(e, task.id, "overdue")} ondragend={endDrag}>
           <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} />
         </div>
       {/each}
       {#if home.overdueAll.length > OVERDUE_LIMIT}
-        <div class="tb-home-more">Showing the {OVERDUE_LIMIT} most recent of {home.overdueAll.length}.</div>
+        <div class="tb-home-more">
+          {showAllOverdue ? `Showing all ${home.overdueAll.length}.` : `Showing the ${OVERDUE_LIMIT} most recent of ${home.overdueAll.length}.`}
+          <button class="tb-link" onclick={() => (showAllOverdue = !showAllOverdue)}>{showAllOverdue ? "Show fewer" : "Show all"}</button>
+        </div>
       {/if}
     </section>
   {/if}
@@ -186,5 +198,6 @@
     </section>
   {/if}
   </aside>
+  {/if}
   </div>
 </div>

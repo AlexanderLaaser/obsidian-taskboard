@@ -696,6 +696,12 @@
   align-items: start;
 }
 
+.tb-home-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+
+.tb-home-side-toggle { display: inline-flex; align-items: center; gap: var(--size-4-1); }
+.tb-home-side-toggle .svg-icon { width: 14px; height: 14px; }
+.tb-home-more .tb-link { display: inline; margin-left: var(--size-4-1); text-decoration: underline; }
+
 .tb-home-side {
   padding-top: var(--size-4-1);
 }
