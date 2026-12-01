@@ -5,6 +5,7 @@
   import type { TaskStore } from "../store";
   import type { NewTaskInit } from "./dnd";
   import HomeTask from "./HomeTask.svelte";
+  import { icon } from "./icons";
 
   let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
 
@@ -80,7 +81,7 @@
       bind:value={quick}
       onkeydown={(e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), addQuick())}
     />
-    <button title="New task with all fields" aria-label="New task" onclick={() => oncreate({ targetDate: todayKey })}>+</button>
+    <button class="tb-home-new" title="New task with all fields" aria-label="New task" onclick={() => oncreate({ targetDate: todayKey })}><span use:icon={"plus"}></span>New task</button>
   </div>
   <div class="tb-home-hint">Shortcuts: {shortcuts}.</div>
 

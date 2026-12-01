@@ -717,9 +717,17 @@
 }
 
 .tb-home-add button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-2);
   height: 40px;
-  width: 40px;
-  font-size: 1.3em;
+  padding: 0 var(--size-4-4);
+  white-space: nowrap;
+}
+
+.tb-home-add button .svg-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .tb-home-hint {
