@@ -9,7 +9,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, category, target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
 - **Reminders:** tasks with a target time notify you shortly before (default 15 minutes, configurable in the settings). Reminders only work while Obsidian is open; on mobile they appear as in-app notices.
-- **Time tracking:** play/pause per task, several timers at once, stored as `timeSpent` (seconds) in the frontmatter.
+- **Time tracking:** play/pause on tasks planned for today, several timers at once, stored as `timeSpent` (seconds) in the frontmatter.
 
 ## Views
 

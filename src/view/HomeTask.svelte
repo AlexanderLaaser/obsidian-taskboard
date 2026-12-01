@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Component, MarkdownRenderer, type App } from "obsidian";
   import { getContext, untrack } from "svelte";
+  import { toKey } from "../model/dates";
   import { PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Status, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon } from "./icons";
@@ -30,6 +31,8 @@
   } = $props();
 
   const features = $derived(store.features);
+  // Time can only be tracked on tasks planned for today that are not done; a running timer can always be stopped.
+  const canTrack = $derived((task.targetDate === toKey(new Date()) && task.status !== "done") || task.timerStart !== "");
   const showVault = $derived(store.showVault());
 
   const app = getContext<App>("app");
@@ -185,7 +188,7 @@
     {/if}
   </div>
 
-  {#if features.timeTracking}<div class="tb-ht-timer"><Timer {task} {store} /></div>{/if}
+  {#if features.timeTracking && canTrack}<div class="tb-ht-timer"><Timer {task} {store} /></div>{/if}
 
   <div class="tb-ht-actions">
     {#if action}
