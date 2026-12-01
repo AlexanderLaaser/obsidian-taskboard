@@ -1067,3 +1067,26 @@
   font-weight: var(--font-semibold);
 }
 .theme-dark .tb-cat { --tb-cat-fg: hsl(245 85% 78%); }
+
+/* Long descriptions are clipped with a soft fade and can be expanded. */
+.tb-ht-clip.is-collapsed { max-height: 9em; overflow: hidden; }
+.tb-ht-clip.is-collapsed.is-overflowing {
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.tb-ht .tb-ht-more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  height: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+.tb-ht-more:hover { color: var(--text-normal); }
+.tb-ht-more .svg-icon { width: 14px; height: 14px; }

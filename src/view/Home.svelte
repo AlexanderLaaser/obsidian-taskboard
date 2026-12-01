@@ -120,7 +120,7 @@
         <button class="tb-link" onclick={allToToday}>Move all to today</button>
       </div>
       {#each home.overdue as task (task.id)}
-        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
+        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
       {/each}
       {#if home.overdueAll.length > OVERDUE_LIMIT}
         <div class="tb-home-more">Showing the {OVERDUE_LIMIT} oldest of {home.overdueAll.length}. The rest follows as you clear these.</div>
@@ -136,7 +136,7 @@
       </div>
       {#if showTomorrow}
         {#each home.tomorrow as task (task.id)}
-          <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
+          <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
         {/each}
       {/if}
     </section>
@@ -146,7 +146,7 @@
     <section class="tb-home-section">
       <div class="tb-home-section-head"><h3>Also in progress ({home.alsoInProgress.length})</h3></div>
       {#each home.alsoInProgress as task (task.id)}
-        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
+        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
       {/each}
     </section>
   {/if}
@@ -155,7 +155,7 @@
     <section class="tb-home-section">
       <div class="tb-home-section-head"><h3>From your backlog</h3></div>
       {#each home.suggestions as task (task.id)}
-        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
+        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
       {/each}
     </section>
   {/if}

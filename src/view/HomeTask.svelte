@@ -15,6 +15,7 @@
     pending = false,
     action,
     postpone,
+    notes = true,
   }: {
     task: Task;
     store: TaskStore;
@@ -24,6 +25,8 @@
     action?: { label: string; run: () => void };
     /** Moves the task to tomorrow. */
     postpone?: () => void;
+    /** Show the description. Off in the narrow side column, which lists only title and meta data. */
+    notes?: boolean;
   } = $props();
 
   const features = $derived(store.features);
@@ -32,6 +35,26 @@
   const app = getContext<App>("app");
 
   let editing = $state(false);
+  let expanded = $state(false);
+  let overflowing = $state(false);
+
+  /** Detects whether the rendered description is taller than its collapsed limit. */
+  function clip(el: HTMLElement) {
+    const check = () => {
+      if (!expanded) overflowing = el.scrollHeight > el.clientHeight + 1;
+    };
+    const resize = new ResizeObserver(check);
+    const mutate = new MutationObserver(check);
+    resize.observe(el);
+    mutate.observe(el, { childList: true, subtree: true });
+    check();
+    return {
+      destroy() {
+        resize.disconnect();
+        mutate.disconnect();
+      },
+    };
+  }
   let draft = untrack(() => task.notes);
   let timer: number | null = null;
   let editor: NotesEditor | null = null;
@@ -138,18 +161,27 @@
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>
 
-    {#if editing}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="tb-ht-editor" use:edit onfocusout={onFocusOut} onkeydown={(e) => e.key === "Escape" && finish()}></div>
-    {:else}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div class="tb-ht-notes" class:is-empty={task.notes.trim() === ""} onclick={onNotesClick}>
-        {#if task.notes.trim() === ""}
-          <span class="tb-ht-placeholder">Add a description…</span>
-        {:else}
-          <div class="tb-ht-rendered markdown-rendered" use:preview></div>
+    {#if notes}
+      {#if editing}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="tb-ht-editor" use:edit onfocusout={onFocusOut} onkeydown={(e) => e.key === "Escape" && finish()}></div>
+      {:else}
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div class="tb-ht-notes" class:is-empty={task.notes.trim() === ""} onclick={onNotesClick}>
+          {#if task.notes.trim() === ""}
+            <span class="tb-ht-placeholder">Add a description…</span>
+          {:else}
+            <div class="tb-ht-clip" class:is-collapsed={!expanded} class:is-overflowing={overflowing && !expanded} use:clip>
+              <div class="tb-ht-rendered markdown-rendered" use:preview></div>
+            </div>
+          {/if}
+        </div>
+        {#if overflowing}
+          <button class="tb-ht-more" onclick={() => (expanded = !expanded)}>
+            <span use:icon={expanded ? "chevron-up" : "chevron-down"}></span>{expanded ? "Show less" : "Show more"}
+          </button>
         {/if}
-      </div>
+      {/if}
     {/if}
   </div>
 
