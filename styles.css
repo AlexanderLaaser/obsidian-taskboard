@@ -183,7 +183,7 @@
 .tb-title {
   max-width: 100%;
   text-align: left;
-  font-size: var(--font-ui-medium);
+  font-size: calc(var(--font-ui-medium) - 1px);
   font-weight: var(--font-bold);
   overflow-wrap: anywhere;
 }
@@ -843,7 +843,7 @@
 }
 
 .tb-ht-title {
-  font-size: var(--font-ui-large);
+  font-size: calc(var(--font-ui-large) - 3px);
   font-weight: var(--font-bold);
   cursor: pointer;
   overflow-wrap: anywhere;
