@@ -2,11 +2,10 @@
 
 ## Unreleased
 
-<<<<<<< HEAD
-- Claude Code skill `taskboard-create-tasks` (with a dependency-free helper script) to create tasks from chat.
-=======
+- Task files are now stored in one subfolder per status: `Tasks/Items/Open`, `In Progress`, `On Hold`, `Done`. They move automatically when the status changes; existing flat files are migrated on load. The Outbox stays flat.
 - Reminders: tasks with a target time send a notification before they start (lead time configurable, default 15 minutes).
->>>>>>> worktree-agent-a78c4c75468c3ae1b
+- Claude Code skill `taskboard-create-tasks` (with a dependency-free helper script) to create tasks from chat.
+- Settings: optional features (priority, category, target time, time tracking, reminders) can be switched off; the vault is only shown when more than one vault is configured; coloured category tags; Home shows Today and Done today on the left, Overdue and Tomorrow on the right.
 
 ## 1.0.0
 

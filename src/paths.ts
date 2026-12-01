@@ -1,3 +1,5 @@
+import { STATUSES, STATUS_LABEL, type Status } from "./model/task";
+
 /** Name of the folder the plugin creates inside the configured location. */
 export const TASKS_DIR = "Tasks";
 
@@ -12,6 +14,26 @@ export function tasksRoot(location: string): string {
 }
 
 export const itemsFolder = (location: string) => `${tasksRoot(location)}/Items`;
+
+/** Subfolder of the items folder that holds tasks with this status ("Open", "In Progress", ...). */
+export const statusFolder = (status: Status): string => STATUS_LABEL[status];
+
+/** All status subfolder names, in status order. */
+export const STATUS_FOLDERS: string[] = STATUSES.map(statusFolder);
+
+/** Full folder path for tasks with this status. */
+export const statusFolderPath = (location: string, status: Status) => `${itemsFolder(location)}/${statusFolder(status)}`;
+
+/**
+ * Picks a file name that is free (case-insensitive) in `taken` (lower-cased names), keeping
+ * the "-2", "-3" suffix scheme. `fileName` may or may not end in ".md".
+ */
+export function uniqueFileName(fileName: string, taken: ReadonlySet<string>): string {
+  const base = fileName.replace(/\.md$/, "");
+  let name = `${base}.md`;
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base}-${n}.md`;
+  return name;
+}
 
 /** The outbox is not configurable: it always sits next to the items. */
 export const outboxFolder = (location: string) => `${tasksRoot(location)}/Outbox`;

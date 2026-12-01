@@ -1,12 +1,14 @@
 import { App, normalizePath, TFile } from "obsidian";
 import { fileNameFor, parseTask, serializeTask, type Task } from "../model/task";
+import { statusFolder, uniqueFileName } from "../paths";
 import type { StorageAdapter } from "./adapter";
 
 /** Stores tasks as one Markdown file each in a folder of the open vault. */
 export class VaultAdapter implements StorageAdapter {
   private paths = new Map<string, string>();
 
-  constructor(private app: App, private getFolder: () => string) {}
+  /** With `byStatus` files sit in one subfolder per status and move when the status changes; the outbox stays flat. */
+  constructor(private app: App, private getFolder: () => string, private byStatus = false) {}
 
   get itemsFolder(): string {
     return normalizePath(this.getFolder());
@@ -25,6 +27,8 @@ export class VaultAdapter implements StorageAdapter {
       if (!task) continue;
       this.paths.set(task.id, file.path);
       tasks.push(task);
+      // One-time migration: a file lying directly in the items folder goes to its status folder.
+      if (this.byStatus && file.parent?.path === this.itemsFolder) await this.moveToStatusFolder(file, task).catch(() => {});
     }
     return tasks;
   }
@@ -34,12 +38,30 @@ export class VaultAdapter implements StorageAdapter {
     const existing = this.fileFor(task.id);
     if (existing) {
       if ((await this.app.vault.read(existing)) !== text) await this.app.vault.modify(existing, text);
+      if (this.byStatus) await this.moveToStatusFolder(existing, task);
       return;
     }
-    await this.ensureFolder(this.itemsFolder);
-    const path = this.uniquePath(fileNameFor(task.title));
+    const folder = this.targetFolder(task);
+    await this.ensureFolder(folder);
+    const path = normalizePath(`${folder}/${uniqueFileName(fileNameFor(task.title), this.takenNames())}`);
     const file = await this.app.vault.create(path, text);
     this.paths.set(task.id, file.path);
+  }
+
+  private targetFolder(task: Task): string {
+    return this.byStatus ? normalizePath(`${this.itemsFolder}/${statusFolder(task.status)}`) : this.itemsFolder;
+  }
+
+  /** Moves the file into the folder of its status (renameFile keeps links intact). The name is kept unless taken there. */
+  private async moveToStatusFolder(file: TFile, task: Task): Promise<void> {
+    const folder = this.targetFolder(task);
+    if (file.parent?.path === folder) return;
+    await this.ensureFolder(folder);
+    const inTarget = this.app.vault.getAbstractFileByPath(normalizePath(`${folder}/${file.name}`));
+    const name = inTarget ? uniqueFileName(file.name, this.takenNames()) : file.name;
+    const path = normalizePath(`${folder}/${name}`);
+    await this.app.fileManager.renameFile(file, path);
+    this.paths.set(task.id, path);
   }
 
   async remove(id: string): Promise<void> {
@@ -59,15 +81,14 @@ export class VaultAdapter implements StorageAdapter {
     return file instanceof TFile ? file : null;
   }
 
-  private uniquePath(fileName: string): string {
-    const base = fileName.replace(/\.md$/, "");
-    // Compare case-insensitively: macOS/Windows file systems treat "Test.md" and "test.md" as the same file.
-    const taken = new Set(this.app.vault.getAllLoadedFiles().map((f) => f.path.toLowerCase()));
-    let path = normalizePath(`${this.itemsFolder}/${base}.md`);
-    for (let n = 2; taken.has(path.toLowerCase()); n++) {
-      path = normalizePath(`${this.itemsFolder}/${base}-${n}.md`);
-    }
-    return path;
+  /** Lower-cased names of all files below the items folder, so names stay unique whatever the status. */
+  private takenNames(): Set<string> {
+    return new Set(
+      this.app.vault
+        .getAllLoadedFiles()
+        .filter((f) => f.path.startsWith(`${this.itemsFolder}/`))
+        .map((f) => f.name.toLowerCase()),
+    );
   }
 
   private async ensureFolder(folder: string): Promise<void> {

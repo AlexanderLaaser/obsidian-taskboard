@@ -1,5 +1,5 @@
 import { debounce, normalizePath, Notice, Plugin } from "obsidian";
-import { itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, tasksRoot } from "./paths";
+import { itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, STATUS_FOLDERS, tasksRoot } from "./paths";
 import { DEFAULT_FEATURES } from "./features";
 import { DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
 import { VaultBackend } from "./storage/backend";
@@ -101,7 +101,8 @@ export default class TaskPlugin extends Plugin {
     if (legacyFolder && !this.app.vault.getAbstractFileByPath(tasksRoot(this.settings.taskFolder))) {
       await this.app.fileManager.renameFile(legacyFolder, tasksRoot(this.settings.taskFolder));
     }
-    for (const folder of [itemsFolder(this.settings.taskFolder), outboxFolder(this.settings.taskFolder)]) {
+    const statusFolders = STATUS_FOLDERS.map((name) => `${itemsFolder(this.settings.taskFolder)}/${name}`);
+    for (const folder of [...statusFolders, outboxFolder(this.settings.taskFolder)]) {
       let current = "";
       for (const part of folder.split("/")) {
         current = current ? `${current}/${part}` : part;

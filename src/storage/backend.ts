@@ -67,7 +67,7 @@ export class VaultBackend implements Backend {
 
   private local(): Source {
     const s = this.settings();
-    return this.source("local", "local", this.thisVault(), s.taskFolder, () => new VaultAdapter(this.app, () => itemsFolder(this.settings().taskFolder)));
+    return this.source("local", "local", this.thisVault(), s.taskFolder, () => new VaultAdapter(this.app, () => itemsFolder(this.settings().taskFolder), true));
   }
 
   private ownOutbox(): Source {
@@ -91,7 +91,7 @@ export class VaultBackend implements Backend {
   private externalSource(vault: string): Source | null {
     const paths = this.externalPaths(vault);
     if (!paths || !this.reachable(vault)) return null;
-    return this.source(`external:${vault}`, "external", vault, paths.items, () => new FsAdapter(paths.items));
+    return this.source(`external:${vault}`, "external", vault, paths.items, () => new FsAdapter(paths.items, true));
   }
 
   private externalOutbox(vault: string): Source | null {

@@ -1,8 +1,8 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createTask, parseTask } from "../model/task";
+import { createTask, parseTask, serializeTask } from "../model/task";
 import { FsAdapter } from "./fsAdapter";
 
 let root: string;
@@ -69,5 +69,76 @@ describe("FsAdapter", () => {
     expect((await adapter.loadAll()).map((q) => q.id)).toEqual([task.id]);
     await adapter.remove(task.id);
     expect(await adapter.loadAll()).toEqual([]);
+  });
+
+  describe('by status', () => {
+    const dir = () => join(root, 'Items');
+
+    it('writes into the status folder and moves the file when the status changes', async () => {
+      const adapter = new FsAdapter(dir(), true);
+      const task = make('Angebot');
+      await adapter.save(task);
+      expect(await readdir(join(dir(), 'Open'))).toEqual(['Angebot.md']);
+      await adapter.save({ ...task, status: 'in-progress' });
+      expect(await readdir(join(dir(), 'Open'))).toEqual([]);
+      expect(await readdir(join(dir(), 'In Progress'))).toEqual(['Angebot.md']);
+      await adapter.save({ ...task, status: 'done' });
+      expect(await readdir(join(dir(), 'Done'))).toEqual(['Angebot.md']);
+      const loaded = await new FsAdapter(dir(), true).loadAll();
+      expect(loaded).toHaveLength(1);
+      expect(loaded[0].status).toBe('done');
+    });
+
+    it('keeps names unique across all status folders', async () => {
+      const adapter = new FsAdapter(dir(), true);
+      const a = make('Same');
+      await adapter.save(a);
+      await adapter.save({ ...a, status: 'done' });
+      await adapter.save(make('same'));
+      expect(await readdir(join(dir(), 'Open'))).toEqual(['same-2.md']);
+      expect(await readdir(join(dir(), 'Done'))).toEqual(['Same.md']);
+    });
+
+    it('moves a file that sits in the wrong folder on the next save', async () => {
+      const task = { ...make('Falsch'), status: 'on-hold' as const };
+      await mkdir(join(dir(), 'Open'), { recursive: true });
+      await writeFile(join(dir(), 'Open', 'Falsch.md'), serializeTask(task));
+      const adapter = new FsAdapter(dir(), true);
+      expect(await adapter.loadAll()).toHaveLength(1);
+      await adapter.save(task);
+      expect(await readdir(join(dir(), 'On Hold'))).toEqual(['Falsch.md']);
+      expect(await readdir(join(dir(), 'Open'))).toEqual([]);
+    });
+
+    it('migrates flat files into status folders, idempotently', async () => {
+      const a = { ...make('Alt eins'), status: 'done' as const };
+      const b = make('Alt zwei');
+      await mkdir(dir(), { recursive: true });
+      await writeFile(join(dir(), 'Alt eins.md'), serializeTask(a));
+      await writeFile(join(dir(), 'Alt zwei.md'), serializeTask(b));
+      await writeFile(join(dir(), 'plain.md'), 'no frontmatter');
+      const adapter = new FsAdapter(dir(), true);
+      expect((await adapter.loadAll()).map((t) => t.id).sort()).toEqual([a.id, b.id].sort());
+      expect(await readdir(join(dir(), 'Done'))).toEqual(['Alt eins.md']);
+      expect(await readdir(join(dir(), 'Open'))).toEqual(['Alt zwei.md']);
+      expect((await adapter.loadAll()).length).toBe(2);
+      expect((await readdir(dir())).sort()).toEqual(['Done', 'Open', 'plain.md']);
+    });
+
+    it('does not overwrite a same-named file when migrating', async () => {
+      const a = make('Dup');
+      const b = make('Dup');
+      await mkdir(join(dir(), 'Open'), { recursive: true });
+      await writeFile(join(dir(), 'Open', 'Dup.md'), serializeTask(a));
+      await writeFile(join(dir(), 'Dup.md'), serializeTask(b));
+      const loaded = await new FsAdapter(dir(), true).loadAll();
+      expect(loaded).toHaveLength(2);
+      expect((await readdir(join(dir(), 'Open'))).sort()).toEqual(['Dup-2.md', 'Dup.md']);
+    });
+
+    it('keeps the outbox layout flat by default', async () => {
+      await new FsAdapter(dir()).save(make('Flach'));
+      expect(await readdir(dir())).toEqual(['Flach.md']);
+    });
   });
 });
