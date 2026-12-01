@@ -11,20 +11,6 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 - **Reminders:** tasks with a target time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
 - **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
 
-## Settings
-
-*Settings → Taskboard*:
-
-| Setting | What it does |
-| --- | --- |
-| Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
-| Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
-| Other vaults | Names and folder paths of the vaults you also plan for (see below). |
-| Features | Switch **priority**, **category**, **target time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
-| Reminder lead time | Minutes before the target time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and target time are on. |
-
-The vault is only shown on tasks once more than one vault is configured.
-
 ## Views
 
 **Home:** your daily overview: today's tasks (sorted by time, then priority) next to overdue and tomorrow's items, backlog suggestions, quick add and a progress bar for what you finished today.
@@ -92,6 +78,20 @@ With Obsidian Sync (or any sync tool) the outbox travels along, so a task create
 The repo ships a [Claude Code](https://claude.com/claude-code) skill that creates tasks from chat, so Claude never has to hand-write the frontmatter. Install it by copying `.claude/skills/taskboard-create-tasks` to `~/.claude/skills/`, or just run Claude Code inside a clone of this repo. It needs Node 20 or newer. It finds your tasks folder through the plugin's *Task location* setting (Claude asks only if it cannot), detects the vault name itself and capitalises categories.
 
 Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew passport, and send the invoice by Friday."*
+
+## Settings
+
+*Settings → Taskboard*:
+
+| Setting | What it does |
+| --- | --- |
+| Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
+| Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
+| Other vaults | Names and folder paths of the vaults you also plan for (see below). |
+| Features | Switch **priority**, **category**, **target time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
+| Reminder lead time | Minutes before the target time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and target time are on. |
+
+The vault is only shown on tasks once more than one vault is configured.
 
 ## Privacy and security
 
