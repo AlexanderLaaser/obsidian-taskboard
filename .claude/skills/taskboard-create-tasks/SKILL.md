@@ -9,10 +9,13 @@ Taskboard stores one Markdown file per task. Never hand-write the YAML: always c
 
 ## Before the first task
 
-Ask the user once for the **Task location**: the absolute path of the folder that contains the `Tasks` folder. It is the plugin setting "Task location" (inside the vault; the vault root itself if that setting is empty, a subfolder such as `<vault>/raw/<name>` otherwise). Remember it for the session. If the environment variable `TASKBOARD_LOCATION` is set, use it without asking.
+The helper finds the tasks folder by itself, so do not guess or invent paths. Its `--location` can be any folder inside the vault (for example the vault folder or the current directory) or the folder that contains `Tasks`. From a vault folder it reads the plugin's "Task location" setting from `.obsidian/plugins/taskboard/data.json`.
 
-- The helper checks that `<location>/Tasks` exists. If it fails with "no Tasks folder", tell the user and ask for the location again; never create the folder yourself and never guess another path.
-- Never ask for the vault name. The helper detects it the way the plugin does ("Vault name" setting, otherwise the vault folder's name). Only pass `--vault` when the user explicitly wants the task in a different vault.
+1. If the current working directory is inside the vault, use it (it is the default when `--location` is omitted). If the environment variable `TASKBOARD_LOCATION` is set, that wins.
+2. Otherwise ask the user **once** for the path of their vault folder (or of the folder that contains `Tasks`) and remember it for the session.
+3. If the helper fails with "no Tasks folder", tell the user, ask for the path again and do not create folders yourself.
+
+Never ask for the vault name. The helper detects it the way the plugin does ("Vault name" setting, otherwise the vault folder's name). Only pass `--vault` when the user explicitly wants the task in a different vault.
 
 ## Turn the request into fields
 

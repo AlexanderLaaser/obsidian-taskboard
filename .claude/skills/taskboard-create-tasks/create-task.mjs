@@ -107,9 +107,36 @@ export function detectVault(location) {
   }
 }
 
+const isDir = (p) => existsSync(p) && statSync(p).isDirectory();
+
+/**
+ * Finds the folder that contains "Tasks" from any path: the path itself if it contains a Tasks folder, otherwise the
+ * vault above it, using the plugin's "Task location" setting (empty = vault root). Returns undefined if none is found.
+ */
+export function resolveLocation(start) {
+  const from = resolve(start);
+  if (isDir(join(from, "Tasks"))) return from;
+  let dir = from;
+  for (;;) {
+    if (isDir(join(dir, ".obsidian"))) {
+      let folder = "";
+      try {
+        folder = JSON.parse(readFileSync(join(dir, ".obsidian", "plugins", "taskboard", "data.json"), "utf8")).taskFolder ?? "";
+      } catch {
+        // no plugin data: default location is the vault root
+      }
+      const candidate = join(dir, String(folder).replace(/^\/+|\/+$/g, ""));
+      return isDir(join(candidate, "Tasks")) ? candidate : undefined;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
+}
+
 /**
  * Creates the task file and returns its path.
- * opts: location (folder that contains "Tasks"; `root` is an alias), title, status, priority, category, date, time,
+ * opts: location (any folder in the vault or the one containing "Tasks"; `root` is an alias), title, status, priority, category, date, time,
  * vault (only for another vault), ownVault (override of the detected vault name), notes, now
  */
 export function createTaskFile(opts) {
@@ -127,11 +154,11 @@ export function createTaskFile(opts) {
     time = time.padStart(5, "0");
   }
   const location = opts.location ?? opts.root;
-  if (!location) throw new Error("--location is required (the folder that contains the Tasks folder)");
-  const root = resolve(location);
-  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`--location does not exist or is not a folder: ${root}`);
-  if (!existsSync(join(root, "Tasks")) || !statSync(join(root, "Tasks")).isDirectory()) {
-    throw new Error(`no Tasks folder in ${root}. Pass the Task location from the plugin settings: the folder that contains "Tasks".`);
+  if (!location) throw new Error("--location is required (any folder inside the vault, or the folder that contains Tasks)");
+  if (!isDir(resolve(location))) throw new Error(`--location does not exist or is not a folder: ${resolve(location)}`);
+  const root = resolveLocation(location);
+  if (!root) {
+    throw new Error(`no Tasks folder found for ${resolve(location)}. Pass the vault folder or the Task location from the plugin settings (the folder that contains "Tasks").`);
   }
 
   // The task belongs to this vault unless --vault names another one (then it goes to the outbox).
@@ -176,7 +203,7 @@ function parseArgs(argv) {
     if (i + 1 >= argv.length) throw new Error(`${argv[i]} needs a value`);
     out[key] = argv[++i];
   }
-  out.location ??= process.env.TASKBOARD_LOCATION;
+  out.location ??= process.env.TASKBOARD_LOCATION ?? process.cwd();
   if (out.notesFile !== undefined) {
     if (out.notes !== undefined) throw new Error("use either --notes or --notes-file");
     out.notes = readFileSync(out.notesFile, "utf8");

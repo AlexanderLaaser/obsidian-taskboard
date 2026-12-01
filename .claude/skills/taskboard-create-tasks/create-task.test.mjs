@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
+import { rmSync, mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseTask, serializeTask } from "../../../src/model/task";
-import { createTaskFile } from "./create-task.mjs";
+import { createTaskFile, resolveLocation } from "./create-task.mjs";
 
 /** A vault folder called "myvault" with .obsidian and an empty Tasks folder; returns the Task location (= vault root). */
 const root = () => {
@@ -61,9 +61,21 @@ describe("create-task.mjs", () => {
     expect(parseTask(read(p)).vault).toBe("myvault");
   });
 
+  it("reads the Task location from the plugin settings when given the vault folder", () => {
+    const r = root();
+    rmSync(join(r, "Tasks"), { recursive: true });
+    mkdirSync(join(r, "raw/user/Tasks"), { recursive: true });
+    mkdirSync(join(r, ".obsidian/plugins/taskboard"), { recursive: true });
+    writeFileSync(join(r, ".obsidian/plugins/taskboard/data.json"), JSON.stringify({ taskFolder: "raw/user" }));
+    const p = createTaskFile({ location: r, title: "From settings" });
+    expect(p).toBe(join(r, "raw/user/Tasks/Items/Open/From settings.md"));
+    expect(resolveLocation(join(r, "raw"))).toBe(join(r, "raw/user"));
+  });
+
   it("refuses a location without a Tasks folder", () => {
     const r = root();
-    expect(() => createTaskFile({ location: join(r, ".obsidian"), title: "x" })).toThrow(/no Tasks folder/);
+    rmSync(join(r, "Tasks"), { recursive: true });
+    expect(() => createTaskFile({ location: r, title: "x" })).toThrow(/no Tasks folder/);
   });
 
   it("validates input and never escapes the root", () => {
