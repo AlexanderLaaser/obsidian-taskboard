@@ -51,20 +51,23 @@ export class ReminderService {
     }
   }
 
+  /**
+   * Shows the reminder as an in-app notice (always) and as an operating system notification (desktop).
+   * The notice is the safety net: macOS or Windows can silently drop a system notification (Focus mode,
+   * notifications disabled for Obsidian), and the app cannot detect that.
+   */
   private notify(message: string, onClick: () => void): void {
-    if (!Platform.isMobile && typeof Notification !== "undefined" && Notification.permission === "granted") {
-      try {
-        const n = new Notification("Taskboard", { body: message });
-        n.onclick = () => {
-          onClick();
-          n.close();
-        };
-        return;
-      } catch {
-        // Fall through to the notice.
-      }
-    }
     const notice = new Notice(`Taskboard: ${message}`, 30_000);
     notice.messageEl.addEventListener("click", onClick);
+    if (Platform.isMobile || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    try {
+      const n = new Notification("Taskboard", { body: message });
+      n.onclick = () => {
+        onClick();
+        n.close();
+      };
+    } catch {
+      // The in-app notice above already covers this.
+    }
   }
 }
