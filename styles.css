@@ -1058,12 +1058,12 @@
 }
 .tb-timer.is-running .tb-timer-btn { background: var(--interactive-accent); color: var(--text-on-accent); }
 
-/* Category tag: soft pill in a colour derived from the category name. */
+/* Category tag: soft indigo pill, deliberately not one of the status or priority colours. */
 .tb-cat {
-  --tb-cat-fg: hsl(var(--tb-hue) 55% 38%);
+  --tb-cat-fg: hsl(245 45% 42%);
   color: var(--tb-cat-fg);
-  background: hsl(var(--tb-hue) 70% 50% / 0.14);
-  border-color: hsl(var(--tb-hue) 70% 50% / 0.35);
+  background: hsl(245 70% 60% / 0.13);
+  border-color: hsl(245 70% 60% / 0.35);
   font-weight: var(--font-semibold);
 }
-.theme-dark .tb-cat { --tb-cat-fg: hsl(var(--tb-hue) 75% 72%); }
+.theme-dark .tb-cat { --tb-cat-fg: hsl(245 85% 78%); }

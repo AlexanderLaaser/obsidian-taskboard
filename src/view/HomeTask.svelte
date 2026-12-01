@@ -3,7 +3,6 @@
   import { getContext, untrack } from "svelte";
   import { PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Status, type Task } from "../model/task";
   import type { TaskStore } from "../store";
-  import { categoryHue } from "./category";
   import { icon } from "./icons";
   import Timer from "./Timer.svelte";
   import { mountNotesEditor, type NotesEditor } from "./notesEditor";
@@ -134,7 +133,7 @@
         {#each STATUSES as s (s)}<option value={s}>{STATUS_LABEL[s]}</option>{/each}
       </select></span>
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
-      {#if features.category && task.category}<span class="tb-tag tb-time tb-cat" title="Category" style="--tb-hue: {categoryHue(task.category)}"><span use:icon={"tag"}></span>{task.category}</span>{/if}
+      {#if features.category && task.category}<span class="tb-tag tb-time tb-cat" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
       {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>
