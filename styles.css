@@ -975,6 +975,11 @@
 .tb-ht-timer .tb-timer.is-running .tb-timer-btn { background: rgb(var(--tb-timer)); color: #fff; }
 .tb-ht .tb-ht-title { padding-right: 120px; }
 
+.tb-ht-actions.at-top {
+  top: var(--size-4-3);
+  bottom: auto;
+}
+
 .tb-ht:has(.tb-ht-editor) .tb-ht-actions {
   display: none;
 }
@@ -1091,3 +1096,6 @@
 }
 .tb-ht-more:hover { color: var(--text-normal); }
 .tb-ht-more .svg-icon { width: 14px; height: 14px; }
+
+/* A task without a description shows nothing there. */
+.tb-ht-notes.is-empty { display: none; }

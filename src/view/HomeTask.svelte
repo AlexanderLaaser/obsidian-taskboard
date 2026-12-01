@@ -171,9 +171,7 @@
       {:else}
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <div class="tb-ht-notes" class:is-empty={task.notes.trim() === ""} onclick={onNotesClick}>
-          {#if task.notes.trim() === ""}
-            <span class="tb-ht-placeholder">Add a description…</span>
-          {:else}
+          {#if task.notes.trim() !== ""}
             <div class="tb-ht-clip" class:is-collapsed={!expanded} class:is-overflowing={overflowing && !expanded} use:clip>
               <div class="tb-ht-rendered markdown-rendered" use:preview></div>
             </div>
@@ -190,7 +188,7 @@
 
   {#if features.timeTracking && canTrack}<div class="tb-ht-timer"><Timer {task} {store} /></div>{/if}
 
-  <div class="tb-ht-actions">
+  <div class="tb-ht-actions" class:at-top={!(features.timeTracking && canTrack)}>
     {#if action}
       <button class="tb-ht-move" onclick={action.run} title="Move to today">
         <span use:icon={"sun"}></span>{action.label}

@@ -119,7 +119,7 @@
         <button class="tb-link" onclick={allToToday}>Move all to today</button>
       </div>
       {#each home.overdue as task (task.id)}
-        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
+        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
       {/each}
       {#if home.overdueAll.length > OVERDUE_LIMIT}
         <div class="tb-home-more">Showing the {OVERDUE_LIMIT} most recent of {home.overdueAll.length}.</div>
