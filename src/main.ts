@@ -1,6 +1,7 @@
 import { debounce, normalizePath, Notice, Plugin } from "obsidian";
 import { itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, tasksRoot } from "./paths";
-import { DEFAULT_FEATURES, DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
+import { DEFAULT_FEATURES } from "./features";
+import { DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
 import { VaultBackend } from "./storage/backend";
 import { TaskStore } from "./store";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";

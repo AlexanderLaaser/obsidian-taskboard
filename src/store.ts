@@ -1,4 +1,4 @@
-import { DEFAULT_FEATURES, type Features } from "./settings";
+import { DEFAULT_FEATURES, type Features } from "./features";
 import { byPriority } from "./model/home";
 import { createTask, elapsedSeconds, localTimestamp, orderBetween, type NewTask, type Task, type Status } from "./model/task";
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
