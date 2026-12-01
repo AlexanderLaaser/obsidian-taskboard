@@ -1,19 +1,18 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { addDays, toKey } from "../model/dates";
-  import { buildHome, OVERDUE_LIMIT, TOMORROW_LIMIT, parseQuickAdd, type HomeData } from "../model/home";
+  import { buildHome, OVERDUE_LIMIT, parseQuickAdd, type HomeData } from "../model/home";
   import type { TaskStore } from "../store";
   import type { NewTaskInit } from "./dnd";
   import HomeTask from "./HomeTask.svelte";
 
   let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
 
-  const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], alsoInProgress: [], tomorrow: [], tomorrowAll: [], suggestions: [] };
+  const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], alsoInProgress: [], tomorrow: [], suggestions: [] };
   let home: HomeData = $state(empty);
   let todayKey = $state(toKey(new Date()));
   let pendingIds: Set<string> = $state(new Set());
   let quick = $state("");
-  let showTomorrow = $state(false);
 
   $effect(() => {
     const refresh = () => {
@@ -123,25 +122,19 @@
         <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
       {/each}
       {#if home.overdueAll.length > OVERDUE_LIMIT}
-        <div class="tb-home-more">Showing the {OVERDUE_LIMIT} oldest of {home.overdueAll.length}. The rest follows as you clear these.</div>
+        <div class="tb-home-more">Showing the {OVERDUE_LIMIT} most recent of {home.overdueAll.length}.</div>
       {/if}
     </section>
   {/if}
 
-  {#if home.tomorrowAll.length > 0}
+  {#if home.tomorrow.length > 0}
     <section class="tb-home-section">
       <div class="tb-home-section-head">
-        <h3>Tomorrow ({home.tomorrowAll.length})</h3>
-        <button class="tb-link" onclick={() => (showTomorrow = !showTomorrow)}>{showTomorrow ? "Hide" : "Show"}</button>
+        <h3>Tomorrow ({home.tomorrow.length})</h3>
       </div>
-      {#if showTomorrow}
-        {#each home.tomorrow as task (task.id)}
-          <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
-        {/each}
-        {#if home.tomorrowAll.length > TOMORROW_LIMIT}
-          <div class="tb-home-more">Showing the first {TOMORROW_LIMIT} of {home.tomorrowAll.length}.</div>
-        {/if}
-      {/if}
+      {#each home.tomorrow as task (task.id)}
+        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
+      {/each}
     </section>
   {/if}
 
