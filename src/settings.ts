@@ -13,8 +13,10 @@ export interface TaskSettings {
   otherVaults: string[];
   /** Which optional parts of a task are shown and used. */
   features: Features;
-  /** Minutes before the target time at which the reminder fires. */
+  /** Minutes before a task's target time at which the reminder fires (0 = at the time). */
   reminderLeadMinutes: number;
+  /** Keys of reminders already shown, so a reload does not repeat them. */
+  remindedKeys: string[];
 }
 
 export const DEFAULT_SETTINGS: TaskSettings = {
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: TaskSettings = {
   otherVaults: [],
   features: { ...DEFAULT_FEATURES },
   reminderLeadMinutes: 15,
+  remindedKeys: [],
 };
 
 class FolderSuggest extends AbstractInputSuggest<TFolder> {
@@ -92,6 +95,7 @@ export class TaskSettingTab extends PluginSettingTab {
 
     this.displayOtherVaults(containerEl);
     this.displayFeatures(containerEl);
+    this.displayReminders(containerEl);
   }
 
   private displayFeatures(containerEl: HTMLElement): void {
@@ -106,9 +110,35 @@ export class TaskSettingTab extends PluginSettingTab {
             s.features[key] = value;
             await this.plugin.saveSettings();
             this.plugin.applySettings();
+            this.display(); // shows or hides the reminder settings
           }),
         );
     }
+  }
+
+  private displayReminders(containerEl: HTMLElement): void {
+    const s = this.plugin.settings;
+    if (!s.features.reminders || !s.features.targetTime) return;
+    new Setting(containerEl).setName("Reminders").setHeading();
+    new Setting(containerEl)
+      .setName("Reminder lead time (minutes)")
+      .setDesc(
+        "Notify this many minutes before a task's target time (0 = at the time). " +
+          "Reminders only work while Obsidian is open; on mobile they appear as in-app notices.",
+      )
+      .addSlider((slider) =>
+        slider
+          .setLimits(0, 120, 5)
+          .setValue(s.reminderLeadMinutes)
+          .setDynamicTooltip()
+          .onChange(async (value) => {
+            s.reminderLeadMinutes = value;
+            await this.plugin.saveSettings();
+          }),
+      );
+    new Setting(containerEl)
+      .setName("Send test notification")
+      .addButton((b) => b.setButtonText("Send").onClick(() => this.plugin.reminders.test()));
   }
 
   /** Adds a button that fills the given path field from the operating system's folder dialog. */

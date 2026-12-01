@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+<<<<<<< HEAD
 - Claude Code skill `taskboard-create-tasks` (with a dependency-free helper script) to create tasks from chat.
+=======
+- Reminders: tasks with a target time send a notification before they start (lead time configurable, default 15 minutes).
+>>>>>>> worktree-agent-a78c4c75468c3ae1b
 
 ## 1.0.0
 

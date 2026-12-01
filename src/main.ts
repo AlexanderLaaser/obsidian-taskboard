@@ -3,6 +3,7 @@ import { itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, tasksRoot } fro
 import { DEFAULT_FEATURES } from "./features";
 import { DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
 import { VaultBackend } from "./storage/backend";
+import { ReminderService } from "./reminderService";
 import { TaskStore } from "./store";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
@@ -10,6 +11,7 @@ export default class TaskPlugin extends Plugin {
   settings: TaskSettings = DEFAULT_SETTINGS;
   backend!: VaultBackend;
   store!: TaskStore;
+  reminders!: ReminderService;
   private stopWatching: () => void = () => {};
   private warned = new Set<string>();
 
@@ -36,6 +38,8 @@ export default class TaskPlugin extends Plugin {
       callback: () => this.activateView(),
     });
     this.addSettingTab(new TaskSettingTab(this.app, this));
+    this.reminders = new ReminderService(this);
+    this.reminders.start();
 
     // Wait for the layout so the initial file scan does not fire one event per file.
     this.app.workspace.onLayoutReady(async () => {
