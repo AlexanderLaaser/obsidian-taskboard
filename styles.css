@@ -530,7 +530,7 @@
 
 .tb-week {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tb-cols, 7), minmax(0, 1fr));
   gap: var(--size-4-2);
   min-height: 100%;
 }
@@ -545,7 +545,7 @@
 .tb-month-head,
 .tb-month-row {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tb-cols, 7), minmax(0, 1fr));
   gap: var(--size-4-1);
 }
 
