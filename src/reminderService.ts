@@ -23,7 +23,9 @@ export class ReminderService {
     const s = this.plugin.settings;
     const now = new Date();
     const fired = new Set(s.remindedKeys);
-    const due = dueReminders(this.plugin.store.all(), now, s.reminderLeadMinutes, fired);
+    // Only tasks of this vault: every instance also loads the other vaults' tasks, which would notify twice.
+    const own = this.plugin.store.all().filter((t) => t.vault === this.plugin.vaultName);
+    const due = dueReminders(own, now, s.reminderLeadMinutes, fired);
     if (due.length === 0) return;
     // Record the keys before anything async happens: the interval and store changes call check() concurrently,
     // and a second call must already see these reminders as fired.
