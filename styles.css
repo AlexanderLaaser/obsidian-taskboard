@@ -855,8 +855,6 @@
 }
 
 .tb-ht-notes {
-  max-height: 11em;
-  overflow-y: auto;
   cursor: text;
   color: var(--text-muted);
   font-size: var(--font-ui-small);
