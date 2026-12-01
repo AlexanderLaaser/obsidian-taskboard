@@ -16,6 +16,20 @@ describe("byPriority", () => {
   });
 });
 
+describe("buildHome limits", () => {
+  it("shows at most 5 overdue and 5 tomorrow tasks but keeps the full lists", () => {
+    const tasks = [
+      ...Array.from({ length: 7 }, (_, i) => make(`old${i}`, { targetDate: "2026-11-01", created: `2026-11-0${i + 1}T10:00:00` })),
+      ...Array.from({ length: 8 }, (_, i) => make(`tom${i}`, { targetDate: "2026-12-03" })),
+    ];
+    const home = buildHome(tasks, "2026-12-02", "2026-12-03");
+    expect(home.overdue).toHaveLength(5);
+    expect(home.overdueAll).toHaveLength(7);
+    expect(home.tomorrow).toHaveLength(5);
+    expect(home.tomorrowAll).toHaveLength(8);
+  });
+});
+
 describe("buildHome", () => {
   const today = "2026-12-02";
   const tomorrow = "2026-12-03";
