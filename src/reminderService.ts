@@ -25,12 +25,14 @@ export class ReminderService {
     const fired = new Set(s.remindedKeys);
     const due = dueReminders(this.plugin.store.all(), now, s.reminderLeadMinutes, fired);
     if (due.length === 0) return;
+    // Record the keys before anything async happens: the interval and store changes call check() concurrently,
+    // and a second call must already see these reminders as fired.
+    for (const task of due) fired.add(reminderKey(task));
+    s.remindedKeys = pruneKeys([...fired], now);
     await this.requestPermission();
     for (const task of due) {
-      fired.add(reminderKey(task));
       this.notify(reminderMessage(task, now), () => new TaskModal(this.plugin.app, this.plugin.store, task.id).open());
     }
-    s.remindedKeys = pruneKeys([...fired], now);
     await this.plugin.saveSettings();
   }
 
