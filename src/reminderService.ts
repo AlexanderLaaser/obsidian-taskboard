@@ -52,22 +52,43 @@ export class ReminderService {
   }
 
   /**
-   * Shows the reminder as an in-app notice (always) and as an operating system notification (desktop).
-   * The notice is the safety net: macOS or Windows can silently drop a system notification (Focus mode,
-   * notifications disabled for Obsidian), and the app cannot detect that.
+   * Shows the reminder as an operating system notification (macOS notification centre, Windows toast).
+   * Electron's own Notification (via `remote`) is preferred; the web Notification API is the fallback. Only when
+   * neither is available (mobile, or both fail) it falls back to an in-app notice.
    */
   private notify(message: string, onClick: () => void): void {
+    if (this.osNotify(message, onClick)) return;
     const notice = new Notice(`Taskboard: ${message}`, 30_000);
     notice.messageEl.addEventListener("click", onClick);
-    if (Platform.isMobile || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  }
+
+  private osNotify(message: string, onClick: () => void): boolean {
+    if (Platform.isMobile) return false;
     try {
-      const n = new Notification("Taskboard", { body: message });
-      n.onclick = () => {
-        onClick();
-        n.close();
-      };
+      // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-explicit-any
+      const remote = (require("electron") as any).remote;
+      if (remote?.Notification?.isSupported?.()) {
+        const n = new remote.Notification({ title: "Taskboard", body: message });
+        n.on("click", onClick);
+        n.on("failed", () => new Notice(`Taskboard: ${message}`, 30_000).messageEl.addEventListener("click", onClick));
+        n.show();
+        return true;
+      }
     } catch {
-      // The in-app notice above already covers this.
+      // Try the web API next.
     }
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        const n = new Notification("Taskboard", { body: message });
+        n.onclick = () => {
+          onClick();
+          n.close();
+        };
+        return true;
+      } catch {
+        // Fall back to the in-app notice.
+      }
+    }
+    return false;
   }
 }
