@@ -6,16 +6,22 @@ import type { Status } from "../model/task";
  * restrict dataTransfer.getData() during drag events.
  */
 let draggedId = "";
+let draggedFrom = "";
 
-export function startDrag(event: DragEvent, id: string): void {
+export function startDrag(event: DragEvent, id: string, from = ""): void {
   draggedId = id;
+  draggedFrom = from;
   event.dataTransfer?.setData("text/plain", id);
   if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
 }
 
 export function endDrag(): void {
   draggedId = "";
+  draggedFrom = "";
 }
+
+/** Where the current drag started (e.g. a Home section), empty if unknown. */
+export const dragSource = () => draggedFrom;
 
 export function droppedId(event: DragEvent): string {
   return event.dataTransfer?.getData("text/plain") || draggedId;

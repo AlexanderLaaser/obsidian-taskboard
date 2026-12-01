@@ -1107,3 +1107,10 @@
 
 /* A task without a description shows nothing there. */
 .tb-ht-notes.is-empty { display: none; }
+
+/* Home: Today highlights while an overdue or tomorrow task is dragged over it. */
+.tb-home-section.tb-drop-over {
+  outline: 2px dashed var(--interactive-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-m);
+}
