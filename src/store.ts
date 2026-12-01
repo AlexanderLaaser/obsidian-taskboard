@@ -52,6 +52,15 @@ export class TaskStore {
         owner.set(task.id, source);
       }
     }
+    // A task file without a vault (e.g. written by hand or by another tool) belongs to this vault.
+    const own = this.backend.thisVault();
+    for (const [id, task] of tasks) {
+      const source = owner.get(id);
+      if (task.vault !== "" || !source || source.kind !== "local") continue;
+      const fixed = { ...task, vault: own };
+      tasks.set(id, fixed);
+      this.enqueue(() => source.adapter.save(fixed));
+    }
     this.tasks = tasks;
     this.owner = owner;
     this.notify();

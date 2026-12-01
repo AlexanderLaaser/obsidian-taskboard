@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Creates one Taskboard task file. Dependency-free (node >= 20). Mirrors src/model/task.ts byte for byte.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const STATUSES = ["open", "in-progress", "on-hold", "done"];
@@ -86,8 +86,31 @@ function maxOrder(dir) {
 }
 
 /**
+ * The vault's name as the plugin sees it: the "Vault name" setting, else the name of the vault folder.
+ * Walks up from the task location to the folder that contains `.obsidian`.
+ */
+export function detectVault(location) {
+  let dir = resolve(location);
+  for (;;) {
+    if (existsSync(join(dir, ".obsidian"))) {
+      try {
+        const data = JSON.parse(readFileSync(join(dir, ".obsidian", "plugins", "taskboard", "data.json"), "utf8"));
+        if (typeof data.vaultName === "string" && data.vaultName.trim() !== "") return data.vaultName.trim();
+      } catch {
+        // no plugin data: fall back to the folder name, like the plugin does
+      }
+      return basename(dir);
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
+}
+
+/**
  * Creates the task file and returns its path.
- * opts: root, title, status, priority, category, date, time, vault, ownVault, notes, now
+ * opts: location (folder that contains "Tasks"; `root` is an alias), title, status, priority, category, date, time,
+ * vault (only for another vault), ownVault (override of the detected vault name), notes, now
  */
 export function createTaskFile(opts) {
   const title = (opts.title ?? "").replace(/\s+/g, " ").trim();
@@ -103,14 +126,19 @@ export function createTaskFile(opts) {
     if (!/^\d{1,2}:\d{2}$/.test(time) || +time.split(":")[0] > 23 || +time.split(":")[1] > 59) throw new Error("--time must be HH:MM (00:00-23:59)");
     time = time.padStart(5, "0");
   }
-  if (!opts.root) throw new Error("--root is required");
-  const root = resolve(opts.root);
-  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`--root does not exist or is not a folder: ${root}`);
+  const location = opts.location ?? opts.root;
+  if (!location) throw new Error("--location is required (the folder that contains the Tasks folder)");
+  const root = resolve(location);
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`--location does not exist or is not a folder: ${root}`);
+  if (!existsSync(join(root, "Tasks")) || !statSync(join(root, "Tasks")).isDirectory()) {
+    throw new Error(`no Tasks folder in ${root}. Pass the Task location from the plugin settings: the folder that contains "Tasks".`);
+  }
 
-  // Without --own-vault the task simply belongs to the root's vault. Outbox only when both names are given and differ.
-  const ownVault = opts.ownVault ?? "";
+  // The task belongs to this vault unless --vault names another one (then it goes to the outbox).
+  const ownVault = opts.ownVault ?? detectVault(root);
+  if (!ownVault) throw new Error("could not determine the vault name: no .obsidian folder above the location; pass --own-vault");
   const vault = opts.vault ?? ownVault;
-  const foreign = opts.vault !== undefined && opts.ownVault !== undefined && opts.vault !== ownVault;
+  const foreign = vault !== ownVault;
 
   const tasks = join(root, "Tasks");
   const items = join(tasks, "Items");
@@ -140,7 +168,7 @@ export function createTaskFile(opts) {
 }
 
 function parseArgs(argv) {
-  const map = { root: "root", title: "title", status: "status", priority: "priority", category: "category", date: "date", time: "time", vault: "vault", "own-vault": "ownVault", notes: "notes", "notes-file": "notesFile" };
+  const map = { location: "location", root: "location", title: "title", status: "status", priority: "priority", category: "category", date: "date", time: "time", vault: "vault", "own-vault": "ownVault", notes: "notes", "notes-file": "notesFile" };
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const key = map[argv[i].replace(/^--/, "")];
@@ -148,6 +176,7 @@ function parseArgs(argv) {
     if (i + 1 >= argv.length) throw new Error(`${argv[i]} needs a value`);
     out[key] = argv[++i];
   }
+  out.location ??= process.env.TASKBOARD_LOCATION;
   if (out.notesFile !== undefined) {
     if (out.notes !== undefined) throw new Error("use either --notes or --notes-file");
     out.notes = readFileSync(out.notesFile, "utf8");

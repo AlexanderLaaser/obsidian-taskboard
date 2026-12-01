@@ -1,11 +1,17 @@
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseTask, serializeTask } from "../../../src/model/task";
 import { createTaskFile } from "./create-task.mjs";
 
-const root = () => mkdtempSync(join(tmpdir(), "tb-skill-"));
+/** A vault folder called "myvault" with .obsidian and an empty Tasks folder; returns the Task location (= vault root). */
+const root = () => {
+  const dir = join(mkdtempSync(join(tmpdir(), "tb-skill-")), "myvault");
+  mkdirSync(join(dir, ".obsidian"), { recursive: true });
+  mkdirSync(join(dir, "Tasks"), { recursive: true });
+  return dir;
+};
 const read = (p) => readFileSync(p, "utf8");
 
 describe("create-task.mjs", () => {
@@ -36,6 +42,28 @@ describe("create-task.mjs", () => {
     const p = createTaskFile({ root: r, title: "Elsewhere", vault: "private", ownVault: "work" });
     expect(p).toBe(join(r, "Tasks/Outbox/Elsewhere.md"));
     expect(parseTask(read(p)).vault).toBe("private");
+  });
+
+  it("derives the vault name from the plugin setting or the vault folder", () => {
+    const r = root();
+    expect(parseTask(read(createTaskFile({ location: r, title: "A" }))).vault).toBe("myvault");
+    mkdirSync(join(r, ".obsidian/plugins/taskboard"), { recursive: true });
+    writeFileSync(join(r, ".obsidian/plugins/taskboard/data.json"), JSON.stringify({ vaultName: "work" }));
+    expect(parseTask(read(createTaskFile({ location: r, title: "B" }))).vault).toBe("work");
+  });
+
+  it("finds the vault when the task location is a subfolder", () => {
+    const r = root();
+    const sub = join(r, "raw/user");
+    mkdirSync(join(sub, "Tasks"), { recursive: true });
+    const p = createTaskFile({ location: sub, title: "Nested" });
+    expect(p).toBe(join(sub, "Tasks/Items/Open/Nested.md"));
+    expect(parseTask(read(p)).vault).toBe("myvault");
+  });
+
+  it("refuses a location without a Tasks folder", () => {
+    const r = root();
+    expect(() => createTaskFile({ location: join(r, ".obsidian"), title: "x" })).toThrow(/no Tasks folder/);
   });
 
   it("validates input and never escapes the root", () => {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Skill: takes the Task location (the folder containing `Tasks`), checks that it exists and detects the vault name itself; tasks without a vault in their file are assigned to the open vault.
 - Task files are now stored in one subfolder per status: `Tasks/Items/Open`, `In Progress`, `On Hold`, `Done`. They move automatically when the status changes; existing flat files are migrated on load. The Outbox stays flat.
 - Reminders: tasks with a target time send a notification before they start (lead time configurable, default 15 minutes).
 - Claude Code skill `taskboard-create-tasks` (with a dependency-free helper script) to create tasks from chat.
