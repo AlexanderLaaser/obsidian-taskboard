@@ -38,7 +38,7 @@ Open it with the ribbon icon or the command **Taskboard: Open board**. Requires 
 
 ## Where tasks live
 
-Tasks are Markdown files in `Tasks/Items` (parked ones in `Tasks/Outbox`). Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.
+Tasks are Markdown files in `Tasks/Items/<Status>/…`, one subfolder per status (`Open`, `In Progress`, `On Hold`, `Done`); a file moves when its status changes, and the frontmatter `status` is the source of truth. Parked tasks for other vaults sit in `Tasks/Outbox`. Files from earlier versions that lie directly in `Tasks/Items` are moved into their status folder on the next load. Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.
 
 ```markdown
 ---

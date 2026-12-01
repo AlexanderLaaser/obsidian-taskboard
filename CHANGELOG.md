@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Task files are now stored in one subfolder per status: `Tasks/Items/Open`, `In Progress`, `On Hold`, `Done`. They move automatically when the status changes; existing flat files are migrated on load. The Outbox stays flat.
+
 ## 1.0.0
 
 First public release.
