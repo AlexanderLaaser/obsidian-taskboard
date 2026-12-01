@@ -72,6 +72,12 @@ How a task reaches its vault:
 
 With Obsidian Sync (or any sync tool) the outbox travels along, so a task created on your phone for another vault arrives there the next time your desktop runs.
 
+## Claude Code skill
+
+The repo ships a [Claude Code](https://claude.com/claude-code) skill that creates tasks from chat, so Claude never has to hand-write the frontmatter. Install it by copying `.claude/skills/taskboard-create-tasks` to `~/.claude/skills/`, or just run Claude Code inside a clone of this repo. It needs Node 20 or newer. Claude asks once for the folder that contains your `Tasks` folder.
+
+Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew passport, and send the invoice by Friday."*
+
 ## Privacy and security
 
 No network access, no telemetry. The plugin only reads and writes the `Tasks` folders of your vault and of the other vaults you configure. Details in [SECURITY.md](SECURITY.md).
