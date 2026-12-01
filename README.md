@@ -4,16 +4,30 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Features
 
-- **Home:** your daily overview. It lists what is due today, sorted by time and priority, and adds quick add (`Write report #Work !high @14:30`), overdue tasks and suggestions from your backlog.
-- **Planner:** weekly and monthly view, drag tasks onto days, backlog panel.
+- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow, Also in progress and backlog suggestions on the right. Quick add (`Write report #Work !high @14:30`) or the **New task** button. Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel hides itself when nothing is planned there and can be toggled.
+- **Planner:** weekly and monthly view, drag tasks onto days, backlog panel, weekends can be hidden.
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, category, target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
-- **Reminders:** tasks with a target time notify you shortly before (default 15 minutes, configurable in the settings). Reminders only work while Obsidian is open; on mobile they appear as in-app notices.
-- **Time tracking:** play/pause on tasks planned for today, several timers at once, stored as `timeSpent` (seconds) in the frontmatter.
+- **Reminders:** tasks with a target time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
+- **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
+
+## Settings
+
+*Settings → Taskboard*:
+
+| Setting | What it does |
+| --- | --- |
+| Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
+| Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
+| Other vaults | Names and folder paths of the vaults you also plan for (see below). |
+| Features | Switch **priority**, **category**, **target time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
+| Reminder lead time | Minutes before the target time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and target time are on. |
+
+The vault is only shown on tasks once more than one vault is configured.
 
 ## Views
 
-**Home:** your daily overview: today's tasks (sorted by time, then priority), overdue items, backlog suggestions, quick add and a progress bar for what you finished today.
+**Home:** your daily overview: today's tasks (sorted by time, then priority) next to overdue and tomorrow's items, backlog suggestions, quick add and a progress bar for what you finished today.
 
 ![Home](docs/images/home.png)
 
@@ -75,7 +89,7 @@ With Obsidian Sync (or any sync tool) the outbox travels along, so a task create
 
 ## Claude Code skill
 
-The repo ships a [Claude Code](https://claude.com/claude-code) skill that creates tasks from chat, so Claude never has to hand-write the frontmatter. Install it by copying `.claude/skills/taskboard-create-tasks` to `~/.claude/skills/`, or just run Claude Code inside a clone of this repo. It needs Node 20 or newer. Claude asks once for the folder that contains your `Tasks` folder.
+The repo ships a [Claude Code](https://claude.com/claude-code) skill that creates tasks from chat, so Claude never has to hand-write the frontmatter. Install it by copying `.claude/skills/taskboard-create-tasks` to `~/.claude/skills/`, or just run Claude Code inside a clone of this repo. It needs Node 20 or newer. It finds your tasks folder through the plugin's *Task location* setting (Claude asks only if it cannot), detects the vault name itself and capitalises categories.
 
 Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew passport, and send the invoice by Friday."*
 
