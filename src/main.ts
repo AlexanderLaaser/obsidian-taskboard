@@ -1,6 +1,6 @@
 import { debounce, normalizePath, Notice, Plugin } from "obsidian";
 import { itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, tasksRoot } from "./paths";
-import { DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
+import { DEFAULT_FEATURES, DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
 import { VaultBackend } from "./storage/backend";
 import { TaskStore } from "./store";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
@@ -24,6 +24,8 @@ export default class TaskPlugin extends Plugin {
       console.error("[Taskboard]", error);
       new Notice("Taskboard: saving or delivering failed, see the console.");
     });
+
+    this.store.features = this.settings.features;
 
     this.registerView(VIEW_TYPE_TASK, (leaf) => new TaskView(leaf, this));
     this.addRibbonIcon("list-checks", "Open Taskboard", () => this.activateView());
@@ -78,7 +80,12 @@ export default class TaskPlugin extends Plugin {
     // Earlier versions (plugin id "quest") called the setting "questFolder".
     const location = saved.taskFolder ?? saved.questFolder;
     delete saved.questFolder;
-    this.settings = { ...DEFAULT_SETTINGS, ...saved, taskFolder: migrateLocation(location) };
+    this.settings = {
+      ...DEFAULT_SETTINGS,
+      ...saved,
+      features: { ...DEFAULT_FEATURES, ...(saved.features ?? {}) },
+      taskFolder: migrateLocation(location),
+    };
   }
 
   /** Creates the Tasks folder with Items and Outbox, so it exists (and is visible) from the start. */
@@ -143,5 +150,19 @@ export default class TaskPlugin extends Plugin {
 
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
+  }
+
+  private settingsListeners = new Set<() => void>();
+
+  /** Called by views that must rebuild when features or vault settings change. Returns an unsubscribe function. */
+  onSettingsChanged(listener: () => void): () => void {
+    this.settingsListeners.add(listener);
+    return () => this.settingsListeners.delete(listener);
+  }
+
+  /** Pushes the current settings into the store and tells the views to rebuild. */
+  applySettings(): void {
+    this.store.features = this.settings.features;
+    for (const listener of this.settingsListeners) listener();
   }
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_FEATURES, type Features } from "./settings";
 import { byPriority } from "./model/home";
 import { createTask, elapsedSeconds, localTimestamp, orderBetween, type NewTask, type Task, type Status } from "./model/task";
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
@@ -14,6 +15,8 @@ export class TaskStore {
   private owner = new Map<string, Source>();
   private listeners = new Set<() => void>();
   private writeQueue: Promise<void> = Promise.resolve();
+  /** Which optional properties are enabled (set by the plugin from its settings). */
+  features: Features = { ...DEFAULT_FEATURES };
 
   constructor(private backend: Backend, private onError: (error: unknown) => void = console.error) {}
 
@@ -101,6 +104,11 @@ export class TaskStore {
 
   defaultVault(): string {
     return this.backend.thisVault();
+  }
+
+  /** True when more than one vault is configured: only then is the vault shown on tasks. */
+  showVault(): boolean {
+    return this.backend.vaultNames().length > 1;
   }
 
   vaults(): string[] {

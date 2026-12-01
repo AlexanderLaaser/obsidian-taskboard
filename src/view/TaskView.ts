@@ -28,7 +28,21 @@ export class TaskView extends ItemView {
     return "list-checks";
   }
 
+  private stopSettings: (() => void) | null = null;
+
   async onOpen(): Promise<void> {
+    this.stopSettings = this.plugin.onSettingsChanged(() => void this.rebuild());
+    await this.rebuild();
+  }
+
+  /** (Re)mounts the UI, so changed settings take effect everywhere. */
+  private async rebuild(): Promise<void> {
+    if (this.component) {
+      await unmount(this.component);
+      this.component = null;
+    }
+    this.contentEl.empty();
+    if (this.menuHost) clearMenuHost(this.menuHost);
     const { store } = this.plugin;
     this.menuHost = { app: this.app, store, onopen: (id) => new TaskModal(this.app, store, id).open() };
     setMenuHost(this.menuHost);
@@ -44,6 +58,8 @@ export class TaskView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    this.stopSettings?.();
+    this.stopSettings = null;
     if (this.menuHost) clearMenuHost(this.menuHost);
     if (this.component) {
       await unmount(this.component);

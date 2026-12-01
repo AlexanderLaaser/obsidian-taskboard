@@ -3,6 +3,25 @@ import type TaskPlugin from "./main";
 import { loadExternal, saveExternal } from "./storage/backend";
 import { canPickFolder, pickFolder } from "./storage/folderPicker";
 
+/** Optional task properties and features that can be switched off. */
+export interface Features {
+  priority: boolean;
+  category: boolean;
+  targetTime: boolean;
+  timeTracking: boolean;
+  reminders: boolean;
+}
+
+export const FEATURE_LABELS: Record<keyof Features, { name: string; desc: string }> = {
+  priority: { name: "Priority", desc: "Priority field, tag and sorting by priority." },
+  category: { name: "Category", desc: "Category field and tag." },
+  targetTime: { name: "Target time", desc: "Optional time of day for a task." },
+  timeTracking: { name: "Time tracking", desc: "Play/pause timer and time spent." },
+  reminders: { name: "Reminders", desc: "Notification shortly before a task's target time." },
+};
+
+export const DEFAULT_FEATURES: Features = { priority: true, category: true, targetTime: true, timeTracking: true, reminders: true };
+
 export interface TaskSettings {
   /** Vault-relative folder that contains the "Tasks" folder (with Items/ and Outbox/). Empty = vault root. */
   taskFolder: string;
@@ -10,12 +29,18 @@ export interface TaskSettings {
   vaultName: string;
   /** Names of the other vaults tasks can be assigned to. Their paths are stored per device, not here. */
   otherVaults: string[];
+  /** Which optional parts of a task are shown and used. */
+  features: Features;
+  /** Minutes before the target time at which the reminder fires. */
+  reminderLeadMinutes: number;
 }
 
 export const DEFAULT_SETTINGS: TaskSettings = {
   taskFolder: "",
   vaultName: "",
   otherVaults: [],
+  features: { ...DEFAULT_FEATURES },
+  reminderLeadMinutes: 15,
 };
 
 class FolderSuggest extends AbstractInputSuggest<TFolder> {
@@ -84,6 +109,24 @@ export class TaskSettingTab extends PluginSettingTab {
       );
 
     this.displayOtherVaults(containerEl);
+    this.displayFeatures(containerEl);
+  }
+
+  private displayFeatures(containerEl: HTMLElement): void {
+    const s = this.plugin.settings;
+    new Setting(containerEl).setName("Features").setHeading();
+    for (const key of Object.keys(FEATURE_LABELS) as (keyof Features)[]) {
+      new Setting(containerEl)
+        .setName(FEATURE_LABELS[key].name)
+        .setDesc(FEATURE_LABELS[key].desc)
+        .addToggle((t) =>
+          t.setValue(s.features[key]).onChange(async (value) => {
+            s.features[key] = value;
+            await this.plugin.saveSettings();
+            this.plugin.applySettings();
+          }),
+        );
+    }
   }
 
   /** Adds a button that fills the given path field from the operating system's folder dialog. */
@@ -135,6 +178,7 @@ export class TaskSettingTab extends PluginSettingTab {
           saveExternal(this.app, external);
           await this.plugin.saveSettings();
           await this.plugin.reload();
+          this.plugin.applySettings();
           this.display();
         }),
       );
@@ -150,6 +194,7 @@ export class TaskSettingTab extends PluginSettingTab {
           s.otherVaults = [...s.otherVaults, newName];
           await this.plugin.saveSettings();
           await this.plugin.reload();
+          this.plugin.applySettings();
           this.display();
         }),
       );
