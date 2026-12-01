@@ -132,21 +132,11 @@
       if (editing && !box.contains(document.activeElement)) finish();
     }, 0);
   }
-
-  const toggleDone = () => store.update(task.id, { status: task.status === "done" ? "open" : "done" });
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="tb-ht status-{task.status}" class:has-actions={!!action || !!postpone} oncontextmenu={(e) => showTaskMenu(task, e)}>
-  <button
-    class="tb-ht-check"
-    class:is-done={task.status === "done"}
-    title={task.status === "done" ? "Mark as open" : "Mark as done"}
-    aria-label={task.status === "done" ? "Mark as open" : "Mark as done"}
-    onclick={toggleDone}
-  >
-    {#if task.status === "done"}✓{/if}
-  </button>
+  {#if features.timeTracking && canTrack}<div class="tb-ht-timer"><Timer {task} {store} /></div>{/if}
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
@@ -186,9 +176,7 @@
     {/if}
   </div>
 
-  {#if features.timeTracking && canTrack}<div class="tb-ht-timer"><Timer {task} {store} /></div>{/if}
-
-  <div class="tb-ht-actions" class:at-top={!(features.timeTracking && canTrack)}>
+  <div class="tb-ht-actions">
     {#if action}
       <button class="tb-ht-move" onclick={action.run} title="Move to today">
         <span use:icon={"sun"}></span>{action.label}

@@ -809,31 +809,6 @@
   background: rgba(var(--tb-color), 0.06);
 }
 
-.tb-ht-check.tb-ht-check {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-top: 2px;
-  padding: 0;
-  border: 2px solid var(--text-faint);
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-on-accent);
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.tb-ht-check.tb-ht-check:hover {
-  background: var(--background-modifier-hover);
-}
-
-.tb-ht-check.tb-ht-check.is-done {
-  background: rgb(var(--tb-done));
-  border-color: rgb(var(--tb-done));
-}
-
 .tb-ht-main {
   flex: 1;
   min-width: 0;
@@ -950,7 +925,7 @@
 /* The move buttons float over the top right corner, so text fields can use the full row width. */
 .tb-ht-actions {
   position: absolute;
-  bottom: var(--size-4-3);
+  top: var(--size-4-3);
   right: var(--size-4-3);
   z-index: 1;
   display: flex;
@@ -961,14 +936,12 @@
   transition: opacity 0.1s;
 }
 
-/* The timer sits in the top right corner and is always visible. */
+/* The timer is the first element of the row, always visible; without it the title starts at the left edge. */
 .tb-ht-timer {
-  position: absolute;
-  top: var(--size-4-3);
-  right: var(--size-4-3);
-  z-index: 1;
+  flex: none;
+  min-width: 36px;
 }
-.tb-ht-timer .tb-timer { gap: var(--size-4-2); font-size: var(--font-ui-small); }
+.tb-ht-timer .tb-timer { flex-direction: column; align-items: center; gap: 2px; font-size: var(--font-ui-xsmall); }
 .tb-ht-timer .tb-timer-btn {
   width: 32px;
   height: 32px;
@@ -980,11 +953,6 @@
 .tb-ht-timer .tb-timer.is-running { color: rgb(var(--tb-timer)); }
 .tb-ht-timer .tb-timer.is-running .tb-timer-btn { background: rgb(var(--tb-timer)); color: #fff; }
 .tb-ht .tb-ht-title { padding-right: 120px; }
-
-.tb-ht-actions.at-top {
-  top: var(--size-4-3);
-  bottom: auto;
-}
 
 .tb-ht:has(.tb-ht-editor) .tb-ht-actions {
   display: none;
