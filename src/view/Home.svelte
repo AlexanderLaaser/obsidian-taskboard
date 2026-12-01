@@ -34,10 +34,27 @@
   const total = $derived(home.today.length + home.doneToday.length);
   const percent = $derived(total === 0 ? 0 : Math.round((home.doneToday.length / total) * 100));
 
+  const shortcuts = $derived(
+    [
+      store.features.category ? "#Category" : "",
+      store.features.priority ? "!high / !medium / !low" : "",
+      store.features.targetTime ? "@14:30" : "",
+    ]
+      .filter(Boolean)
+      .join(", ") || "none enabled",
+  );
+
   function addQuick() {
     const parsed = parseQuickAdd(quick);
     if (parsed.title === "") return;
-    store.create({ title: parsed.title, category: parsed.category, priority: parsed.priority, targetDate: todayKey, targetTime: parsed.time });
+    const on = store.features;
+    store.create({
+      title: parsed.title,
+      category: on.category ? parsed.category : "",
+      priority: on.priority ? parsed.priority : undefined,
+      targetDate: todayKey,
+      targetTime: on.targetTime ? parsed.time : undefined,
+    });
     quick = "";
   }
 
@@ -66,22 +83,7 @@
     />
     <button title="New task with all fields" aria-label="New task" onclick={() => oncreate({ targetDate: todayKey })}>+</button>
   </div>
-  <div class="tb-home-hint">Shortcuts: <code>#Category</code>, <code>!high</code> / <code>!medium</code> / <code>!low</code> and <code>@14:30</code>, e.g. “Call Anna #Work !high @14:30”.</div>
-
-  {#if home.overdue.length > 0}
-    <section class="tb-home-section">
-      <div class="tb-home-section-head">
-        <h3 class="is-overdue">Overdue ({home.overdueAll.length})</h3>
-        <button class="tb-link" onclick={allToToday}>Move all to today</button>
-      </div>
-      {#each home.overdue as task (task.id)}
-        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
-      {/each}
-      {#if home.overdueAll.length > OVERDUE_LIMIT}
-        <div class="tb-home-more">Showing the {OVERDUE_LIMIT} oldest of {home.overdueAll.length}. The rest follows as you clear these.</div>
-      {/if}
-    </section>
-  {/if}
+  <div class="tb-home-hint">Shortcuts: {shortcuts}.</div>
 
   <section class="tb-home-section">
     <div class="tb-home-section-head"><h3>Today ({home.today.length})</h3></div>
@@ -93,15 +95,6 @@
       </div>
     {/each}
   </section>
-
-  {#if home.alsoInProgress.length > 0}
-    <section class="tb-home-section">
-      <div class="tb-home-section-head"><h3>Also in progress ({home.alsoInProgress.length})</h3></div>
-      {#each home.alsoInProgress as task (task.id)}
-        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
-      {/each}
-    </section>
-  {/if}
 
   <section class="tb-home-section">
     <div class="tb-home-section-head">
@@ -120,12 +113,18 @@
   </div>
 
   <aside class="tb-home-side">
-  {#if home.suggestions.length > 0}
+  {#if home.overdue.length > 0}
     <section class="tb-home-section">
-      <div class="tb-home-section-head"><h3>From your backlog</h3></div>
-      {#each home.suggestions as task (task.id)}
+      <div class="tb-home-section-head">
+        <h3 class="is-overdue">Overdue ({home.overdueAll.length})</h3>
+        <button class="tb-link" onclick={allToToday}>Move all to today</button>
+      </div>
+      {#each home.overdue as task (task.id)}
         <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
       {/each}
+      {#if home.overdueAll.length > OVERDUE_LIMIT}
+        <div class="tb-home-more">Showing the {OVERDUE_LIMIT} oldest of {home.overdueAll.length}. The rest follows as you clear these.</div>
+      {/if}
     </section>
   {/if}
 
@@ -140,6 +139,24 @@
           <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
         {/each}
       {/if}
+    </section>
+  {/if}
+
+  {#if home.alsoInProgress.length > 0}
+    <section class="tb-home-section">
+      <div class="tb-home-section-head"><h3>Also in progress ({home.alsoInProgress.length})</h3></div>
+      {#each home.alsoInProgress as task (task.id)}
+        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
+      {/each}
+    </section>
+  {/if}
+
+  {#if home.suggestions.length > 0}
+    <section class="tb-home-section">
+      <div class="tb-home-section-head"><h3>From your backlog</h3></div>
+      {#each home.suggestions as task (task.id)}
+        <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
+      {/each}
     </section>
   {/if}
   </aside>

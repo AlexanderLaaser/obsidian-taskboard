@@ -5,3 +5,4 @@ data.json
 .env
 *.local.*
 docs/PLAN.md
+.claude/worktrees/

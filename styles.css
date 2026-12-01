@@ -697,8 +697,6 @@
 }
 
 .tb-home-side {
-  position: sticky;
-  top: 0;
   padding-top: var(--size-4-1);
 }
 
@@ -1059,3 +1057,13 @@
   cursor: pointer;
 }
 .tb-timer.is-running .tb-timer-btn { background: var(--interactive-accent); color: var(--text-on-accent); }
+
+/* Category tag: soft pill in a colour derived from the category name. */
+.tb-cat {
+  --tb-cat-fg: hsl(var(--tb-hue) 55% 38%);
+  color: var(--tb-cat-fg);
+  background: hsl(var(--tb-hue) 70% 50% / 0.14);
+  border-color: hsl(var(--tb-hue) 70% 50% / 0.35);
+  font-weight: var(--font-semibold);
+}
+.theme-dark .tb-cat { --tb-cat-fg: hsl(var(--tb-hue) 75% 72%); }

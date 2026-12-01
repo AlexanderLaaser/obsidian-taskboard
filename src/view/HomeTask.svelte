@@ -3,6 +3,7 @@
   import { getContext, untrack } from "svelte";
   import { PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Status, type Task } from "../model/task";
   import type { TaskStore } from "../store";
+  import { categoryHue } from "./category";
   import { icon } from "./icons";
   import Timer from "./Timer.svelte";
   import { mountNotesEditor, type NotesEditor } from "./notesEditor";
@@ -25,6 +26,9 @@
     /** Moves the task to tomorrow. */
     postpone?: () => void;
   } = $props();
+
+  const features = $derived(store.features);
+  const showVault = $derived(store.showVault());
 
   const app = getContext<App>("app");
 
@@ -121,7 +125,7 @@
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
-      {#if task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}
+      {#if features.targetTime && task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}
     </div>
 
     <div class="tb-ht-meta">
@@ -129,9 +133,9 @@
       <select class="tb-ht-pill" data-status={task.status} value={task.status} aria-label="Status" onchange={(e) => store.update(task.id, { status: e.currentTarget.value as Status })}>
         {#each STATUSES as s (s)}<option value={s}>{STATUS_LABEL[s]}</option>{/each}
       </select></span>
-      <span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>
-      {#if task.category}<span class="tb-tag tb-time" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
-      <span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>
+      {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
+      {#if features.category && task.category}<span class="tb-tag tb-time tb-cat" title="Category" style="--tb-hue: {categoryHue(task.category)}"><span use:icon={"tag"}></span>{task.category}</span>{/if}
+      {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>
 
@@ -150,7 +154,7 @@
     {/if}
   </div>
 
-  <div class="tb-ht-timer"><Timer {task} {store} /></div>
+  {#if features.timeTracking}<div class="tb-ht-timer"><Timer {task} {store} /></div>{/if}
 
   <div class="tb-ht-actions">
     {#if action}
