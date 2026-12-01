@@ -1,6 +1,6 @@
 /** Stable hue (0-359) per category name, so every category keeps its own colour. */
 export function categoryHue(name: string): number {
-  let hash = 0;
-  for (const ch of name.toLowerCase()) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
-  return hash;
+  let hash = 2166136261; // FNV-1a: spreads similar names across the colour wheel
+  for (const ch of name.toLowerCase()) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
+  return (hash >>> 0) % 360;
 }
