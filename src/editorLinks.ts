@@ -2,26 +2,38 @@ import { RangeSetBuilder, StateEffect } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { editorInfoField, editorLivePreviewField } from "obsidian";
 import type TaskPlugin from "./main";
-import { STATUS_LABEL, type Status } from "./model/task";
+import { createCheck, createLabel } from "./linkParts";
+import type { Status } from "./model/task";
+import type { TaskStore } from "./store";
 import { TaskModal } from "./view/TaskModal";
 
 const WIKILINK = /\[\[([^\]|#\n]+)(?:#[^\]|\n]*)?(?:\|[^\]\n]*)?\]\]/g;
 const refresh = StateEffect.define<null>();
 
-class BadgeWidget extends WidgetType {
+class CheckWidget extends WidgetType {
+  constructor(private store: TaskStore, private id: string, private status: Status) {
+    super();
+  }
+  eq(other: CheckWidget): boolean {
+    return other.id === this.id && other.status === this.status;
+  }
+  toDOM(): HTMLElement {
+    return createCheck(this.store, this.id, this.status);
+  }
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+class LabelWidget extends WidgetType {
   constructor(private status: Status) {
     super();
   }
-  eq(other: BadgeWidget): boolean {
+  eq(other: LabelWidget): boolean {
     return other.status === this.status;
   }
   toDOM(): HTMLElement {
-    const badge = createSpan({ cls: "tb-link-badge", text: STATUS_LABEL[this.status] });
-    badge.dataset.status = this.status;
-    return badge;
-  }
-  ignoreEvent(): boolean {
-    return false;
+    return createLabel(this.status) ?? createSpan();
   }
 }
 
@@ -87,7 +99,11 @@ export function taskLinkExtension(plugin: TaskPlugin) {
             const task = taskAt(this.view, match[1].trim());
             if (!task) continue;
             const end = from + (match.index ?? 0) + match[0].length;
-            builder.add(end, end, Decoration.widget({ widget: new BadgeWidget(task.status), side: 1 }));
+            const start = from + (match.index ?? 0);
+            // Ranges must be added in order: check (start), done-strike over the link, label (end).
+            builder.add(start, start, Decoration.widget({ widget: new CheckWidget(plugin.store, task.id, task.status), side: -1 }));
+            if (task.status === "done") builder.add(start, end, Decoration.mark({ class: "tb-link-done" }));
+            if (createLabel(task.status)) builder.add(end, end, Decoration.widget({ widget: new LabelWidget(task.status), side: 1 }));
           }
         }
         return builder.finish();

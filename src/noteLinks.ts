@@ -1,5 +1,5 @@
 import { Editor, MarkdownRenderChild, Notice, TFile, type MarkdownPostProcessorContext } from "obsidian";
-import { STATUS_LABEL } from "./model/task";
+import { createCheck, createLabel } from "./linkParts";
 import type TaskPlugin from "./main";
 import { TaskModal } from "./view/TaskModal";
 
@@ -58,20 +58,30 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
         },
         true,
       );
-      const badge = createSpan({ cls: "tb-link-badge" });
-      a.after(badge);
-      const child = new MarkdownRenderChild(badge);
+      const holder = createSpan({ cls: "tb-link-parts" });
+      a.before(holder);
+      const label = createSpan();
+      a.after(label);
+      const child = new MarkdownRenderChild(holder);
       const update = () => {
         const current = plugin.store.get(task.id);
-        if (!current) return badge.remove();
-        badge.dataset.status = current.status;
-        badge.setText(STATUS_LABEL[current.status]);
+        holder.empty();
+        label.empty();
+        a.classList.toggle("tb-link-done", current?.status === "done");
+        if (!current) return;
+        holder.appendChild(createCheck(plugin.store, current.id, current.status));
+        const text = createLabel(current.status);
+        if (text) label.appendChild(text);
       };
       child.onload = () => {
         update();
         child.register(plugin.store.subscribe(update));
       };
-      child.onunload = () => badge.remove();
+      child.onunload = () => {
+        holder.remove();
+        label.remove();
+        a.classList.remove("tb-link-done");
+      };
       ctx.addChild(child);
     }
   });

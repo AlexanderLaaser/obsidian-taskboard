@@ -1089,11 +1089,15 @@
 }
 
 /* Status badge behind a link to a task file (reading view). */
-.tb-link-badge {
+.tb-link-badge,
+.tb-link-check {
   --tb-open: 229, 83, 75;
   --tb-in-progress: 245, 159, 0;
   --tb-on-hold: 66, 133, 244;
   --tb-done: 52, 168, 83;
+}
+
+.tb-link-badge {
   display: inline-block;
   margin-left: var(--size-4-1);
   padding: 0 var(--size-4-2);
@@ -1108,3 +1112,24 @@
 .tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: rgb(var(--tb-in-progress)); }
 .tb-link-badge[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: rgb(var(--tb-on-hold)); }
 .tb-link-badge[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: rgb(var(--tb-done)); }
+
+/* Round checkbox in front of a task link; the look follows the status. */
+.tb-link-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: var(--size-4-2);
+  border: 2px solid rgb(var(--tb-open));
+  border-radius: 50%;
+  vertical-align: text-bottom;
+  cursor: pointer;
+  color: rgb(var(--tb-open));
+}
+.tb-link-check .svg-icon { width: 0.75em; height: 0.75em; stroke-width: 3; }
+.tb-link-check[data-status="in-progress"] { border-color: rgb(var(--tb-in-progress)); color: rgb(var(--tb-in-progress)); }
+.tb-link-check[data-status="on-hold"] { border-color: rgb(var(--tb-on-hold)); color: rgb(var(--tb-on-hold)); }
+.tb-link-check[data-status="done"] { border-color: rgb(var(--tb-done)); background: rgb(var(--tb-done)); color: #fff; }
+.tb-link-check:hover { filter: brightness(1.15); }
+.tb-link-done { text-decoration: line-through; color: var(--text-muted); }
