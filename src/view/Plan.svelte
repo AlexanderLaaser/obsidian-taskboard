@@ -1,3 +1,8 @@
+<script module lang="ts">
+  // Lives outside the component, so the choice survives switching to another view and back.
+  const prefs = $state({ weekends: true });
+</script>
+
 <script lang="ts">
   import { untrack } from "svelte";
   import { addDays, addMonths, isoWeek, isSameDay, monthGrid, toKey, weekDays } from "../model/dates";
@@ -14,7 +19,6 @@
   let anchor = $state(new Date());
   // The backlog is hidden by default; the toggle shows it below the days.
   let showBacklog = $state(false);
-  let showWeekends = $state(true);
 
   let byDay: Map<string, Task[]> = $state(new Map());
   let pendingIds: Set<string> = $state(new Set());
@@ -37,7 +41,7 @@
       ? `Week ${isoWeek(anchor)} · ${fmt(days[0])} – ${fmt(days[6])}/${days[6].getFullYear()}`
       : anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
   );
-  const visible = (list: Date[]) => (showWeekends ? list : list.slice(0, 5));
+  const visible = (list: Date[]) => (prefs.weekends ? list : list.slice(0, 5));
   const weekdayNames = $derived(visible(days).map((d) => d.toLocaleDateString("en-GB", { weekday: "short" })));
 
   const shift = (n: number) => (anchor = mode === "month" ? addMonths(anchor, n) : addDays(anchor, 7 * n));
@@ -59,14 +63,14 @@
     </div>
 
     <span class="tb-plan-label">{label}</span>
-    <button class="tb-plan-backlog-toggle" class:is-active={showWeekends} onclick={() => (showWeekends = !showWeekends)}><span use:icon={"calendar-days"}></span>Weekends</button>
+    <button class="tb-plan-backlog-toggle" class:is-active={prefs.weekends} onclick={() => (prefs.weekends = !prefs.weekends)}><span use:icon={"calendar-days"}></span>Weekends</button>
     <button class="tb-plan-backlog-toggle" class:is-active={showBacklog} onclick={() => (showBacklog = !showBacklog)}><span use:icon={"inbox"}></span>Backlog</button>
   </div>
 
   <div class="tb-plan-layout">
     <div class="tb-plan-main">
       {#if mode === "week"}
-        <div class="tb-week" style="--tb-cols: {showWeekends ? 7 : 5}">
+        <div class="tb-week" style="--tb-cols: {prefs.weekends ? 7 : 5}">
           {#each visible(days) as day (toKey(day))}
             <DayCell
               date={day}
@@ -81,7 +85,7 @@
           {/each}
         </div>
       {:else}
-        <div class="tb-month" style="--tb-cols: {showWeekends ? 7 : 5}">
+        <div class="tb-month" style="--tb-cols: {prefs.weekends ? 7 : 5}">
           <div class="tb-month-head">
             {#each weekdayNames as name (name)}<span>{name}</span>{/each}
           </div>
