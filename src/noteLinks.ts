@@ -47,6 +47,17 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
       const file = href ? plugin.app.metadataCache.getFirstLinkpathDest(href, ctx.sourcePath) : null;
       const task = file ? plugin.store.taskForPath(file.path) : undefined;
       if (!task) continue;
+      // A plain click opens the task in the plugin; Ctrl/Cmd+click keeps Obsidian's behaviour (open the file).
+      a.addEventListener(
+        "click",
+        (event) => {
+          if (event.metaKey || event.ctrlKey || event.button !== 0) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          new TaskModal(plugin.app, plugin.store, task.id).open();
+        },
+        true,
+      );
       const badge = createSpan({ cls: "tb-link-badge" });
       a.after(badge);
       const child = new MarkdownRenderChild(badge);
