@@ -213,6 +213,8 @@ export class TaskStore {
   update(id: string, patch: TaskPatch): void {
     const current = this.tasks.get(id);
     if (!current) return;
+    // A checkbox task stays in its note: it cannot change vault.
+    if (current.note) delete patch.vault;
     const next: Task = { ...current, ...patch, updated: localTimestamp(new Date()) };
     // A task that changes vault leaves its old category behind, unless a new one is given.
     if (patch.vault !== undefined && patch.vault !== current.vault && patch.category === undefined) next.category = "";
@@ -242,7 +244,13 @@ export class TaskStore {
     else this.update(id, { timerStart: new Date(now).toISOString(), status: "in-progress" });
   }
 
+  /** True for checkbox tasks that live in a note: only status, priority and date are written back to it. */
+  isNote(id: string): boolean {
+    return !!this.tasks.get(id)?.note;
+  }
+
   remove(id: string): void {
+    if (this.isNote(id)) return;
     const from = this.owner.get(id);
     if (!this.tasks.delete(id)) return;
     this.owner.delete(id);

@@ -40,6 +40,8 @@ export interface Task {
   notes: string;
   /** Raw frontmatter blocks of keys this plugin does not know; written back unchanged. */
   extra: string[];
+  /** Set for checkbox tasks that live inside an ordinary note instead of their own file. */
+  note?: { path: string; line: number };
 }
 
 export function nextStatus(status: Status): Status {

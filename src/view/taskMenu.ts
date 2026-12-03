@@ -16,6 +16,16 @@ export async function openTaskFile(app: App, store: TaskStore, id: string): Prom
   return true;
 }
 
+/** Opens the note that holds a checkbox task, at the task's line. */
+export async function openNoteTask(app: App, task: Task): Promise<void> {
+  const file = task.note ? app.vault.getAbstractFileByPath(task.note.path) : null;
+  if (!(file instanceof TFile) || !task.note) {
+    new Notice("The note of this task could not be found.");
+    return;
+  }
+  await app.workspace.getLeaf("tab").openFile(file, { eState: { line: task.note.line } });
+}
+
 export interface Host {
   app: App;
   store: TaskStore;
@@ -50,9 +60,14 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
   event.stopPropagation();
   const menu = new Menu();
 
-  menu.addItem((i) => i.setTitle("Open task").setIcon("square-pen").onClick(() => onopen(task.id)));
-  menu.addItem((i) => i.setTitle("Open as note").setIcon("maximize-2").onClick(() => void openTaskFile(app, store, task.id)));
-  menu.addItem((i) => i.setTitle("Duplicate").setIcon("copy").onClick(() => store.duplicate(task.id)));
+  const note = !!task.note;
+  if (note) {
+    menu.addItem((i) => i.setTitle("Open note").setIcon("file-text").onClick(() => void openNoteTask(app, task)));
+  } else {
+    menu.addItem((i) => i.setTitle("Open task").setIcon("square-pen").onClick(() => onopen(task.id)));
+    menu.addItem((i) => i.setTitle("Open as note").setIcon("maximize-2").onClick(() => void openTaskFile(app, store, task.id)));
+    menu.addItem((i) => i.setTitle("Duplicate").setIcon("copy").onClick(() => store.duplicate(task.id)));
+  }
   menu.addSeparator();
 
   submenu(menu, "Status", "loader-circle", (sub) => {
@@ -69,7 +84,7 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
     });
   }
 
-  submenu(menu, "Category", "tag", (sub) => {
+  if (!note) submenu(menu, "Category", "tag", (sub) => {
     sub.addItem((i) => i.setTitle("None").setChecked(task.category === "").onClick(() => store.update(task.id, { category: "" })));
     for (const c of store.categories(task.vault)) {
       sub.addItem((i) => i.setTitle(c).setChecked(task.category === c).onClick(() => store.update(task.id, { category: c })));
@@ -91,7 +106,7 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
   });
 
   const vaults = store.vaults();
-  if (vaults.length > 1) {
+  if (vaults.length > 1 && !note) {
     submenu(menu, "Vault", "vault", (sub) => {
       for (const v of vaults) {
         sub.addItem((i) => i.setTitle(v).setChecked(task.vault === v).onClick(() => store.update(task.id, { vault: v, category: "" })));
@@ -99,8 +114,8 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
     });
   }
 
-  menu.addSeparator();
-  menu.addItem((i) => i.setTitle("Delete").setIcon("trash-2").setWarning(true).onClick(() => store.remove(task.id)));
+  if (!note) menu.addSeparator();
+  if (!note) menu.addItem((i) => i.setTitle("Delete").setIcon("trash-2").setWarning(true).onClick(() => store.remove(task.id)));
 
   menu.showAtMouseEvent(event);
 }

@@ -9,6 +9,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, category, target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
 - **Reminders:** tasks with a target time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
+- **Tasks from notes:** checkbox tasks in your notes (`- [ ] Call Anna ⏫ 📅 2026-12-01`) are collected into the backlog, only from notes below the *Task location* (all subfolders). Status, priority and date stay in sync both ways. Off by default, see *Settings*.
 - **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
 
 ## Views
@@ -79,6 +80,21 @@ The repo ships a [Claude Code](https://claude.com/claude-code) skill that create
 
 Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew passport, and send the invoice by Friday."*
 
+## Tasks from notes
+
+With *Settings → Features → Tasks from notes* switched on, the plugin scans the Markdown notes in the **Task location** folder and all its subfolders (not the `Tasks` folder itself; with an empty location the whole vault) for checkbox tasks and lists them in the backlog, board and Home next to your normal tasks. Other folders are never read.
+
+| In the note | On the board |
+| --- | --- |
+| `- [ ] text` | Open |
+| `- [/] text` | In Progress |
+| `- [>] text` | On Hold |
+| `- [x] text` | Done (completed tasks are not listed) |
+| `⏫` / `🔼` / `🔽` (or `!high`, `!medium`, `!low`) | Priority High / Medium / Low (default Medium) |
+| `📅 2026-12-01` (or `⏳`) | Target date |
+
+Changing the status, priority or date on the board or in the planner rewrites that line in the note, and edits in the note show up on the board. Everything else on the line stays as it is. Clicking such a task opens the note at its line; category, notes, time tracking and delete are not available for them.
+
 ## Settings
 
 *Settings → Taskboard*:
@@ -89,6 +105,7 @@ Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew pa
 | Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
 | Other vaults | Names and folder paths of the vaults you also plan for (see below). |
 | Features | Switch **priority**, **category**, **target time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
+| Tasks from notes | Collects checkbox tasks from the notes under the task location (see below). Off by default. |
 | Reminder lead time | Minutes before the target time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and target time are on. |
 
 The vault is only shown on tasks once more than one vault is configured.

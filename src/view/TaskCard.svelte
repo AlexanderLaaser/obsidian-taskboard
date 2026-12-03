@@ -50,7 +50,8 @@
     <div class="tb-tags">
       {#if features.category && task.category}<span class="tb-tag tb-time tb-cat" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
-      {#if features.timeTracking}<Timer {task} {store} control={false} />{/if}
+      {#if task.note}<span class="tb-vault tb-time tb-note" title={task.note.path}><span use:icon={"file-text"}></span>{task.note.path.split("/").pop()?.replace(/\.md$/, "")}</span>{/if}
+      {#if features.timeTracking && !task.note}<Timer {task} {store} control={false} />{/if}
       {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>

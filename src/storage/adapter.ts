@@ -14,8 +14,9 @@ export interface StorageAdapter {
  * - external: Items folder of another vault, reached via the file system (desktop only)
  * - outbox: folder in the open vault holding tasks that still have to reach another vault
  * - external-outbox: outbox folder of another vault, scanned for tasks addressed to this vault
+ * - notes: checkbox tasks inside the notes of the task location (status, priority and date are written back to the note)
  */
-export type SourceKind = "local" | "external" | "outbox" | "external-outbox";
+export type SourceKind = "local" | "external" | "outbox" | "external-outbox" | "notes";
 
 export interface Source {
   id: string;

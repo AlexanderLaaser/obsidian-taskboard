@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Tasks from notes (Settings → Features, off by default): checkbox tasks in the notes below the task location are collected into the backlog. Status (`[ ]`, `[/]`, `[>]`, `[x]`), priority (⏫ 🔼 🔽) and date (📅) are synchronised both ways with the note.
+- Planner: the weekends toggle is remembered while switching views.
+- Home: an undated in-progress task is no longer listed twice.
+
 ## 1.1.0
 
 **Heads-up (storage change):** task files now live in one subfolder per status. Existing flat files in `Tasks/Items` are migrated automatically on first load; if you read or write task files with your own tooling, update the paths.

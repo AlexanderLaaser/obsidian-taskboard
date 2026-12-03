@@ -3,6 +3,7 @@ import type { TaskSettings } from "../settings";
 import { isOutbox, type Backend, type Source } from "./adapter";
 import { externalLocation, itemsFolder, outboxFolder, tasksRoot } from "../paths";
 import { FsAdapter, watchTaskFolder } from "./fsAdapter";
+import { NoteAdapter } from "./noteAdapter";
 import { VaultAdapter } from "./vaultAdapter";
 
 /** Per-device paths to other vaults. Kept in localStorage, never in synced plugin data. */
@@ -100,9 +101,14 @@ export class VaultBackend implements Backend {
     return this.source(`external-outbox:${vault}`, "external-outbox", vault, paths.outbox, () => new FsAdapter(paths.outbox));
   }
 
+  private notes(): Source {
+    return this.source("notes", "notes", this.thisVault(), this.settings().taskFolder, () => new NoteAdapter(this.app, () => this.settings().taskFolder, () => this.thisVault()));
+  }
+
   sources(): Source[] {
     this.unreachable = [];
     const list = [this.local(), this.ownOutbox()];
+    if (this.settings().features.noteTasks) list.push(this.notes());
     for (const vault of this.vaultNames().slice(1)) {
       const items = this.externalSource(vault);
       const outbox = this.externalOutbox(vault);
@@ -148,11 +154,11 @@ export class VaultBackend implements Backend {
     }
   }
 
-  /** True for paths inside this vault that hold task files (items folder or outbox). */
+  /** True for paths inside this vault that hold task files (items folder or outbox) or notes with collected checkbox tasks. */
   isOwnTaskPath(path: string): boolean {
-    return this.sources()
-      .filter((s) => s.adapter instanceof VaultAdapter)
-      .some((s) => (s.adapter as VaultAdapter).isItemPath(path));
+    return this.sources().some((s) =>
+      s.adapter instanceof VaultAdapter ? s.adapter.isItemPath(path) : s.adapter instanceof NoteAdapter && s.adapter.isNotePath(path),
+    );
   }
 }
 

@@ -68,6 +68,14 @@ describe("buildHome", () => {
   });
 });
 
+describe("buildHome duplicates", () => {
+  it("does not suggest an undated in-progress task that is already listed as in progress", () => {
+    const home = buildHome([make("running", { status: "in-progress" }), make("idle")], "2026-12-02", "2026-12-03");
+    expect(home.alsoInProgress.map((t) => t.title)).toEqual(["running"]);
+    expect(home.suggestions.map((t) => t.title)).toEqual(["idle"]);
+  });
+});
+
 describe("parseQuickAdd", () => {
   it("extracts category and priority shorthand", () => {
     expect(parseQuickAdd("Call Anna #Work !high")).toEqual({ title: "Call Anna", category: "Work", priority: "high" });

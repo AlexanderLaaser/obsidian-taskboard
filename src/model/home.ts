@@ -37,7 +37,7 @@ export function buildHome(tasks: Task[], todayKey: string, tomorrowKey: string, 
     alsoInProgress: tasks.filter((t) => t.status === "in-progress" && t.targetDate !== todayKey && !(t.targetDate !== "" && t.targetDate < todayKey)).sort(byPriority),
     tomorrow: tasks.filter((t) => t.targetDate === tomorrowKey).sort(byPriority),
     suggestions: tasks
-      .filter((t) => t.targetDate === "" && open(t))
+      .filter((t) => t.targetDate === "" && open(t) && t.status !== "in-progress")
       .sort((a, b) => rank(a) - rank(b) || b.created.localeCompare(a.created))
       .slice(0, suggestionCount),
   };

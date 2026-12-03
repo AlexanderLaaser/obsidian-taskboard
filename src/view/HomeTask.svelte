@@ -32,7 +32,7 @@
 
   const features = $derived(store.features);
   // Time can only be tracked on tasks planned for today that are not done; a running timer can always be stopped.
-  const canTrack = $derived((task.targetDate === toKey(new Date()) && task.status !== "done") || task.timerStart !== "");
+  const canTrack = $derived(!task.note && (task.targetDate === toKey(new Date()) && task.status !== "done") || task.timerStart !== "");
   const showVault = $derived(store.showVault());
 
   const app = getContext<App>("app");
@@ -150,11 +150,12 @@
       </select></span>
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
       {#if features.category && task.category}<span class="tb-tag tb-time tb-cat" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
+      {#if task.note}<span class="tb-vault tb-time tb-note" title={task.note.path}><span use:icon={"file-text"}></span>{task.note.path.split("/").pop()?.replace(/\.md$/, "")}</span>{/if}
       {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>
 
-    {#if notes}
+    {#if notes && !task.note}
       {#if editing}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="tb-ht-editor" use:edit onfocusout={onFocusOut} onkeydown={(e) => e.key === "Escape" && finish()}></div>

@@ -110,6 +110,7 @@ export class TaskSettingTab extends PluginSettingTab {
             s.features[key] = value;
             await this.plugin.saveSettings();
             this.plugin.applySettings();
+            if (key === "noteTasks") await this.plugin.reload();
             this.display(); // shows or hides the reminder settings
           }),
         );
