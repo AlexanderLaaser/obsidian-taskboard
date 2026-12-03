@@ -69,7 +69,7 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
         a.classList.toggle("tb-link-done", current?.status === "done");
         if (!current) return;
         holder.appendChild(createCheck(plugin.store, current.id, current.status));
-        label.appendChild(createLabel(current.status));
+        label.appendChild(createLabel(plugin.store, current.id, current.status));
       };
       child.onload = () => {
         update();

@@ -1,5 +1,5 @@
-import { setIcon } from "obsidian";
-import { STATUS_LABEL, type Status } from "./model/task";
+import { Menu, setIcon } from "obsidian";
+import { STATUSES, STATUS_LABEL, type Status } from "./model/task";
 import type { TaskStore } from "./store";
 
 const ICON: Record<Status, string> = { open: "", "in-progress": "loader-circle", "on-hold": "pause", done: "check" };
@@ -21,9 +21,18 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
   return check;
 }
 
-/** Text label with the status, coloured by status. */
-export function createLabel(status: Status): HTMLElement {
+/** Text label with the status, coloured by status. A click opens a menu to pick another status. */
+export function createLabel(store: TaskStore, id: string, status: Status): HTMLElement {
   const badge = createSpan({ cls: "tb-link-badge", text: STATUS_LABEL[status] });
   badge.dataset.status = status;
+  badge.title = "Change status";
+  badge.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const menu = new Menu();
+    for (const s of STATUSES) menu.addItem((i) => i.setTitle(STATUS_LABEL[s]).setChecked(s === status).onClick(() => store.update(id, { status: s })));
+    menu.showAtMouseEvent(event);
+  });
+  badge.addEventListener("mousedown", (e) => e.preventDefault());
   return badge;
 }

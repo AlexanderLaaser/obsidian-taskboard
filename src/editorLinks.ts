@@ -26,14 +26,17 @@ class CheckWidget extends WidgetType {
 }
 
 class LabelWidget extends WidgetType {
-  constructor(private status: Status) {
+  constructor(private store: TaskStore, private id: string, private status: Status) {
     super();
   }
   eq(other: LabelWidget): boolean {
-    return other.status === this.status;
+    return other.id === this.id && other.status === this.status;
   }
   toDOM(): HTMLElement {
-    return createLabel(this.status);
+    return createLabel(this.store, this.id, this.status);
+  }
+  ignoreEvent(): boolean {
+    return true;
   }
 }
 
@@ -103,7 +106,7 @@ export function taskLinkExtension(plugin: TaskPlugin) {
             // Ranges must be added in order: check (start), done-strike over the link, label (end).
             builder.add(start, start, Decoration.widget({ widget: new CheckWidget(plugin.store, task.id, task.status), side: -1 }));
             if (task.status === "done") builder.add(start, end, Decoration.mark({ class: "tb-link-done" }));
-            builder.add(end, end, Decoration.widget({ widget: new LabelWidget(task.status), side: 1 }));
+            builder.add(end, end, Decoration.widget({ widget: new LabelWidget(plugin.store, task.id, task.status), side: 1 }));
           }
         }
         return builder.finish();
