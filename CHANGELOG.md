@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Command **Create task from selection**: creates a task from the selected text (or the current line) and replaces it with a link to the task file; the link shows the task's status as a badge in reading view. The task keeps a `source` link to its note.
+- Planner: the weekends toggle is remembered while switching views.
+
 ## 1.1.0
 
 **Heads-up (storage change):** task files now live in one subfolder per status. Existing flat files in `Tasks/Items` are migrated automatically on first load; if you read or write task files with your own tooling, update the paths.

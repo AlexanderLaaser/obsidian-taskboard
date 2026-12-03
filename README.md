@@ -9,6 +9,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, category, target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
 - **Reminders:** tasks with a target time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
+- **Tasks from notes:** the command **Taskboard: Create task from selection** (assign a hotkey under *Settings → Hotkeys*) turns the selected text, or the current line, into a task and replaces it with a link to the task file. Behind the link a badge shows the task's status, live. The task remembers its source note (`source:` in the frontmatter; *Open source note* in the right-click menu).
 - **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
 
 ## Views

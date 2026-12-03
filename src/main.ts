@@ -4,6 +4,7 @@ import { DEFAULT_FEATURES } from "./features";
 import { DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
 import { VaultBackend } from "./storage/backend";
 import { ReminderService } from "./reminderService";
+import { createTaskFromEditor, registerTaskLinks } from "./noteLinks";
 import { TaskStore } from "./store";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
@@ -37,6 +38,12 @@ export default class TaskPlugin extends Plugin {
       name: "Open board",
       callback: () => this.activateView(),
     });
+    this.addCommand({
+      id: "create-task-from-selection",
+      name: "Create task from selection",
+      editorCallback: (editor, view) => void createTaskFromEditor(this, editor, view.file),
+    });
+    registerTaskLinks(this);
     this.addSettingTab(new TaskSettingTab(this.app, this));
     this.reminders = new ReminderService(this);
     this.reminders.start();

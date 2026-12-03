@@ -1,0 +1,67 @@
+import { Editor, MarkdownRenderChild, Notice, TFile, type MarkdownPostProcessorContext } from "obsidian";
+import { STATUS_LABEL } from "./model/task";
+import type TaskPlugin from "./main";
+import { TaskModal } from "./view/TaskModal";
+
+const BULLET = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?)/;
+
+/** Text to turn into a task: the selection, or the current line without its list bullet. Returns the range to replace. */
+export function taskTextFrom(editor: Editor): { title: string; from: { line: number; ch: number }; to: { line: number; ch: number } } | null {
+  const selection = editor.getSelection();
+  if (selection.trim() !== "") {
+    return { title: selection.replace(/\s+/g, " ").trim(), from: editor.getCursor("from"), to: editor.getCursor("to") };
+  }
+  const cursor = editor.getCursor();
+  const text = editor.getLine(cursor.line);
+  const start = BULLET.exec(text)?.[1].length ?? 0;
+  const title = text.slice(start).replace(/\s+/g, " ").trim();
+  if (title === "") return null;
+  return { title, from: { line: cursor.line, ch: start }, to: { line: cursor.line, ch: text.length } };
+}
+
+/** Creates a task from the editor text and replaces that text with a link to the new task file. */
+export async function createTaskFromEditor(plugin: TaskPlugin, editor: Editor, note: TFile | null): Promise<void> {
+  const target = taskTextFrom(editor);
+  if (!target) {
+    new Notice("Taskboard: select some text or put the cursor on a line first.");
+    return;
+  }
+  const { store, app } = plugin;
+  const task = store.create({ title: target.title, source: note ? `[[${note.path.replace(/\.md$/, "")}]]` : "" });
+  await store.whenIdle();
+  const path = store.filePath(task.id);
+  const file = path ? app.vault.getAbstractFileByPath(path) : null;
+  if (!(file instanceof TFile)) {
+    new Notice("Taskboard: the task was created, but its file could not be linked.");
+    return;
+  }
+  editor.replaceRange(app.fileManager.generateMarkdownLink(file, note?.path ?? "", undefined, target.title), target.from, target.to);
+  new TaskModal(app, store, task.id).open();
+}
+
+/** Adds a live status badge behind every link that points to a task file (reading view). */
+export function registerTaskLinks(plugin: TaskPlugin): void {
+  plugin.registerMarkdownPostProcessor((el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+    for (const a of Array.from(el.querySelectorAll<HTMLAnchorElement>("a.internal-link"))) {
+      const href = (a.getAttribute("data-href") ?? a.getAttribute("href") ?? "").split("#")[0];
+      const file = href ? plugin.app.metadataCache.getFirstLinkpathDest(href, ctx.sourcePath) : null;
+      const task = file ? plugin.store.taskForPath(file.path) : undefined;
+      if (!task) continue;
+      const badge = createSpan({ cls: "tb-link-badge" });
+      a.after(badge);
+      const child = new MarkdownRenderChild(badge);
+      const update = () => {
+        const current = plugin.store.get(task.id);
+        if (!current) return badge.remove();
+        badge.dataset.status = current.status;
+        badge.setText(STATUS_LABEL[current.status]);
+      };
+      child.onload = () => {
+        update();
+        child.register(plugin.store.subscribe(update));
+      };
+      child.onunload = () => badge.remove();
+      ctx.addChild(child);
+    }
+  });
+}

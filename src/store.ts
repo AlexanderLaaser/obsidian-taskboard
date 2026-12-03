@@ -106,6 +106,12 @@ export class TaskStore {
     return this.owner.get(id)?.adapter.pathOf?.(id) ?? null;
   }
 
+  /** The task whose file is at `path` (inside the open vault), if any. */
+  taskForPath(path: string): Task | undefined {
+    for (const id of this.tasks.keys()) if (this.owner.get(id)?.adapter.pathOf?.(id) === path) return this.tasks.get(id);
+    return undefined;
+  }
+
   /** Resolves once all queued writes are done. */
   whenIdle(): Promise<void> {
     return this.writeQueue;
@@ -205,6 +211,7 @@ export class TaskStore {
       status: source.status,
       targetDate: source.targetDate,
       targetTime: source.targetTime,
+      source: source.source,
     });
     if (source.notes !== "") this.update(copy.id, { notes: source.notes });
     return this.tasks.get(copy.id);
