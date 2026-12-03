@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Command **Create task from selection**: creates a task from the selected text (or the current line) and replaces it with a link to the task file; the link gets a round checkbox in front and a status label behind it (reading view and Live Preview; click = done / reopen, done is struck through), and a click opens the task in Taskboard (Ctrl/Cmd+click opens the file). The task keeps a `source` link to its note.
+- Type `-[] Title` and press Enter in the editor to create a task and continue the list with a link to it (not inside code blocks).
 - Planner: the weekends toggle is remembered while switching views.
 
 ## 1.1.0
