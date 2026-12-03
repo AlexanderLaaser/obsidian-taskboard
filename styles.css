@@ -1121,15 +1121,13 @@
   width: 1.1em;
   height: 1.1em;
   margin-right: var(--size-4-2);
-  border: 2px solid rgb(var(--tb-open));
+  border: 2px solid var(--text-faint);
   border-radius: 50%;
   vertical-align: text-bottom;
   cursor: pointer;
-  color: rgb(var(--tb-open));
+  color: var(--text-muted);
 }
 .tb-link-check .svg-icon { width: 0.75em; height: 0.75em; stroke-width: 3; }
-.tb-link-check[data-status="in-progress"] { border-color: rgb(var(--tb-in-progress)); color: rgb(var(--tb-in-progress)); }
-.tb-link-check[data-status="on-hold"] { border-color: rgb(var(--tb-on-hold)); color: rgb(var(--tb-on-hold)); }
-.tb-link-check[data-status="done"] { border-color: rgb(var(--tb-done)); background: rgb(var(--tb-done)); color: #fff; }
-.tb-link-check:hover { filter: brightness(1.15); }
+.tb-link-check[data-status="done"] { border-color: var(--text-muted); background: var(--text-muted); color: var(--background-primary); }
+.tb-link-check:hover { border-color: var(--text-muted); }
 .tb-link-done { text-decoration: line-through; color: var(--text-muted); }

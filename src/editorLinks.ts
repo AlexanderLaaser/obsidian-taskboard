@@ -33,7 +33,7 @@ class LabelWidget extends WidgetType {
     return other.status === this.status;
   }
   toDOM(): HTMLElement {
-    return createLabel(this.status) ?? createSpan();
+    return createLabel(this.status);
   }
 }
 
@@ -103,7 +103,7 @@ export function taskLinkExtension(plugin: TaskPlugin) {
             // Ranges must be added in order: check (start), done-strike over the link, label (end).
             builder.add(start, start, Decoration.widget({ widget: new CheckWidget(plugin.store, task.id, task.status), side: -1 }));
             if (task.status === "done") builder.add(start, end, Decoration.mark({ class: "tb-link-done" }));
-            if (createLabel(task.status)) builder.add(end, end, Decoration.widget({ widget: new LabelWidget(task.status), side: 1 }));
+            builder.add(end, end, Decoration.widget({ widget: new LabelWidget(task.status), side: 1 }));
           }
         }
         return builder.finish();

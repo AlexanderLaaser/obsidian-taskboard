@@ -21,9 +21,8 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
   return check;
 }
 
-/** Text label for states that the checkbox alone does not make obvious. */
-export function createLabel(status: Status): HTMLElement | null {
-  if (status === "open" || status === "done") return null;
+/** Text label with the status, coloured by status. */
+export function createLabel(status: Status): HTMLElement {
   const badge = createSpan({ cls: "tb-link-badge", text: STATUS_LABEL[status] });
   badge.dataset.status = status;
   return badge;

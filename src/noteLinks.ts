@@ -36,7 +36,6 @@ export async function createTaskFromEditor(plugin: TaskPlugin, editor: Editor, n
     return;
   }
   editor.replaceRange(app.fileManager.generateMarkdownLink(file, note?.path ?? "", undefined, target.title), target.from, target.to);
-  new TaskModal(app, store, task.id).open();
 }
 
 /** Adds a live status badge behind every link that points to a task file (reading view). */
@@ -70,8 +69,7 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
         a.classList.toggle("tb-link-done", current?.status === "done");
         if (!current) return;
         holder.appendChild(createCheck(plugin.store, current.id, current.status));
-        const text = createLabel(current.status);
-        if (text) label.appendChild(text);
+        label.appendChild(createLabel(current.status));
       };
       child.onload = () => {
         update();
