@@ -3,7 +3,7 @@ import { createCheck, createLabel } from "./linkParts";
 import type TaskPlugin from "./main";
 import { TaskModal } from "./view/TaskModal";
 
-const BULLET = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?)/;
+const BULLET = /^(\s*(?:[-*+]|\d+[.)])\s+)(\[.\]\s+)?/;
 
 /** Text to turn into a task: the selection, or the current line without its list bullet. Returns the range to replace. */
 export function taskTextFrom(editor: Editor): { title: string; from: { line: number; ch: number }; to: { line: number; ch: number } } | null {
@@ -13,8 +13,10 @@ export function taskTextFrom(editor: Editor): { title: string; from: { line: num
   }
   const cursor = editor.getCursor();
   const text = editor.getLine(cursor.line);
-  const start = BULLET.exec(text)?.[1].length ?? 0;
-  const title = text.slice(start).replace(/\s+/g, " ").trim();
+  const bullet = BULLET.exec(text);
+  // A checkbox is replaced together with the text: the link's badge shows the status instead.
+  const start = bullet?.[1].length ?? 0;
+  const title = text.slice(bullet ? bullet[0].length : 0).replace(/\s+/g, " ").trim();
   if (title === "") return null;
   return { title, from: { line: cursor.line, ch: start }, to: { line: cursor.line, ch: text.length } };
 }
