@@ -112,13 +112,32 @@ export function detectVault(location) {
 
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory();
 
+/** The plugin's "Tasks folder name" setting of the vault that contains `start` ("Tasks" by default). */
+export function tasksDirName(start) {
+  let dir = resolve(start);
+  for (;;) {
+    if (isDir(join(dir, ".obsidian"))) {
+      try {
+        const name = JSON.parse(readFileSync(join(dir, ".obsidian", "plugins", "taskboard", "data.json"), "utf8")).tasksFolderName;
+        if (typeof name === "string" && name.trim() !== "") return name.trim();
+      } catch {
+        // no plugin data: default name
+      }
+      return "Tasks";
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return "Tasks";
+    dir = parent;
+  }
+}
+
 /**
  * Finds the folder that contains "Tasks" from any path: the path itself if it contains a Tasks folder, otherwise the
  * vault above it, using the plugin's "Task location" setting (empty = vault root). Returns undefined if none is found.
  */
 export function resolveLocation(start) {
   const from = resolve(start);
-  if (isDir(join(from, "Tasks"))) return from;
+  if (isDir(join(from, tasksDirName(from)))) return from;
   let dir = from;
   for (;;) {
     if (isDir(join(dir, ".obsidian"))) {
@@ -129,7 +148,7 @@ export function resolveLocation(start) {
         // no plugin data: default location is the vault root
       }
       const candidate = join(dir, String(folder).replace(/^\/+|\/+$/g, ""));
-      return isDir(join(candidate, "Tasks")) ? candidate : undefined;
+      return isDir(join(candidate, tasksDirName(dir))) ? candidate : undefined;
     }
     const parent = dirname(dir);
     if (parent === dir) return undefined;
@@ -170,7 +189,7 @@ export function createTaskFile(opts) {
   const vault = opts.vault ?? ownVault;
   const foreign = vault !== ownVault;
 
-  const tasks = join(root, "Tasks");
+  const tasks = join(root, tasksDirName(root));
   const items = join(tasks, "Items");
   const dir = foreign ? join(tasks, "Outbox") : join(items, STATUS_FOLDER[status]);
   if (!(dir + sep).startsWith(root + sep)) throw new Error("refusing path outside root");

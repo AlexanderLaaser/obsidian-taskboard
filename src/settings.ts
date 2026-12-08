@@ -1,4 +1,5 @@
 import { AbstractInputSuggest, App, Platform, PluginSettingTab, Setting, TFolder, type TextComponent } from "obsidian";
+import { DEFAULT_TASKS_DIR } from "./paths";
 import { DEFAULT_FEATURES, FEATURE_LABELS, type Features } from "./features";
 import type TaskPlugin from "./main";
 import { loadExternal, saveExternal } from "./storage/backend";
@@ -7,6 +8,8 @@ import { canPickFolder, pickFolder } from "./storage/folderPicker";
 export interface TaskSettings {
   /** Vault-relative folder that contains the "Tasks" folder (with Items/ and Outbox/). Empty = vault root. */
   taskFolder: string;
+  /** Name of the folder inside the task location that holds Items and Outbox. */
+  tasksFolderName: string;
   /** Name under which this vault appears in the task "Vault" field. Empty = Obsidian vault name. */
   vaultName: string;
   /** Names of the other vaults tasks can be assigned to. Their paths are stored per device, not here. */
@@ -21,6 +24,7 @@ export interface TaskSettings {
 
 export const DEFAULT_SETTINGS: TaskSettings = {
   taskFolder: "",
+  tasksFolderName: DEFAULT_TASKS_DIR,
   vaultName: "",
   otherVaults: [],
   features: { ...DEFAULT_FEATURES },
@@ -77,6 +81,17 @@ export class TaskSettingTab extends PluginSettingTab {
         text.inputEl.addEventListener("change", async () => {
           const ok = await this.plugin.moveTasksFolder(cleanFolder(text.getValue()));
           text.setValue(ok ? this.plugin.settings.taskFolder : s.taskFolder);
+        });
+      });
+
+    new Setting(containerEl)
+      .setName("Tasks folder name")
+      .setDesc('Name of the folder inside the task location that holds Items and Outbox (default "Tasks"). Changing it renames an existing folder.')
+      .addText((text) => {
+        text.setPlaceholder(DEFAULT_TASKS_DIR).setValue(s.tasksFolderName);
+        text.inputEl.addEventListener("change", async () => {
+          const ok = await this.plugin.renameTasksFolder(text.getValue());
+          text.setValue(ok ? this.plugin.settings.tasksFolderName : s.tasksFolderName);
         });
       });
 

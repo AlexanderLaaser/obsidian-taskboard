@@ -87,6 +87,7 @@ Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew pa
 | Setting | What it does |
 | --- | --- |
 | Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
+| Tasks folder name | Name of the folder that holds `Items` and `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults are expected to use the same name. |
 | Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
 | Other vaults | Names and folder paths of the vaults you also plan for (see below). |
 | Features | Switch **priority**, **category**, **target time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
