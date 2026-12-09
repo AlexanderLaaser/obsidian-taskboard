@@ -1,7 +1,7 @@
 import { App, Platform } from "obsidian";
 import type { TaskSettings } from "../settings";
 import { isOutbox, type Backend, type Source } from "./adapter";
-import { externalLocation, itemsFolder, outboxFolder, tasksRoot } from "../paths";
+import { cleanDirName, externalLocation, getTasksDir, itemsFolder, outboxFolder, tasksRoot } from "../paths";
 import { FsAdapter, watchTaskFolder } from "./fsAdapter";
 import { VaultAdapter } from "./vaultAdapter";
 
@@ -9,6 +9,8 @@ import { VaultAdapter } from "./vaultAdapter";
 export interface ExternalVault {
   /** Absolute path of the folder in the other vault that contains its "Tasks" folder (a path ending in /Tasks works too). */
   taskFolder: string;
+  /** Name of the tasks folder in that vault; empty means the same name as in this vault. */
+  tasksFolderName?: string;
 }
 export type ExternalMap = Record<string, ExternalVault>;
 
@@ -20,8 +22,8 @@ export function loadExternal(app: App): ExternalMap {
   if (!value || typeof value !== "object") return {};
   // Earlier versions stored the path as "questFolder".
   const map: ExternalMap = {};
-  for (const [name, cfg] of Object.entries(value as Record<string, { taskFolder?: string; questFolder?: string }>)) {
-    map[name] = { taskFolder: cfg.taskFolder ?? cfg.questFolder ?? "" };
+  for (const [name, cfg] of Object.entries(value as Record<string, { taskFolder?: string; questFolder?: string; tasksFolderName?: string }>)) {
+    map[name] = { taskFolder: cfg.taskFolder ?? cfg.questFolder ?? "", tasksFolderName: cfg.tasksFolderName };
   }
   return map;
 }
@@ -74,18 +76,24 @@ export class VaultBackend implements Backend {
     return this.source("outbox", "outbox", this.thisVault(), "", () => new VaultAdapter(this.app, () => outboxFolder(this.settings().taskFolder)));
   }
 
+  /** Tasks folder name in another vault: its own setting, else the name used in this vault. */
+  private dirOf(cfg: ExternalVault): string {
+    return cfg.tasksFolderName?.trim() ? cleanDirName(cfg.tasksFolderName) : getTasksDir();
+  }
+
   /** Where the file-system access to another vault points to, or null when unavailable. */
   private externalPaths(vault: string): { items: string; outbox: string } | null {
     if (!Platform.isDesktopApp) return null;
     const cfg = this.external()[vault];
     if (!cfg?.taskFolder.trim()) return null;
-    const location = externalLocation(cfg.taskFolder);
-    return { items: `${location}/${itemsFolder("")}`, outbox: `${location}/${outboxFolder("")}` };
+    const dir = this.dirOf(cfg);
+    const location = externalLocation(cfg.taskFolder, dir);
+    return { items: `${location}/${itemsFolder("", dir)}`, outbox: `${location}/${outboxFolder("", dir)}` };
   }
 
   private reachable(vault: string): boolean {
     const cfg = this.external()[vault];
-    return !!cfg && this.pathExists(externalLocation(cfg.taskFolder));
+    return !!cfg && this.pathExists(externalLocation(cfg.taskFolder, this.dirOf(cfg)));
   }
 
   private externalSource(vault: string): Source | null {
@@ -123,7 +131,8 @@ export class VaultBackend implements Backend {
     for (const vault of this.vaultNames().slice(1)) {
       const cfg = this.external()[vault];
       if (!this.externalPaths(vault) || !this.reachable(vault) || !cfg) continue;
-      const root = `${externalLocation(cfg.taskFolder)}/${tasksRoot("")}`;
+      const dir = this.dirOf(cfg);
+      const root = `${externalLocation(cfg.taskFolder, dir)}/${tasksRoot("", dir)}`;
       this.makeDir(root);
       stops.push(watchTaskFolder(root, onChange));
     }

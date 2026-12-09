@@ -61,7 +61,7 @@ Notes go here.
 Each task has a **Vault** field (for example `private` or `work`), so one board can plan across several vaults.
 
 1. In *Settings → Taskboard*, set a **Vault name** for the current vault.
-2. Under **Other vaults**, add the name and the folder path of each other vault (on desktop, with the folder button). The path is the folder that contains the `Tasks` folder. Paths are stored per device.
+2. Under **Other vaults**, add the name and the folder path of each other vault (on desktop, with the folder button). The path is the folder that contains its tasks folder; if that folder is not named like yours, enter its name in the second field (empty = same name as here). Paths and names are stored per device.
 
 How a task reaches its vault:
 
@@ -87,7 +87,7 @@ Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew pa
 | Setting | What it does |
 | --- | --- |
 | Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
-| Tasks folder name | Name of the folder that holds `Items` and `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults are expected to use the same name. |
+| Tasks folder name | Name of the folder that holds `Items` and `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults can use their own name (see below). |
 | Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
 | Other vaults | Names and folder paths of the vaults you also plan for (see below). |
 | Features | Switch **priority**, **category**, **target time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |

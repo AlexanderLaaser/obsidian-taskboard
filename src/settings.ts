@@ -175,7 +175,7 @@ export class TaskSettingTab extends PluginSettingTab {
     containerEl.createEl("p", {
       cls: "setting-item-description",
       text: Platform.isDesktopApp
-        ? "Names apply to all devices. The folder paths below are stored on this device only. Without a path (or on the iPhone), tasks for that vault go to the outbox."
+        ? "Names apply to all devices. The folder paths and folder names below are stored on this device only (an empty folder name uses the name of this vault). Without a path (or on the iPhone), tasks for that vault go to the outbox."
         : "On iPhone/iPad other vaults are not directly reachable: tasks for them go to the outbox and are delivered by the desktop version.",
     });
 
@@ -197,6 +197,15 @@ export class TaskSettingTab extends PluginSettingTab {
               });
           });
         this.addBrowse(row, () => taskInput, `Location of the Tasks folder in "${name}"`);
+        row.addText((t) =>
+          t.setPlaceholder(`Folder name (default: ${this.plugin.settings.tasksFolderName})`)
+            .setValue(cfg.tasksFolderName ?? "")
+            .onChange(async (v) => {
+              cfg.tasksFolderName = v.trim() || undefined;
+              saveExternal(this.app, external);
+              await this.plugin.reload();
+            }),
+        );
       }
       row.addExtraButton((b) =>
         b.setIcon("trash").setTooltip("Remove").onClick(async () => {

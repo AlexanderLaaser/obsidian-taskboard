@@ -50,6 +50,8 @@ describe("configurable tasks folder name", () => {
     expect(tasksRoot("Work")).toBe("Work/Aufgaben");
     expect(itemsFolder("")).toBe("Aufgaben/Items");
     expect(externalLocation("/v/Work/Aufgaben")).toBe("/v/Work");
+    expect(externalLocation("/v/Work/90-Task", "90-Task")).toBe("/v/Work");
+    expect(itemsFolder("", "90-Task")).toBe("90-Task/Items");
     expect(cleanDirName(" a/b:c ")).toBe("abc");
     expect(cleanDirName("  ")).toBe("Tasks");
   });
