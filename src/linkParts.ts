@@ -3,6 +3,8 @@ import { formatGerman } from "./model/dates";
 import { nextStatus, PRIORITY_LABEL, STATUS_LABEL, type Status, type Task } from "./model/task";
 import type { TaskStore } from "./store";
 
+const PRIO_ICON: Record<Task["priority"], string> = { high: "chevrons-up", medium: "equal", low: "chevron-down" };
+
 const ICON: Record<Status, string> = { open: "", "in-progress": "loader-circle", "on-hold": "pause", done: "check" };
 
 /** The round checkbox in front of a task link: its look shows the status, a click toggles done / open. */
@@ -33,7 +35,7 @@ function chip(parent: HTMLElement, icon: string, text: string, title: string, cl
 
 /**
  * Status label (coloured by status; every click moves on to the next status), followed by small chips
- * for date, priority and category when they are set. Medium priority is the default and shows no chip.
+ * for date (when set), priority (always, one icon per level) and category (when set).
  */
 export function createLabel(store: TaskStore, task: Task): HTMLElement {
   const { id, status } = task;
@@ -47,7 +49,7 @@ export function createLabel(store: TaskStore, task: Task): HTMLElement {
     store.update(id, { status: nextStatus(status) });
   });
   if (task.targetDate) chip(wrap, "calendar", formatGerman(task.targetDate), "Target date");
-  if (task.priority !== "medium") chip(wrap, "flag", "", `${PRIORITY_LABEL[task.priority]} priority`, `tb-prio-${task.priority}`);
+  chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`, `tb-prio-${task.priority}`);
   if (task.category) chip(wrap, "tag", task.category, "Category");
   // Keep the editor from moving its cursor onto the widget.
   wrap.addEventListener("mousedown", (e) => e.preventDefault());
