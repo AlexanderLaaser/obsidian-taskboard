@@ -1114,10 +1114,9 @@
   align-items: center;
   gap: var(--size-4-1);
   margin-left: var(--size-4-2);
-  font-size: var(--font-ui-smaller);
-  color: var(--text-muted);
   vertical-align: baseline;
 }
+.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; }
 .tb-link-badge[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: rgb(var(--tb-open)); }
 .tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: rgb(var(--tb-in-progress)); }
 .tb-link-badge[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: rgb(var(--tb-on-hold)); }

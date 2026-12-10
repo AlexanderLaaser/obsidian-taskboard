@@ -4,6 +4,7 @@ import type { Priority } from "./task";
 export interface QuickTask {
   title: string;
   targetDate?: string;
+  targetTime?: string;
   priority?: Priority;
   category?: string;
 }
@@ -37,8 +38,15 @@ export function parseDate(text: string, now: Date = new Date()): string | undefi
   return undefined;
 }
 
+/** 14:30, 9:05, 14.30 or 14 as HH:MM, or undefined. */
+export function parseTime(text: string): string | undefined {
+  const m = /^(\d{1,2})(?:[:.](\d{2}))?$/.exec(text);
+  if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return undefined;
+  return `${m[1].padStart(2, "0")}:${m[2] ?? "00"}`;
+}
+
 /**
- * Reads "@date", "!priority" and "#category" tokens out of a task line. Tokens that are not
+ * Reads "@date", "%time", "!priority" and "#category" tokens out of a task line. Tokens that are not
  * understood stay in the title; a missing token leaves its field unset.
  */
 export function parseQuick(text: string, now: Date = new Date()): QuickTask {
@@ -46,6 +54,7 @@ export function parseQuick(text: string, now: Date = new Date()): QuickTask {
   const words = text.split(/\s+/).filter(Boolean).filter((word) => {
     const value = word.slice(1);
     if (word[0] === "@" && value && !result.targetDate) return !(result.targetDate = parseDate(value, now));
+    if (word[0] === "%" && value && !result.targetTime) return !(result.targetTime = parseTime(value));
     if (word[0] === "!" && value && !result.priority) return !(result.priority = PRIORITY[value.toLowerCase()]);
     if (word[0] === "#" && value && !result.category) return !(result.category = value);
     return true;

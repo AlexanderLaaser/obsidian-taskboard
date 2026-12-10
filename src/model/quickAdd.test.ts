@@ -14,6 +14,11 @@ describe("parseQuick", () => {
     expect(parseQuick("a @5.1.", now).targetDate).toBe("2027-01-05");
     expect(parseQuick("a @morgen", now).targetDate).toBe("2026-12-11");
   });
+  it("reads a time", () => {
+    expect(parseQuick("Call @morgen %9:30", now)).toEqual({ title: "Call", targetDate: "2026-12-11", targetTime: "09:30" });
+    expect(parseQuick("a %14", now).targetTime).toBe("14:00");
+    expect(parseQuick("a %25:00", now)).toEqual({ title: "a %25:00" });
+  });
   it("ignores missing or unknown tokens", () => {
     expect(parseQuick("Plain title", now)).toEqual({ title: "Plain title" });
     expect(parseQuick("Mail a@b.de @31.02. !urgent", now)).toEqual({ title: "Mail a@b.de @31.02. !urgent" });

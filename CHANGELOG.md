@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Quick add: in `-[] Title` and in Create task from selection, `@date` (ISO, German `24.12.`, US `12/24`, today/tomorrow), `!high|medium|low` (or `!h|m|l`) and `#category` set the task's fields; missing or unknown tokens are ignored and stay in the title.
-- Task links show small chips behind the status: 📅 with the date (German format, 24.12.2026), ⏫ / 🔼 / 🔽 for high / medium / low priority, 🏷️ with the category.
+- Quick add: in `[] Title` and in Create task from selection, `@date` (ISO, German `24.12.`, US `12/24`, today/tomorrow), `%time` (`%14:30`, `%9`), `!high|medium|low` (or `!h|m|l`) and `#category` set the task's fields; missing or unknown tokens are ignored and stay in the title.
+- Task links show small chips behind the status: 📅 with the date (German format, 24.12.2026), ⏰ with the time, ⏫ / 🔼 / 🔽 for high / medium / low priority, the category as on the board.
 - Other vaults: each can have its own tasks folder name (per device); empty uses the name from this vault.
 - Settings: the name of the `Tasks` folder is configurable (an existing folder is renamed); the Claude skill follows it.
 - Create task from selection on a `- [ ] text` line replaces the checkbox together with the text.

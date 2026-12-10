@@ -25,7 +25,7 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
 }
 
 /** Key that changes whenever what the label shows changes (used by the editor widget's eq). */
-export const labelKey = (t: Task): string => [t.status, t.targetDate, t.priority, t.category].join("|");
+export const labelKey = (t: Task): string => [t.status, t.targetDate, t.targetTime, t.priority, t.category].join("|");
 
 function chip(parent: HTMLElement, icon: string, text: string, title: string): void {
   const el = parent.createSpan({ cls: "tb-link-chip", title });
@@ -35,7 +35,7 @@ function chip(parent: HTMLElement, icon: string, text: string, title: string): v
 
 /**
  * Status label (coloured by status; every click moves on to the next status), followed by small chips
- * for date (when set), priority (always, one icon per level) and category (when set).
+ * for date and time (when set), priority (always, one icon per level) and category (when set).
  */
 export function createLabel(store: TaskStore, task: Task): HTMLElement {
   const { id, status } = task;
@@ -49,8 +49,14 @@ export function createLabel(store: TaskStore, task: Task): HTMLElement {
     store.update(id, { status: nextStatus(status) });
   });
   if (task.targetDate) chip(wrap, "📅", formatGerman(task.targetDate), "Target date");
+  if (task.targetTime) chip(wrap, "⏰", task.targetTime, "Time");
   chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`);
-  if (task.category) chip(wrap, "🏷️", task.category, "Category");
+  if (task.category) {
+    // Same look as the category tag on the board.
+    const tag = wrap.createSpan({ cls: "tb-tag tb-time tb-cat tb-link-cat", title: "Category" });
+    setIcon(tag.createSpan(), "tag");
+    tag.createSpan({ text: task.category });
+  }
   // Keep the editor from moving its cursor onto the widget.
   wrap.addEventListener("mousedown", (e) => e.preventDefault());
   return wrap;
