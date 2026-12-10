@@ -1,5 +1,6 @@
 import { Editor, MarkdownRenderChild, Notice, TFile, type MarkdownPostProcessorContext } from "obsidian";
 import { createCheck, createLabel } from "./linkParts";
+import { parseQuick } from "./model/quickAdd";
 import type TaskPlugin from "./main";
 import { TaskModal } from "./view/TaskModal";
 
@@ -29,7 +30,8 @@ export async function createTaskFromEditor(plugin: TaskPlugin, editor: Editor, n
     return;
   }
   const { store, app } = plugin;
-  const task = store.create({ title: target.title, source: note ? `[[${note.path.replace(/\.md$/, "")}]]` : "" });
+  const quick = parseQuick(target.title);
+  const task = store.create({ ...quick, source: note ? `[[${note.path.replace(/\.md$/, "")}]]` : "" });
   await store.whenIdle();
   const path = store.filePath(task.id);
   const file = path ? app.vault.getAbstractFileByPath(path) : null;
@@ -37,7 +39,7 @@ export async function createTaskFromEditor(plugin: TaskPlugin, editor: Editor, n
     new Notice("Taskboard: the task was created, but its file could not be linked.");
     return;
   }
-  editor.replaceRange(app.fileManager.generateMarkdownLink(file, note?.path ?? "", undefined, target.title), target.from, target.to);
+  editor.replaceRange(app.fileManager.generateMarkdownLink(file, note?.path ?? "", undefined, quick.title), target.from, target.to);
 }
 
 /** Adds a live status badge behind every link that points to a task file (reading view). */

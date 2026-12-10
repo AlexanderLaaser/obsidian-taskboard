@@ -3,6 +3,7 @@ import { Decoration, EditorView, keymap, ViewPlugin, WidgetType, type Decoration
 import { editorInfoField, editorLivePreviewField, Notice, TFile } from "obsidian";
 import type TaskPlugin from "./main";
 import { createCheck, createLabel } from "./linkParts";
+import { parseQuick, type QuickTask } from "./model/quickAdd";
 import type { Status } from "./model/task";
 import type { TaskStore } from "./store";
 import { TaskModal } from "./view/TaskModal";
@@ -129,20 +130,22 @@ export function taskLinkExtension(plugin: TaskPlugin) {
           const fences = view.state.doc.sliceString(0, line.from).split("\n").filter((l) => /^\s*(```|~~~)/.test(l)).length;
           if (fences % 2 === 1) return false;
           const [, indent, rawTitle] = match;
-          const title = rawTitle.replace(/\s+/g, " ").trim();
+          const quick = parseQuick(rawTitle);
+          const title = quick.title;
           const placeholder = `${indent}- ${title}`;
           const insert = `${placeholder}\n${indent}- `;
           view.dispatch({ changes: { from: line.from, to: line.to, insert }, selection: { anchor: line.from + insert.length }, userEvent: "input" });
-          void linkPlaceholder(view, line.number, placeholder, title);
+          void linkPlaceholder(view, line.number, placeholder, quick);
           return true;
         },
       },
     ]),
   );
 
-  async function linkPlaceholder(view: EditorView, lineNumber: number, placeholder: string, title: string): Promise<void> {
+  async function linkPlaceholder(view: EditorView, lineNumber: number, placeholder: string, quick: QuickTask): Promise<void> {
+    const { title } = quick;
     const note = view.state.field(editorInfoField, false)?.file ?? null;
-    const task = plugin.store.create({ title, source: note ? `[[${note.path.replace(/\.md$/, "")}]]` : "" });
+    const task = plugin.store.create({ ...quick, source: note ? `[[${note.path.replace(/\.md$/, "")}]]` : "" });
     await plugin.store.whenIdle();
     const path = plugin.store.filePath(task.id);
     const file = path ? plugin.app.vault.getAbstractFileByPath(path) : null;
