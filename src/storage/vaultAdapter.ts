@@ -1,5 +1,6 @@
 import { App, normalizePath, TFile } from "obsidian";
 import { fileNameFor, parseTask, serializeTask, type Task } from "../model/task";
+import { retitleLinks } from "../model/links";
 import { statusFolder, uniqueFileName } from "../paths";
 import type { StorageAdapter } from "./adapter";
 
@@ -37,8 +38,11 @@ export class VaultAdapter implements StorageAdapter {
     const text = serializeTask(task);
     const existing = this.fileFor(task.id);
     if (existing) {
-      if ((await this.app.vault.read(existing)) !== text) await this.app.vault.modify(existing, text);
+      const old = await this.app.vault.read(existing);
+      if (old !== text) await this.app.vault.modify(existing, text);
       if (this.byStatus) await this.moveToStatusFolder(existing, task);
+      const oldTitle = parseTask(old)?.title;
+      if (oldTitle !== undefined && oldTitle !== task.title) await this.renameForTitle(existing, oldTitle, task);
       return;
     }
     const folder = this.targetFolder(task);
@@ -62,6 +66,28 @@ export class VaultAdapter implements StorageAdapter {
     const path = normalizePath(`${folder}/${name}`);
     await this.app.fileManager.renameFile(file, path);
     this.paths.set(task.id, path);
+  }
+
+  /**
+   * The title changed: the file follows it (renameFile updates the links), and links that show the old title
+   * as their text show the new one. The task's id in the frontmatter stays, so equal titles are fine ("-2").
+   */
+  private async renameForTitle(file: TFile, oldTitle: string, task: Task): Promise<void> {
+    const backlinks = Object.entries(this.app.metadataCache.resolvedLinks)
+      .filter(([source, targets]) => source !== file.path && targets[file.path])
+      .map(([source]) => source);
+    const wanted = fileNameFor(task.title);
+    if (file.name !== wanted && file.basename.replace(/-\d+$/, "") !== wanted.slice(0, -3)) {
+      const taken = this.takenNames();
+      taken.delete(file.name.toLowerCase());
+      const path = normalizePath(`${file.parent?.path ?? this.itemsFolder}/${uniqueFileName(wanted, taken)}`);
+      await this.app.fileManager.renameFile(file, path);
+      this.paths.set(task.id, path);
+    }
+    for (const source of backlinks) {
+      const note = this.app.vault.getFileByPath(source);
+      if (note) await this.app.vault.process(note, (text) => retitleLinks(text, oldTitle, task.title, (target) => this.app.metadataCache.getFirstLinkpathDest(target, source) === file));
+    }
   }
 
   async remove(id: string): Promise<void> {
