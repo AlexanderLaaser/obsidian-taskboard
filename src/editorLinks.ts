@@ -116,8 +116,8 @@ export function taskLinkExtension(plugin: TaskPlugin) {
     { decorations: (v) => v.decorations },
   );
 
-  // "-[] Title" + Enter turns the line into a task and continues the list.
-  const TRIGGER = /^(\s*)-\s?\[\]\s+(\S.*)$/;
+  // "[] Title" (or "-[] Title") + Enter turns the line into a task and continues the list.
+  const TRIGGER = /^(\s*)(?:-\s?)?\[\]\s+(\S.*)$/;
   const trigger = Prec.highest(
     keymap.of([
       {

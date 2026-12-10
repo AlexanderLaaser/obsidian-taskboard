@@ -1118,10 +1118,6 @@
   color: var(--text-muted);
   vertical-align: baseline;
 }
-.tb-link-chip .svg-icon { width: 1em; height: 1em; }
-.tb-prio-high { color: rgb(229, 83, 75); }
-.tb-prio-medium { color: rgb(245, 159, 0); }
-.tb-prio-low { color: rgb(66, 133, 244); }
 .tb-link-badge[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: rgb(var(--tb-open)); }
 .tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: rgb(var(--tb-in-progress)); }
 .tb-link-badge[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: rgb(var(--tb-on-hold)); }

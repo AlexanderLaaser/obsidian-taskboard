@@ -82,7 +82,7 @@ Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew pa
 
 ## Quick add
 
-In `-[] Title` + Enter (and in *Create task from selection*) you can add fields to the line: `@date` (e.g. `@2026-12-24`, `@24.12.`, `@12/24/2026`, `@tomorrow`), `!high` / `!medium` / `!low` (or `!h`, `!m`, `!l`) and `#category`. Example: `-[] Write offer @24.12. !high #Client`. Missing or unrecognised tokens are ignored.
+In `[] Title` (or `-[] Title`) + Enter (and in *Create task from selection*) you can add fields to the line: `@date` (e.g. `@2026-12-24`, `@24.12.`, `@12/24/2026`, `@tomorrow`), `!high` / `!medium` / `!low` (or `!h`, `!m`, `!l`) and `#category`. Example: `-[] Write offer @24.12. !high #Client`. Missing or unrecognised tokens are ignored.
 
 ## Settings
 

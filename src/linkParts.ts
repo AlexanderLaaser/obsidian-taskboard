@@ -3,7 +3,7 @@ import { formatGerman } from "./model/dates";
 import { nextStatus, PRIORITY_LABEL, STATUS_LABEL, type Status, type Task } from "./model/task";
 import type { TaskStore } from "./store";
 
-const PRIO_ICON: Record<Task["priority"], string> = { high: "chevrons-up", medium: "equal", low: "chevron-down" };
+const PRIO_ICON: Record<Task["priority"], string> = { high: "⏫", medium: "🔼", low: "🔽" };
 
 const ICON: Record<Status, string> = { open: "", "in-progress": "loader-circle", "on-hold": "pause", done: "check" };
 
@@ -27,9 +27,9 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
 /** Key that changes whenever what the label shows changes (used by the editor widget's eq). */
 export const labelKey = (t: Task): string => [t.status, t.targetDate, t.priority, t.category].join("|");
 
-function chip(parent: HTMLElement, icon: string, text: string, title: string, cls = ""): void {
-  const el = parent.createSpan({ cls: `tb-link-chip ${cls}`.trim(), title });
-  setIcon(el.createSpan(), icon);
+function chip(parent: HTMLElement, icon: string, text: string, title: string): void {
+  const el = parent.createSpan({ cls: "tb-link-chip", title });
+  el.createSpan({ text: icon });
   if (text) el.createSpan({ text });
 }
 
@@ -48,9 +48,9 @@ export function createLabel(store: TaskStore, task: Task): HTMLElement {
     event.stopPropagation();
     store.update(id, { status: nextStatus(status) });
   });
-  if (task.targetDate) chip(wrap, "calendar", formatGerman(task.targetDate), "Target date");
-  chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`, `tb-prio-${task.priority}`);
-  if (task.category) chip(wrap, "tag", task.category, "Category");
+  if (task.targetDate) chip(wrap, "📅", formatGerman(task.targetDate), "Target date");
+  chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`);
+  if (task.category) chip(wrap, "🏷️", task.category, "Category");
   // Keep the editor from moving its cursor onto the widget.
   wrap.addEventListener("mousedown", (e) => e.preventDefault());
   return wrap;

@@ -3,12 +3,12 @@
 ## Unreleased
 
 - Quick add: in `-[] Title` and in Create task from selection, `@date` (ISO, German `24.12.`, US `12/24`, today/tomorrow), `!high|medium|low` (or `!h|m|l`) and `#category` set the task's fields; missing or unknown tokens are ignored and stay in the title.
-- Task links show small chips behind the status: calendar icon with the date (German format, 24.12.2026), priority icon (double chevron up / equals / chevron down for high / medium / low), tag icon with the category.
+- Task links show small chips behind the status: 📅 with the date (German format, 24.12.2026), ⏫ / 🔼 / 🔽 for high / medium / low priority, 🏷️ with the category.
 - Other vaults: each can have its own tasks folder name (per device); empty uses the name from this vault.
 - Settings: the name of the `Tasks` folder is configurable (an existing folder is renamed); the Claude skill follows it.
 - Create task from selection on a `- [ ] text` line replaces the checkbox together with the text.
 - Command **Create task from selection**: creates a task from the selected text (or the current line) and replaces it with a link to the task file; the link gets a round checkbox in front and a status label behind it (reading view and Live Preview; click = done / reopen, done is struck through), and a click opens the task in Taskboard (Ctrl/Cmd+click opens the file). The task keeps a `source` link to its note.
-- Type `-[] Title` and press Enter in the editor to create a task and continue the list with a link to it (not inside code blocks).
+- Type `[] Title` (or `-[] Title`) and press Enter in the editor to create a task and continue the list with a link to it (not inside code blocks).
 - Planner: the weekends toggle is remembered while switching views.
 
 ## 1.1.0
