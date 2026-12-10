@@ -40,6 +40,8 @@ export interface Task {
   notes: string;
   /** Raw frontmatter blocks of keys this plugin does not know; written back unchanged. */
   extra: string[];
+  /** Wikilink to the note this task was created from, e.g. `[[Projects/Plan]]`; empty when created on the board. */
+  source: string;
 }
 
 export function nextStatus(status: Status): Status {
@@ -49,7 +51,7 @@ export function nextStatus(status: Status): Status {
 // ---------- parsing / serializing ----------
 
 const KNOWN_KEYS = new Set([
-  "id", "title", "status", "priority", "vault", "category", "targetDate", "targetTime", "timeSpent", "timerStart", "order", "created", "updated", "tags",
+  "id", "title", "status", "priority", "vault", "category", "targetDate", "targetTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
 ]);
 
 interface Entry {
@@ -139,6 +141,7 @@ export function parseTask(text: string): Task | null {
     tags: [],
     notes: "",
     extra: [],
+    source: "",
   };
 
   for (const entry of splitEntries(m[1])) {
@@ -158,6 +161,7 @@ export function parseTask(text: string): Task | null {
       case "created": task.created = value; break;
       case "updated": task.updated = value; break;
       case "tags": task.tags = parseTags(entry); break;
+      case "source": task.source = value; break;
       default:
         if (!KNOWN_KEYS.has(entry.key)) task.extra.push(entry.lines.join("\n"));
     }
@@ -197,6 +201,7 @@ export function serializeTask(q: Task): string {
     line("created", scalar(q.created)),
     line("updated", scalar(q.updated)),
     `tags: [${tags.map(scalar).join(", ")}]`,
+    ...(q.source === "" ? [] : [`source: ${JSON.stringify(q.source)}`]),
     ...q.extra,
   ];
   return `---\n${fm.join("\n")}\n---\n${q.notes === "" ? "" : `\n${q.notes}\n`}`;
@@ -240,6 +245,7 @@ export interface NewTask {
   priority?: Priority;
   targetDate?: string;
   targetTime?: string;
+  source?: string;
 }
 
 export function createTask(init: NewTask, now: Date = new Date()): Task {
@@ -261,6 +267,7 @@ export function createTask(init: NewTask, now: Date = new Date()): Task {
     tags: ["task"],
     notes: "",
     extra: [],
+    source: init.source ?? "",
   };
 }
 

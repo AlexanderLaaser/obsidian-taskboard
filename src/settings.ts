@@ -1,4 +1,5 @@
 import { AbstractInputSuggest, App, Platform, PluginSettingTab, Setting, TFolder, type TextComponent } from "obsidian";
+import { DEFAULT_TASKS_DIR } from "./paths";
 import { DEFAULT_FEATURES, FEATURE_LABELS, type Features } from "./features";
 import type TaskPlugin from "./main";
 import { loadExternal, saveExternal } from "./storage/backend";
@@ -7,6 +8,8 @@ import { canPickFolder, pickFolder } from "./storage/folderPicker";
 export interface TaskSettings {
   /** Vault-relative folder that contains the "Tasks" folder (with Items/ and Outbox/). Empty = vault root. */
   taskFolder: string;
+  /** Name of the folder inside the task location that holds Items and Outbox. */
+  tasksFolderName: string;
   /** Name under which this vault appears in the task "Vault" field. Empty = Obsidian vault name. */
   vaultName: string;
   /** Names of the other vaults tasks can be assigned to. Their paths are stored per device, not here. */
@@ -21,6 +24,7 @@ export interface TaskSettings {
 
 export const DEFAULT_SETTINGS: TaskSettings = {
   taskFolder: "",
+  tasksFolderName: DEFAULT_TASKS_DIR,
   vaultName: "",
   otherVaults: [],
   features: { ...DEFAULT_FEATURES },
@@ -77,6 +81,17 @@ export class TaskSettingTab extends PluginSettingTab {
         text.inputEl.addEventListener("change", async () => {
           const ok = await this.plugin.moveTasksFolder(cleanFolder(text.getValue()));
           text.setValue(ok ? this.plugin.settings.taskFolder : s.taskFolder);
+        });
+      });
+
+    new Setting(containerEl)
+      .setName("Tasks folder name")
+      .setDesc('Name of the folder inside the task location that holds Items and Outbox (default "Tasks"). Changing it renames an existing folder.')
+      .addText((text) => {
+        text.setPlaceholder(DEFAULT_TASKS_DIR).setValue(s.tasksFolderName);
+        text.inputEl.addEventListener("change", async () => {
+          const ok = await this.plugin.renameTasksFolder(text.getValue());
+          text.setValue(ok ? this.plugin.settings.tasksFolderName : s.tasksFolderName);
         });
       });
 
@@ -160,7 +175,7 @@ export class TaskSettingTab extends PluginSettingTab {
     containerEl.createEl("p", {
       cls: "setting-item-description",
       text: Platform.isDesktopApp
-        ? "Names apply to all devices. The folder paths below are stored on this device only. Without a path (or on the iPhone), tasks for that vault go to the outbox."
+        ? "Names apply to all devices. The folder paths and folder names below are stored on this device only (an empty folder name uses the name of this vault). Without a path (or on the iPhone), tasks for that vault go to the outbox."
         : "On iPhone/iPad other vaults are not directly reachable: tasks for them go to the outbox and are delivered by the desktop version.",
     });
 
@@ -182,6 +197,15 @@ export class TaskSettingTab extends PluginSettingTab {
               });
           });
         this.addBrowse(row, () => taskInput, `Location of the Tasks folder in "${name}"`);
+        row.addText((t) =>
+          t.setPlaceholder(`Folder name (default: ${this.plugin.settings.tasksFolderName})`)
+            .setValue(cfg.tasksFolderName ?? "")
+            .onChange(async (v) => {
+              cfg.tasksFolderName = v.trim() || undefined;
+              saveExternal(this.app, external);
+              await this.plugin.reload();
+            }),
+        );
       }
       row.addExtraButton((b) =>
         b.setIcon("trash").setTooltip("Remove").onClick(async () => {

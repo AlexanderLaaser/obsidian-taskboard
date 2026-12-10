@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, isoWeek, monthGrid, parseKey, startOfWeek, toKey, weekDays } from "./dates";
+import { addDays, addMonths, isoWeek, monthGrid, parseKey, startOfWeek, toKey, weekDays, formatGerman } from "./dates";
 
 describe("dates", () => {
+  it("formats German", () => {
+    expect(formatGerman("2026-12-24")).toBe("24.12.2026");
+  });
+
   it("round-trips keys as local dates", () => {
     expect(toKey(parseKey("2026-11-29"))).toBe("2026-11-29");
   });

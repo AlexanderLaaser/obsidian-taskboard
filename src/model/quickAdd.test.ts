@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { parseQuick } from "./quickAdd";
+
+const now = new Date(2026, 11, 10);
+
+describe("parseQuick", () => {
+  it("reads date, priority and category from anywhere in the line", () => {
+    expect(parseQuick("Write offer @24.12. !high #Client", now)).toEqual({ title: "Write offer", targetDate: "2026-12-24", priority: "high", category: "Client" });
+    expect(parseQuick("@2027-01-05 Call !l back", now)).toEqual({ title: "Call back", targetDate: "2027-01-05", priority: "low" });
+  });
+  it("understands German, US and ISO dates", () => {
+    expect(parseQuick("a @24.12.2026", now).targetDate).toBe("2026-12-24");
+    expect(parseQuick("a @12/24/2026", now).targetDate).toBe("2026-12-24");
+    expect(parseQuick("a @5.1.", now).targetDate).toBe("2027-01-05");
+    expect(parseQuick("a @morgen", now).targetDate).toBe("2026-12-11");
+  });
+  it("reads a time", () => {
+    expect(parseQuick("Call @morgen %9:30", now)).toEqual({ title: "Call", targetDate: "2026-12-11", targetTime: "09:30" });
+    expect(parseQuick("a %14", now).targetTime).toBe("14:00");
+    expect(parseQuick("a %25:00", now)).toEqual({ title: "a %25:00" });
+  });
+  it("leaves tokens of switched-off features in the title", () => {
+    expect(parseQuick("a !high #X %9", now, { priority: false, category: false, targetTime: false })).toEqual({ title: "a !high #X %9" });
+  });
+  it("ignores missing or unknown tokens", () => {
+    expect(parseQuick("Plain title", now)).toEqual({ title: "Plain title" });
+    expect(parseQuick("Mail a@b.de @31.02. !urgent", now)).toEqual({ title: "Mail a@b.de @31.02. !urgent" });
+  });
+});

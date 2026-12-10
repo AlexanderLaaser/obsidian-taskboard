@@ -1,9 +1,11 @@
 import { debounce, normalizePath, Notice, Plugin } from "obsidian";
-import { itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, STATUS_FOLDERS, tasksRoot } from "./paths";
+import { cleanDirName, itemsFolder, LEGACY_DIR, migrateLocation, outboxFolder, setTasksDir, STATUS_FOLDERS, tasksRoot } from "./paths";
 import { DEFAULT_FEATURES } from "./features";
 import { DEFAULT_SETTINGS, TaskSettingTab, type TaskSettings } from "./settings";
 import { VaultBackend } from "./storage/backend";
 import { ReminderService } from "./reminderService";
+import { taskLinkExtension } from "./editorLinks";
+import { createTaskFromEditor, registerTaskLinks } from "./noteLinks";
 import { TaskStore } from "./store";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
@@ -37,6 +39,13 @@ export default class TaskPlugin extends Plugin {
       name: "Open board",
       callback: () => this.activateView(),
     });
+    this.addCommand({
+      id: "create-task-from-selection",
+      name: "Create task from selection",
+      editorCallback: (editor, view) => void createTaskFromEditor(this, editor, view.file),
+    });
+    registerTaskLinks(this);
+    this.registerEditorExtension(taskLinkExtension(this));
     this.addSettingTab(new TaskSettingTab(this.app, this));
     this.reminders = new ReminderService(this);
     this.reminders.start();
@@ -91,6 +100,7 @@ export default class TaskPlugin extends Plugin {
       features: { ...DEFAULT_FEATURES, ...(saved.features ?? {}) },
       taskFolder: migrateLocation(location),
     };
+    setTasksDir(this.settings.tasksFolderName);
   }
 
   /** Creates the Tasks folder with Items and Outbox, so it exists (and is visible) from the start. */
@@ -112,14 +122,17 @@ export default class TaskPlugin extends Plugin {
   }
 
   /**
-   * Changes the location that holds the Tasks folder. An existing Tasks folder is moved along
+   * Changes the location and/or the name of the Tasks folder. An existing folder is moved along
    * (with link updates); returns false if the change was refused.
    */
-  async moveTasksFolder(location: string): Promise<boolean> {
+  async moveTasksFolder(location: string, name = this.settings.tasksFolderName): Promise<boolean> {
     const from = tasksRoot(this.settings.taskFolder);
+    const oldName = this.settings.tasksFolderName;
+    setTasksDir(name);
     const to = tasksRoot(location);
     if (from !== to) {
       if (to.startsWith(`${from}/`)) {
+        setTasksDir(oldName);
         new Notice("Taskboard: the new location cannot be inside the current Tasks folder.");
         return false;
       }
@@ -139,9 +152,14 @@ export default class TaskPlugin extends Plugin {
       }
     }
     this.settings.taskFolder = location;
+    this.settings.tasksFolderName = cleanDirName(name);
     await this.saveSettings();
     await this.reload();
     return true;
+  }
+
+  renameTasksFolder(name: string): Promise<boolean> {
+    return this.moveTasksFolder(this.settings.taskFolder, name);
   }
 
   /** Settings of the plugin's former id ("quest"), so an upgrade keeps vault names and the like. */

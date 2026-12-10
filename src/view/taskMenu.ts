@@ -16,6 +16,12 @@ export async function openTaskFile(app: App, store: TaskStore, id: string): Prom
   return true;
 }
 
+/** Opens the note a task was created from (its `source` wikilink). */
+export function openSourceNote(app: App, source: string): void {
+  const link = /^\[\[(.+?)(?:\|.*)?\]\]$/.exec(source)?.[1];
+  if (link) void app.workspace.openLinkText(link, "", "tab");
+}
+
 export interface Host {
   app: App;
   store: TaskStore;
@@ -52,6 +58,7 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
 
   menu.addItem((i) => i.setTitle("Open task").setIcon("square-pen").onClick(() => onopen(task.id)));
   menu.addItem((i) => i.setTitle("Open as note").setIcon("maximize-2").onClick(() => void openTaskFile(app, store, task.id)));
+  if (task.source) menu.addItem((i) => i.setTitle("Open source note").setIcon("file-text").onClick(() => openSourceNote(app, task.source)));
   menu.addItem((i) => i.setTitle("Duplicate").setIcon("copy").onClick(() => store.duplicate(task.id)));
   menu.addSeparator();
 

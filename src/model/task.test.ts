@@ -139,3 +139,12 @@ describe("time tracking", () => {
     expect(formatDuration(3909, true)).toBe("1:05:09");
   });
 });
+
+describe("source note link", () => {
+  it("round-trips the source wikilink and omits it when empty", () => {
+    const task = createTask({ title: "From a note", vault: "v", order: 1000, source: "[[Projects/Plan]]" });
+    expect(serializeTask(task)).toContain('source: "[[Projects/Plan]]"');
+    expect(parseTask(serializeTask(task))?.source).toBe("[[Projects/Plan]]");
+    expect(serializeTask({ ...task, source: "" })).not.toContain("source:");
+  });
+});

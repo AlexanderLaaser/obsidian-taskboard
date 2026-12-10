@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { STATUS_FOLDERS, externalLocation, itemsFolder, migrateLocation, outboxFolder, statusFolder, statusFolderPath, tasksRoot, uniqueFileName } from "./paths";
+import { afterEach, describe, expect, it } from "vitest";
+import { STATUS_FOLDERS, cleanDirName, externalLocation, itemsFolder, migrateLocation, outboxFolder, setTasksDir, statusFolder, statusFolderPath, tasksRoot, uniqueFileName } from "./paths";
 
 describe("status folders", () => {
   it("names one subfolder per status", () => {
@@ -39,5 +39,20 @@ describe("task paths", () => {
     expect(migrateLocation("raw/allaa/Tasks")).toBe("raw/allaa");
     expect(migrateLocation("raw/allaa")).toBe("raw/allaa");
     expect(migrateLocation(undefined)).toBe("");
+  });
+});
+
+describe("configurable tasks folder name", () => {
+  afterEach(() => setTasksDir("Tasks"));
+
+  it("builds all paths from the name and cleans it", () => {
+    setTasksDir("Aufgaben");
+    expect(tasksRoot("Work")).toBe("Work/Aufgaben");
+    expect(itemsFolder("")).toBe("Aufgaben/Items");
+    expect(externalLocation("/v/Work/Aufgaben")).toBe("/v/Work");
+    expect(externalLocation("/v/Work/90-Task", "90-Task")).toBe("/v/Work");
+    expect(itemsFolder("", "90-Task")).toBe("90-Task/Items");
+    expect(cleanDirName(" a/b:c ")).toBe("abc");
+    expect(cleanDirName("  ")).toBe("Tasks");
   });
 });

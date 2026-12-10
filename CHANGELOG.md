@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+- Task links in notes: `[] Title` (or `-[] Title`) + Enter creates a task and turns the line into a link to it (not inside code blocks); the command **Create task from selection** does the same for the selection or the current line (a `- [ ] text` checkbox is replaced). The task keeps a `source` link to its note.
+- Task links show a round check in front (click = done / reopen, done is struck through; a list item that starts with the link hides its bullet) and behind it the status label (click = next status) plus chips: 📅 date (24.12.2026), ⏰ time, ⏫ / 🔼 / 🔽 priority and the category as on the board. A click on the link opens the task in Taskboard; Ctrl/Cmd+click opens the file. Works in reading view and Live Preview.
+- Quick add in notes: `@date` (ISO, German `24.12.`, US `12/24`, today/tomorrow), `%time` (`%14:30`, `%9`), `!high|medium|low` (or `!h|m|l`) and `#category` set the task's fields; missing, unknown or switched-off tokens stay in the title.
+- Settings: the name of the `Tasks` folder is configurable (an existing folder is renamed); the Claude skill follows it. Each other vault can have its own folder name (per device).
+- "Open source note" in the task menu.
+
+### Changed
+- Renaming a task renames its file too (links follow), and links in notes that showed the old title show the new one.
+- Task links and quick add respect the feature settings (priority, category, target time).
+- Planner: the weekends toggle is remembered while switching views.
+
 ## 1.1.0
 
 **Heads-up (storage change):** task files now live in one subfolder per status. Existing flat files in `Tasks/Items` are migrated automatically on first load; if you read or write task files with your own tooling, update the paths.

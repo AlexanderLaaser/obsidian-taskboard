@@ -9,6 +9,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, category, target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
 - **Reminders:** tasks with a target time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
+- **Tasks from notes:** the command **Taskboard: Create task from selection** (assign a hotkey under *Settings → Hotkeys*), or type `-[] Call Anna` and press Enter (a checkbox without the space is not Markdown, so no existing checklist is touched) turns the selected text, or the current line, into a task and replaces it with a link to the task file. In front of the link sits a neutral round checkbox, behind it a coloured status label, both live (reading view and Live Preview); each click on the label moves the task to the next status (Open, In Progress, On Hold, Done), a click on the checkbox marks the task done or reopens it, and done tasks are struck through. Clicking the link opens the task in Taskboard; Ctrl/Cmd+click opens the task file as a note instead. The task remembers its source note (`source:` in the frontmatter; *Open source note* in the right-click menu).
 - **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
 
 ## Views
@@ -60,7 +61,7 @@ Notes go here.
 Each task has a **Vault** field (for example `private` or `work`), so one board can plan across several vaults.
 
 1. In *Settings → Taskboard*, set a **Vault name** for the current vault.
-2. Under **Other vaults**, add the name and the folder path of each other vault (on desktop, with the folder button). The path is the folder that contains the `Tasks` folder. Paths are stored per device.
+2. Under **Other vaults**, add the name and the folder path of each other vault (on desktop, with the folder button). The path is the folder that contains its tasks folder; if that folder is not named like yours, enter its name in the second field (empty = same name as here). Paths and names are stored per device.
 
 How a task reaches its vault:
 
@@ -79,6 +80,10 @@ The repo ships a [Claude Code](https://claude.com/claude-code) skill that create
 
 Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew passport, and send the invoice by Friday."*
 
+## Quick add
+
+In `[] Title` (or `-[] Title`) + Enter (and in *Create task from selection*) you can add fields to the line: `@date` (e.g. `@2026-12-24`, `@24.12.`, `@12/24/2026`, `@tomorrow`), `%time` (e.g. `%14:30`, `%9`), `!high` / `!medium` / `!low` (or `!h`, `!m`, `!l`) and `#category`. Example: `[] Write offer @24.12. %14:00 !high #Client`. Missing or unrecognised tokens are ignored.
+
 ## Settings
 
 *Settings → Taskboard*:
@@ -86,6 +91,7 @@ Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew pa
 | Setting | What it does |
 | --- | --- |
 | Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
+| Tasks folder name | Name of the folder that holds `Items` and `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults can use their own name (see below). |
 | Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
 | Other vaults | Names and folder paths of the vaults you also plan for (see below). |
 | Features | Switch **priority**, **category**, **target time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |

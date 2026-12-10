@@ -1087,3 +1087,60 @@
   outline-offset: 4px;
   border-radius: var(--radius-m);
 }
+
+/* Status badge behind a link to a task file (reading view). */
+.tb-link-badge,
+.tb-link-check {
+  --tb-open: 229, 83, 75;
+  --tb-in-progress: 245, 159, 0;
+  --tb-on-hold: 66, 133, 244;
+  --tb-done: 52, 168, 83;
+}
+
+.tb-link-badge {
+  cursor: pointer;
+  display: inline-block;
+  margin-left: var(--size-4-1);
+  padding: 0 var(--size-4-2);
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  vertical-align: baseline;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+}
+.tb-link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  margin-left: var(--size-4-2);
+  vertical-align: baseline;
+}
+.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; }
+.tb-link-badge[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: rgb(var(--tb-open)); }
+.tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: rgb(var(--tb-in-progress)); }
+.tb-link-badge[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: rgb(var(--tb-on-hold)); }
+.tb-link-badge[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: rgb(var(--tb-done)); }
+
+/* Round checkbox in front of a task link; the look follows the status. */
+.tb-link-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: var(--size-4-2);
+  border: 2px solid var(--text-faint);
+  border-radius: 50%;
+  vertical-align: text-bottom;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.tb-link-check .svg-icon { width: 0.75em; height: 0.75em; stroke-width: 3; }
+.tb-link-check[data-status="done"] { border-color: var(--text-muted); background: var(--text-muted); color: var(--background-primary); }
+.tb-link-check:hover { border-color: var(--text-muted); }
+/* List items that start with a task link: the round check replaces the bullet. */
+.tb-task-line .list-bullet,
+.tb-task-item > .list-bullet { display: none; }
+li.tb-task-item { list-style: none; }
+.tb-link-done { text-decoration: line-through; color: var(--text-muted); }
