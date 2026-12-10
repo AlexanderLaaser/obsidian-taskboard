@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Quick add: in `-[] Title` and in Create task from selection, `@date` (ISO, German `24.12.`, US `12/24`, today/tomorrow), `!high|medium|low` (or `!h|m|l`) and `#category` set the task's fields; missing or unknown tokens are ignored and stay in the title.
+- Task links show small chips behind the status: calendar icon with the date, flag icon for high / low priority, tag icon with the category.
 - Other vaults: each can have its own tasks folder name (per device); empty uses the name from this vault.
 - Settings: the name of the `Tasks` folder is configurable (an existing folder is renamed); the Claude skill follows it.
 - Create task from selection on a `- [ ] text` line replaces the checkbox together with the text.

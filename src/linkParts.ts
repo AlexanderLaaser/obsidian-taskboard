@@ -1,5 +1,5 @@
 import { setIcon } from "obsidian";
-import { nextStatus, STATUS_LABEL, type Status } from "./model/task";
+import { nextStatus, PRIORITY_LABEL, STATUS_LABEL, type Status, type Task } from "./model/task";
 import type { TaskStore } from "./store";
 
 const ICON: Record<Status, string> = { open: "", "in-progress": "loader-circle", "on-hold": "pause", done: "check" };
@@ -21,9 +21,23 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
   return check;
 }
 
-/** Text label with the status, coloured by status. Every click moves on to the next status. */
-export function createLabel(store: TaskStore, id: string, status: Status): HTMLElement {
-  const badge = createSpan({ cls: "tb-link-badge", text: STATUS_LABEL[status] });
+/** Key that changes whenever what the label shows changes (used by the editor widget's eq). */
+export const labelKey = (t: Task): string => [t.status, t.targetDate, t.priority, t.category].join("|");
+
+function chip(parent: HTMLElement, icon: string, text: string, title: string, cls = ""): void {
+  const el = parent.createSpan({ cls: `tb-link-chip ${cls}`.trim(), title });
+  setIcon(el.createSpan(), icon);
+  if (text) el.createSpan({ text });
+}
+
+/**
+ * Status label (coloured by status; every click moves on to the next status), followed by small chips
+ * for date, priority and category when they are set. Medium priority is the default and shows no chip.
+ */
+export function createLabel(store: TaskStore, task: Task): HTMLElement {
+  const { id, status } = task;
+  const wrap = createSpan({ cls: "tb-link-label" });
+  const badge = wrap.createSpan({ cls: "tb-link-badge", text: STATUS_LABEL[status] });
   badge.dataset.status = status;
   badge.title = `Click for ${STATUS_LABEL[nextStatus(status)]}`;
   badge.addEventListener("click", (event) => {
@@ -31,6 +45,10 @@ export function createLabel(store: TaskStore, id: string, status: Status): HTMLE
     event.stopPropagation();
     store.update(id, { status: nextStatus(status) });
   });
-  badge.addEventListener("mousedown", (e) => e.preventDefault());
-  return badge;
+  if (task.targetDate) chip(wrap, "calendar", task.targetDate, "Target date");
+  if (task.priority !== "medium") chip(wrap, "flag", "", `${PRIORITY_LABEL[task.priority]} priority`, `tb-prio-${task.priority}`);
+  if (task.category) chip(wrap, "tag", task.category, "Category");
+  // Keep the editor from moving its cursor onto the widget.
+  wrap.addEventListener("mousedown", (e) => e.preventDefault());
+  return wrap;
 }

@@ -2,9 +2,9 @@ import { Prec, RangeSetBuilder, StateEffect } from "@codemirror/state";
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { editorInfoField, editorLivePreviewField, Notice, TFile } from "obsidian";
 import type TaskPlugin from "./main";
-import { createCheck, createLabel } from "./linkParts";
+import { createCheck, createLabel, labelKey } from "./linkParts";
 import { parseQuick, type QuickTask } from "./model/quickAdd";
-import type { Status } from "./model/task";
+import type { Status, Task } from "./model/task";
 import type { TaskStore } from "./store";
 import { TaskModal } from "./view/TaskModal";
 
@@ -27,14 +27,14 @@ class CheckWidget extends WidgetType {
 }
 
 class LabelWidget extends WidgetType {
-  constructor(private store: TaskStore, private id: string, private status: Status) {
+  constructor(private store: TaskStore, private task: Task) {
     super();
   }
   eq(other: LabelWidget): boolean {
-    return other.id === this.id && other.status === this.status;
+    return other.task.id === this.task.id && labelKey(other.task) === labelKey(this.task);
   }
   toDOM(): HTMLElement {
-    return createLabel(this.store, this.id, this.status);
+    return createLabel(this.store, this.task);
   }
   ignoreEvent(): boolean {
     return true;
@@ -107,7 +107,7 @@ export function taskLinkExtension(plugin: TaskPlugin) {
             // Ranges must be added in order: check (start), done-strike over the link, label (end).
             builder.add(start, start, Decoration.widget({ widget: new CheckWidget(plugin.store, task.id, task.status), side: -1 }));
             if (task.status === "done") builder.add(start, end, Decoration.mark({ class: "tb-link-done" }));
-            builder.add(end, end, Decoration.widget({ widget: new LabelWidget(plugin.store, task.id, task.status), side: 1 }));
+            builder.add(end, end, Decoration.widget({ widget: new LabelWidget(plugin.store, task), side: 1 }));
           }
         }
         return builder.finish();
