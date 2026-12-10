@@ -42,6 +42,16 @@ export async function createTaskFromEditor(plugin: TaskPlugin, editor: Editor, n
   editor.replaceRange(app.fileManager.generateMarkdownLink(file, note?.path ?? "", undefined, quick.title), target.from, target.to);
 }
 
+/** True when nothing but whitespace or the list bullet comes before `el` in its list item. */
+function startsItem(el: HTMLElement): boolean {
+  for (let n = el.previousSibling; n; n = n.previousSibling) {
+    if (n.nodeType === Node.TEXT_NODE && !n.textContent?.trim()) continue;
+    if (n instanceof HTMLElement && (n.hasClass("list-bullet") || n.hasClass("list-collapse-indicator"))) continue;
+    return false;
+  }
+  return true;
+}
+
 /** Adds a live status badge behind every link that points to a task file (reading view). */
 export function registerTaskLinks(plugin: TaskPlugin): void {
   plugin.registerMarkdownPostProcessor((el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
@@ -63,6 +73,9 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
       );
       const holder = createSpan({ cls: "tb-link-parts" });
       a.before(holder);
+      // A list item that starts with the link hides its bullet: the round check takes its place.
+      const li = holder.parentElement?.tagName === "LI" ? holder.parentElement : null;
+      if (li && startsItem(holder)) li.addClass("tb-task-item");
       const label = createSpan();
       a.after(label);
       const child = new MarkdownRenderChild(holder);
@@ -80,6 +93,7 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
         child.register(plugin.store.subscribe(update));
       };
       child.onunload = () => {
+        li?.removeClass("tb-task-item");
         holder.remove();
         label.remove();
         a.classList.remove("tb-link-done");

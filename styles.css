@@ -1139,4 +1139,8 @@
 .tb-link-check .svg-icon { width: 0.75em; height: 0.75em; stroke-width: 3; }
 .tb-link-check[data-status="done"] { border-color: var(--text-muted); background: var(--text-muted); color: var(--background-primary); }
 .tb-link-check:hover { border-color: var(--text-muted); }
+/* List items that start with a task link: the round check replaces the bullet. */
+.tb-task-line .list-bullet,
+.tb-task-item > .list-bullet { display: none; }
+li.tb-task-item { list-style: none; }
 .tb-link-done { text-decoration: line-through; color: var(--text-muted); }

@@ -104,7 +104,12 @@ export function taskLinkExtension(plugin: TaskPlugin) {
             if (!task) continue;
             const end = from + (match.index ?? 0) + match[0].length;
             const start = from + (match.index ?? 0);
-            // Ranges must be added in order: check (start), done-strike over the link, label (end).
+            // Ranges must be added in order: line class, check (start), done-strike over the link, label (end).
+            // A list item that starts with the link hides its bullet: the round check takes its place.
+            const line = this.view.state.doc.lineAt(start);
+            if (/^\s*[-*+]\s+$/.test(this.view.state.doc.sliceString(line.from, start))) {
+              builder.add(line.from, line.from, Decoration.line({ class: "tb-task-line" }));
+            }
             builder.add(start, start, Decoration.widget({ widget: new CheckWidget(plugin.store, task.id, task.status), side: -1 }));
             if (task.status === "done") builder.add(start, end, Decoration.mark({ class: "tb-link-done" }));
             builder.add(end, end, Decoration.widget({ widget: new LabelWidget(plugin.store, task), side: 1 }));
