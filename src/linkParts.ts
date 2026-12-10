@@ -1,4 +1,5 @@
 import { setIcon } from "obsidian";
+import { formatGerman } from "./model/dates";
 import { nextStatus, PRIORITY_LABEL, STATUS_LABEL, type Status, type Task } from "./model/task";
 import type { TaskStore } from "./store";
 
@@ -45,7 +46,7 @@ export function createLabel(store: TaskStore, task: Task): HTMLElement {
     event.stopPropagation();
     store.update(id, { status: nextStatus(status) });
   });
-  if (task.targetDate) chip(wrap, "calendar", task.targetDate, "Target date");
+  if (task.targetDate) chip(wrap, "calendar", formatGerman(task.targetDate), "Target date");
   if (task.priority !== "medium") chip(wrap, "flag", "", `${PRIORITY_LABEL[task.priority]} priority`, `tb-prio-${task.priority}`);
   if (task.category) chip(wrap, "tag", task.category, "Category");
   // Keep the editor from moving its cursor onto the widget.

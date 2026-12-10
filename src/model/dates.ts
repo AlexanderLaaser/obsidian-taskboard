@@ -51,3 +51,6 @@ export function isoWeek(date: Date): number {
 export function isSameDay(a: Date, b: Date): boolean {
   return toKey(a) === toKey(b);
 }
+
+/** YYYY-MM-DD as the German 24.12.2026. */
+export const formatGerman = (key: string): string => key.split("-").reverse().join(".");
