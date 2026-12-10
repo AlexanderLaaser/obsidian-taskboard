@@ -1,4 +1,5 @@
 import { addDays, toKey } from "./dates";
+import type { Features } from "../features";
 import type { Priority } from "./task";
 
 export interface QuickTask {
@@ -47,16 +48,17 @@ export function parseTime(text: string): string | undefined {
 
 /**
  * Reads "@date", "%time", "!priority" and "#category" tokens out of a task line. Tokens that are not
- * understood stay in the title; a missing token leaves its field unset.
+ * understood, or whose feature is switched off, stay in the title; a missing token leaves its field unset.
  */
-export function parseQuick(text: string, now: Date = new Date()): QuickTask {
+export function parseQuick(text: string, now: Date = new Date(), features?: Pick<Features, "priority" | "category" | "targetTime">): QuickTask {
+  const on = { priority: true, category: true, targetTime: true, ...features };
   const result: QuickTask = { title: "" };
   const words = text.split(/\s+/).filter(Boolean).filter((word) => {
     const value = word.slice(1);
     if (word[0] === "@" && value && !result.targetDate) return !(result.targetDate = parseDate(value, now));
-    if (word[0] === "%" && value && !result.targetTime) return !(result.targetTime = parseTime(value));
-    if (word[0] === "!" && value && !result.priority) return !(result.priority = PRIORITY[value.toLowerCase()]);
-    if (word[0] === "#" && value && !result.category) return !(result.category = value);
+    if (word[0] === "%" && on.targetTime && value && !result.targetTime) return !(result.targetTime = parseTime(value));
+    if (word[0] === "!" && on.priority && value && !result.priority) return !(result.priority = PRIORITY[value.toLowerCase()]);
+    if (word[0] === "#" && on.category && value && !result.category) return !(result.category = value);
     return true;
   });
   // A line that is only tokens keeps its text as the title.

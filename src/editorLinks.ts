@@ -27,11 +27,14 @@ class CheckWidget extends WidgetType {
 }
 
 class LabelWidget extends WidgetType {
+  // The key is taken when the widget is built, so a changed feature setting redraws it.
+  private key: string;
   constructor(private store: TaskStore, private task: Task) {
     super();
+    this.key = `${task.id}|${labelKey(task, store.features)}`;
   }
   eq(other: LabelWidget): boolean {
-    return other.task.id === this.task.id && labelKey(other.task) === labelKey(this.task);
+    return other.key === this.key;
   }
   toDOM(): HTMLElement {
     return createLabel(this.store, this.task);
@@ -78,7 +81,13 @@ export function taskLinkExtension(plugin: TaskPlugin) {
 
       constructor(private view: EditorView) {
         this.decorations = this.build();
-        this.stop = plugin.store.subscribe(() => this.view.dispatch({ effects: refresh.of(null) }));
+        const redraw = () => this.view.dispatch({ effects: refresh.of(null) });
+        const stopStore = plugin.store.subscribe(redraw);
+        const stopSettings = plugin.onSettingsChanged(redraw);
+        this.stop = () => {
+          stopStore();
+          stopSettings();
+        };
         // Capture phase: Obsidian's own link handling must not run as well.
         this.view.dom.addEventListener("click", this.onClick, true);
       }
@@ -135,7 +144,7 @@ export function taskLinkExtension(plugin: TaskPlugin) {
           const fences = view.state.doc.sliceString(0, line.from).split("\n").filter((l) => /^\s*(```|~~~)/.test(l)).length;
           if (fences % 2 === 1) return false;
           const [, indent, rawTitle] = match;
-          const quick = parseQuick(rawTitle);
+          const quick = parseQuick(rawTitle, new Date(), plugin.store.features);
           const title = quick.title;
           const placeholder = `${indent}- ${title}`;
           const insert = `${placeholder}\n${indent}- `;

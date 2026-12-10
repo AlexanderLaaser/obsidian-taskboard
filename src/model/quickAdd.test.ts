@@ -19,6 +19,9 @@ describe("parseQuick", () => {
     expect(parseQuick("a %14", now).targetTime).toBe("14:00");
     expect(parseQuick("a %25:00", now)).toEqual({ title: "a %25:00" });
   });
+  it("leaves tokens of switched-off features in the title", () => {
+    expect(parseQuick("a !high #X %9", now, { priority: false, category: false, targetTime: false })).toEqual({ title: "a !high #X %9" });
+  });
   it("ignores missing or unknown tokens", () => {
     expect(parseQuick("Plain title", now)).toEqual({ title: "Plain title" });
     expect(parseQuick("Mail a@b.de @31.02. !urgent", now)).toEqual({ title: "Mail a@b.de @31.02. !urgent" });

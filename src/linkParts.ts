@@ -1,6 +1,7 @@
 import { setIcon } from "obsidian";
 import { formatGerman } from "./model/dates";
 import { nextStatus, PRIORITY_LABEL, STATUS_LABEL, type Status, type Task } from "./model/task";
+import type { Features } from "./features";
 import type { TaskStore } from "./store";
 
 const PRIO_ICON: Record<Task["priority"], string> = { high: "⏫", medium: "🔼", low: "🔽" };
@@ -25,7 +26,8 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
 }
 
 /** Key that changes whenever what the label shows changes (used by the editor widget's eq). */
-export const labelKey = (t: Task): string => [t.status, t.targetDate, t.targetTime, t.priority, t.category].join("|");
+export const labelKey = (t: Task, f: Features): string =>
+  [t.status, t.targetDate, f.targetTime && t.targetTime, f.priority && t.priority, f.category && t.category].join("|");
 
 function chip(parent: HTMLElement, icon: string, text: string, title: string): void {
   const el = parent.createSpan({ cls: "tb-link-chip", title });
@@ -35,7 +37,8 @@ function chip(parent: HTMLElement, icon: string, text: string, title: string): v
 
 /**
  * Status label (coloured by status; every click moves on to the next status), followed by small chips
- * for date and time (when set), priority (always, one icon per level) and category (when set).
+ * for date and time (when set), priority (one icon per level) and category (when set). Fields whose
+ * feature is switched off in the settings are not shown.
  */
 export function createLabel(store: TaskStore, task: Task): HTMLElement {
   const { id, status } = task;
@@ -49,9 +52,10 @@ export function createLabel(store: TaskStore, task: Task): HTMLElement {
     store.update(id, { status: nextStatus(status) });
   });
   if (task.targetDate) chip(wrap, "📅", formatGerman(task.targetDate), "Target date");
-  if (task.targetTime) chip(wrap, "⏰", task.targetTime, "Time");
-  chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`);
-  if (task.category) {
+  const f = store.features;
+  if (f.targetTime && task.targetTime) chip(wrap, "⏰", task.targetTime, "Time");
+  if (f.priority) chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`);
+  if (f.category && task.category) {
     // Same look as the category tag on the board.
     const tag = wrap.createSpan({ cls: "tb-tag tb-time tb-cat tb-link-cat", title: "Category" });
     setIcon(tag.createSpan(), "tag");

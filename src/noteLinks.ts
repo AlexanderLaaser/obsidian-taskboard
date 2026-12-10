@@ -30,7 +30,7 @@ export async function createTaskFromEditor(plugin: TaskPlugin, editor: Editor, n
     return;
   }
   const { store, app } = plugin;
-  const quick = parseQuick(target.title);
+  const quick = parseQuick(target.title, new Date(), store.features);
   const task = store.create({ ...quick, source: note ? `[[${note.path.replace(/\.md$/, "")}]]` : "" });
   await store.whenIdle();
   const path = store.filePath(task.id);
@@ -91,6 +91,7 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
       child.onload = () => {
         update();
         child.register(plugin.store.subscribe(update));
+        child.register(plugin.onSettingsChanged(update));
       };
       child.onunload = () => {
         li?.removeClass("tb-task-item");
