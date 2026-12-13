@@ -18,7 +18,7 @@
     "esbuild": "^0.28.2",
     "esbuild-svelte": "^0.9.5",
     "obsidian": "^1.14.4",
-    "svelte": "^5.59.2",
+    "svelte": "^5.60.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
