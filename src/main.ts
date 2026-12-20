@@ -6,6 +6,7 @@ import { VaultBackend } from "./storage/backend";
 import { ReminderService } from "./reminderService";
 import { taskLinkExtension } from "./editorLinks";
 import { createTaskFromEditor, registerTaskLinks } from "./noteLinks";
+import { registerAutoConvert } from "./autoConvert";
 import { TaskStore } from "./store";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
@@ -59,6 +60,7 @@ export default class TaskPlugin extends Plugin {
       this.registerEvent(this.app.vault.on("modify", (f) => onFile(f.path)));
       this.registerEvent(this.app.vault.on("delete", (f) => onFile(f.path)));
       this.registerEvent(this.app.vault.on("rename", (f, oldPath) => (onFile(f.path), onFile(oldPath))));
+      registerAutoConvert(this);
     });
   }
 

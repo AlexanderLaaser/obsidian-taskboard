@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Finished `[] Title` lines in notes become tasks without pressing Enter (e.g. text written by a voice or sync tool): a listener converts them shortly after the note changes; the line with the cursor is left alone while you type. Setting **Convert task lines automatically** (on by default). Enter keeps working as before.
+
 ## 1.2.0
 
 ### Added

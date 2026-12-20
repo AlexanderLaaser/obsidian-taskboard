@@ -18,6 +18,8 @@ export interface TaskSettings {
   features: Features;
   /** Minutes before a task's target time at which the reminder fires (0 = at the time). */
   reminderLeadMinutes: number;
+  /** Turn finished "[] Title" lines in notes into tasks without Enter (e.g. text from a voice tool). */
+  autoConvertTaskLines: boolean;
   /** Keys of reminders already shown, so a reload does not repeat them. */
   remindedKeys: string[];
 }
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: TaskSettings = {
   otherVaults: [],
   features: { ...DEFAULT_FEATURES },
   reminderLeadMinutes: 15,
+  autoConvertTaskLines: true,
   remindedKeys: [],
 };
 
@@ -106,6 +109,16 @@ export class TaskSettingTab extends PluginSettingTab {
             s.vaultName = value.trim();
             await this.plugin.saveSettings();
           }),
+      );
+
+    new Setting(containerEl)
+      .setName("Convert task lines automatically")
+      .setDesc("Turns finished \"[] Title\" lines in notes into tasks without pressing Enter, e.g. text written by a voice or sync tool. The line with the cursor is left alone while you type.")
+      .addToggle((t) =>
+        t.setValue(s.autoConvertTaskLines).onChange(async (value) => {
+          s.autoConvertTaskLines = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     this.displayOtherVaults(containerEl);

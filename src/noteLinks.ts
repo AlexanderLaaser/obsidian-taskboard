@@ -29,17 +29,26 @@ export async function createTaskFromEditor(plugin: TaskPlugin, editor: Editor, n
     new Notice("Taskboard: select some text or put the cursor on a line first.");
     return;
   }
+  const link = await createLinkedTask(plugin, target.title, note?.path ?? null);
+  if (link) editor.replaceRange(link, target.from, target.to);
+}
+
+/**
+ * Creates a task from a line's text (quick-add tokens included) with a `source` link to the note,
+ * and returns a Markdown link to the new task file (null when the file could not be found).
+ */
+export async function createLinkedTask(plugin: TaskPlugin, text: string, notePath: string | null): Promise<string | null> {
   const { store, app } = plugin;
-  const quick = parseQuick(target.title, new Date(), store.features);
-  const task = store.create({ ...quick, source: note ? `[[${note.path.replace(/\.md$/, "")}]]` : "" });
+  const quick = parseQuick(text, new Date(), store.features);
+  const task = store.create({ ...quick, source: notePath ? `[[${notePath.replace(/\.md$/, "")}]]` : "" });
   await store.whenIdle();
   const path = store.filePath(task.id);
   const file = path ? app.vault.getAbstractFileByPath(path) : null;
   if (!(file instanceof TFile)) {
     new Notice("Taskboard: the task was created, but its file could not be linked.");
-    return;
+    return null;
   }
-  editor.replaceRange(app.fileManager.generateMarkdownLink(file, note?.path ?? "", undefined, quick.title), target.from, target.to);
+  return app.fileManager.generateMarkdownLink(file, notePath ?? "", undefined, quick.title);
 }
 
 /** True when nothing but whitespace or the list bullet comes before `el` in its list item. */

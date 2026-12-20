@@ -84,6 +84,8 @@ Example prompt: *"Add tasks: call the dentist tomorrow at 14:30 (high), renew pa
 
 In `[] Title` (or `-[] Title`) + Enter (and in *Create task from selection*) you can add fields to the line: `@date` (e.g. `@2026-12-24`, `@24.12.`, `@12/24/2026`, `@tomorrow`), `%time` (e.g. `%14:30`, `%9`), `!high` / `!medium` / `!low` (or `!h`, `!m`, `!l`) and `#category`. Example: `[] Write offer @24.12. %14:00 !high #Client`. Missing or unrecognised tokens are ignored.
 
+Without Enter: finished `[] …` lines are converted automatically shortly after the note changes, for example when a voice or sync tool writes them. The line with the cursor is left alone while you type. Switch this off under *Settings → Convert task lines automatically*.
+
 ## Settings
 
 *Settings → Taskboard*:
@@ -91,6 +93,7 @@ In `[] Title` (or `-[] Title`) + Enter (and in *Create task from selection*) you
 | Setting | What it does |
 | --- | --- |
 | Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
+| Convert task lines automatically | Turn finished `[] Title` lines into tasks without Enter (default on). |
 | Tasks folder name | Name of the folder that holds `Items` and `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults can use their own name (see below). |
 | Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
 | Other vaults | Names and folder paths of the vaults you also plan for (see below). |

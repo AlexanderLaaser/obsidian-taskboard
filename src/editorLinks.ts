@@ -1,9 +1,11 @@
 import { Prec, RangeSetBuilder, StateEffect } from "@codemirror/state";
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import { editorInfoField, editorLivePreviewField, Notice, TFile } from "obsidian";
+import { editorInfoField, editorLivePreviewField } from "obsidian";
 import type TaskPlugin from "./main";
 import { createCheck, createLabel, labelKey } from "./linkParts";
-import { parseQuick, type QuickTask } from "./model/quickAdd";
+import { parseQuick } from "./model/quickAdd";
+import { TASK_LINE } from "./model/taskLines";
+import { createLinkedTask } from "./noteLinks";
 import type { Status, Task } from "./model/task";
 import type { TaskStore } from "./store";
 import { TaskModal } from "./view/TaskModal";
@@ -131,7 +133,6 @@ export function taskLinkExtension(plugin: TaskPlugin) {
   );
 
   // "[] Title" (or "-[] Title") + Enter turns the line into a task and continues the list.
-  const TRIGGER = /^(\s*)(?:-\s?)?\[\]\s+(\S.*)$/;
   const trigger = Prec.highest(
     keymap.of([
       {
@@ -139,7 +140,7 @@ export function taskLinkExtension(plugin: TaskPlugin) {
         run(view) {
           const sel = view.state.selection.main;
           const line = view.state.doc.lineAt(sel.head);
-          const match = TRIGGER.exec(line.text);
+          const match = TASK_LINE.exec(line.text);
           if (!sel.empty || sel.head !== line.to || !match) return false;
           const fences = view.state.doc.sliceString(0, line.from).split("\n").filter((l) => /^\s*(```|~~~)/.test(l)).length;
           if (fences % 2 === 1) return false;
@@ -149,22 +150,17 @@ export function taskLinkExtension(plugin: TaskPlugin) {
           const placeholder = `${indent}- ${title}`;
           const insert = `${placeholder}\n${indent}- `;
           view.dispatch({ changes: { from: line.from, to: line.to, insert }, selection: { anchor: line.from + insert.length }, userEvent: "input" });
-          void linkPlaceholder(view, line.number, placeholder, quick);
+          void linkPlaceholder(view, line.number, placeholder, rawTitle, title);
           return true;
         },
       },
     ]),
   );
 
-  async function linkPlaceholder(view: EditorView, lineNumber: number, placeholder: string, quick: QuickTask): Promise<void> {
-    const { title } = quick;
+  async function linkPlaceholder(view: EditorView, lineNumber: number, placeholder: string, rawTitle: string, title: string): Promise<void> {
     const note = view.state.field(editorInfoField, false)?.file ?? null;
-    const task = plugin.store.create({ ...quick, source: note ? `[[${note.path.replace(/\.md$/, "")}]]` : "" });
-    await plugin.store.whenIdle();
-    const path = plugin.store.filePath(task.id);
-    const file = path ? plugin.app.vault.getAbstractFileByPath(path) : null;
-    if (!(file instanceof TFile)) return void new Notice("Taskboard: the task was created, but its file could not be linked.");
-    const link = plugin.app.fileManager.generateMarkdownLink(file, note?.path ?? "", undefined, title);
+    const link = await createLinkedTask(plugin, rawTitle, note?.path ?? null);
+    if (!link) return;
     // The line may have moved while the file was written: look for the placeholder around its old position.
     const doc = view.state.doc;
     for (let d = 0; d < doc.lines; d++) {
