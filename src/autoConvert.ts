@@ -6,7 +6,8 @@ import { createLinkedTask } from "./noteLinks";
 
 /**
  * Turns finished "[] Title" lines into tasks without Enter, e.g. lines written by a voice or sync tool.
- * Runs shortly after a note changes, and when the cursor leaves a task line (that changes no file). In an open editor the line with the cursor is skipped (it may still be
+ * Runs shortly after a note changes, when the cursor leaves a task line and when you switch to another note
+ * (both change no file). In the editor you are typing in the line with the cursor is skipped (it may still be
  * typed) and the replacement goes through the editor, so the cursor does not jump.
  */
 export function registerAutoConvert(plugin: TaskPlugin): void {
@@ -26,7 +27,9 @@ export function registerAutoConvert(plugin: TaskPlugin): void {
       const editors = editorsOf(file.path);
       const text = editors[0] ? editors[0].editor.getValue() : await plugin.app.vault.read(file);
       const lines = text.split("\n");
-      const found = taskLines(lines, new Set(editors.map((v) => v.editor.getCursor().line)));
+      // Only the editor you are typing in keeps its cursor line; a note open in a background tab does not.
+      const typing = editors.filter((v) => v.editor.hasFocus()).map((v) => v.editor.getCursor().line);
+      const found = taskLines(lines, new Set(typing));
       const done: { from: string; to: string }[] = [];
       // One after another, so the tasks keep the order of the lines.
       for (const i of found) {
@@ -70,6 +73,15 @@ export function registerAutoConvert(plugin: TaskPlugin): void {
     );
   };
 
+  // Switching to another note or tab: the note you left is checked again (leaving it changes no file).
+  let lastFile: TFile | null = plugin.app.workspace.getActiveFile();
+  const onActiveChange = () => {
+    const current = plugin.app.workspace.getActiveFile();
+    if (lastFile && lastFile.path !== current?.path) schedule(lastFile);
+    lastFile = current;
+  };
+  plugin.registerEvent(plugin.app.workspace.on("active-leaf-change", onActiveChange));
+  plugin.registerEvent(plugin.app.workspace.on("file-open", onActiveChange));
   plugin.registerEvent(plugin.app.vault.on("modify", (file) => file instanceof TFile && schedule(file)));
   plugin.registerEditorExtension(
     EditorView.updateListener.of((update) => {
