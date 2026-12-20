@@ -1,11 +1,12 @@
-import { MarkdownView, TFile } from "obsidian";
+import { EditorView } from "@codemirror/view";
+import { editorInfoField, MarkdownView, TFile } from "obsidian";
 import type TaskPlugin from "./main";
 import { TASK_LINE, taskLines } from "./model/taskLines";
 import { createLinkedTask } from "./noteLinks";
 
 /**
  * Turns finished "[] Title" lines into tasks without Enter, e.g. lines written by a voice or sync tool.
- * Runs shortly after a note changes. In an open editor the line with the cursor is skipped (it may still be
+ * Runs shortly after a note changes, and when the cursor leaves a task line (that changes no file). In an open editor the line with the cursor is skipped (it may still be
  * typed) and the replacement goes through the editor, so the cursor does not jump.
  */
 export function registerAutoConvert(plugin: TaskPlugin): void {
@@ -56,18 +57,28 @@ export function registerAutoConvert(plugin: TaskPlugin): void {
     }
   }
 
-  plugin.registerEvent(
-    plugin.app.vault.on("modify", (file) => {
-      if (!(file instanceof TFile) || file.extension !== "md" || !plugin.settings.autoConvertTaskLines) return;
-      if (plugin.backend.isOwnTaskPath(file.path)) return;
-      window.clearTimeout(timers.get(file.path));
-      timers.set(
-        file.path,
-        window.setTimeout(() => {
-          timers.delete(file.path);
-          void convert(file);
-        }, 500),
-      );
+  const schedule = (file: TFile) => {
+    if (file.extension !== "md" || !plugin.settings.autoConvertTaskLines) return;
+    if (plugin.backend.isOwnTaskPath(file.path)) return;
+    window.clearTimeout(timers.get(file.path));
+    timers.set(
+      file.path,
+      window.setTimeout(() => {
+        timers.delete(file.path);
+        void convert(file);
+      }, 500),
+    );
+  };
+
+  plugin.registerEvent(plugin.app.vault.on("modify", (file) => file instanceof TFile && schedule(file)));
+  plugin.registerEditorExtension(
+    EditorView.updateListener.of((update) => {
+      if (!update.selectionSet) return;
+      const before = update.startState.doc.lineAt(Math.min(update.startState.selection.main.head, update.startState.doc.length));
+      if (before.number === update.state.doc.lineAt(update.state.selection.main.head).number) return;
+      if (!TASK_LINE.test(update.state.doc.line(Math.min(before.number, update.state.doc.lines)).text)) return;
+      const file = update.state.field(editorInfoField, false)?.file;
+      if (file) schedule(file);
     }),
   );
   plugin.register(() => timers.forEach((t) => window.clearTimeout(t)));
