@@ -4,17 +4,17 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Features
 
-- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow, Also in progress and backlog suggestions on the right. Quick add (`Write report #Work !high @14:30`) or the **New task** button. Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel hides itself when nothing is planned there and can be toggled.
+- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow, Also in progress and backlog suggestions on the right. The **New task** button next to the tabs works on all views (on Home it presets today). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel hides itself when nothing is planned there and can be toggled.
 - **Planner:** weekly and monthly view, drag tasks onto days, backlog panel, weekends can be hidden.
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, category, target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
 - **Reminders:** tasks with a target time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
 - **Tasks from notes:** the command **Taskboard: Create task from selection** (assign a hotkey under *Settings → Hotkeys*), or type `-[] Call Anna` and press Enter (a checkbox without the space is not Markdown, so no existing checklist is touched) turns the selected text, or the current line, into a task and replaces it with a link to the task file. In front of the link sits a neutral round checkbox, behind it a coloured status label, both live (reading view and Live Preview); each click on the label moves the task to the next status (Open, In Progress, On Hold, Done), a click on the checkbox marks the task done or reopens it, and done tasks are struck through. Clicking the link opens the task in Taskboard; Ctrl/Cmd+click opens the task file as a note instead. The task remembers its source note (`source:` in the frontmatter; *Open source note* in the right-click menu).
-- **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
+- **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter. With time tracking off, Home rows show a round done check instead.
 
 ## Views
 
-**Home:** your daily overview: today's tasks (sorted by time, then priority) next to overdue and tomorrow's items, backlog suggestions, quick add and a progress bar for what you finished today.
+**Home:** your daily overview: today's tasks (sorted by time, then priority) next to overdue and tomorrow's items, backlog suggestions and a progress bar for what you finished today.
 
 ![Home](docs/images/home.png)
 
