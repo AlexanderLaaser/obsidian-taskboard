@@ -157,11 +157,14 @@ export class VaultBackend implements Backend {
     }
   }
 
-  /** True for paths inside this vault that hold task files (items folder or outbox). */
+  /** True for paths inside this vault that hold task files (items folder, outbox or Deleted). */
   isOwnTaskPath(path: string): boolean {
     return this.sources()
       .filter((s) => s.adapter instanceof VaultAdapter)
-      .some((s) => (s.adapter as VaultAdapter).isItemPath(path));
+      .some((s) => {
+        const adapter = s.adapter as VaultAdapter;
+        return adapter.isItemPath(path) || adapter.isDeletedPath(path);
+      });
   }
 }
 

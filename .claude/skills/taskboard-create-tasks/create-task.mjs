@@ -195,7 +195,7 @@ export function createTaskFile(opts) {
   if (!(dir + sep).startsWith(root + sep)) throw new Error("refusing path outside root");
 
   // File names must be unique (case-insensitive) across every folder the plugin reads.
-  const folders = [join(tasks, "Outbox"), ...Object.values(STATUS_FOLDER).map((s) => join(items, s))];
+  const folders = [join(tasks, "Outbox"), join(tasks, "Deleted"), join(tasks, "Deleted", "Outbox"), ...Object.values(STATUS_FOLDER).map((s) => join(items, s))];
   const taken = new Set(folders.flatMap(listMd).map((f) => f.toLowerCase()));
   const base = fileNameFor(title).replace(/\.md$/, "");
   let name = `${base}.md`;
