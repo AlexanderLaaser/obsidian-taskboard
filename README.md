@@ -36,7 +36,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 2. Put them into `<your vault>/.obsidian/plugins/taskboard/`.
 3. Reload Obsidian and enable **Taskboard** under *Settings → Community plugins*.
 
-Open it with the ribbon icon or the command **Taskboard: Open board**. Requires Obsidian 1.6.6 or newer; works on desktop and mobile.
+Open it with the ribbon icon or the command **Taskboard: Open board**. The command **Taskboard: New task** opens the dialog for a new task from any view (assign a hotkey under *Settings → Hotkeys*). Requires Obsidian 1.6.6 or newer; works on desktop and mobile.
 
 ## Where tasks live
 
