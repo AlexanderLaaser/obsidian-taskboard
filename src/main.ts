@@ -8,6 +8,7 @@ import { taskLinkExtension } from "./editorLinks";
 import { createTaskFromEditor, registerTaskLinks } from "./noteLinks";
 import { registerAutoConvert } from "./autoConvert";
 import { TaskStore } from "./store";
+import { TaskModal } from "./view/TaskModal";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
 export default class TaskPlugin extends Plugin {
@@ -39,6 +40,11 @@ export default class TaskPlugin extends Plugin {
       id: "open-board",
       name: "Open board",
       callback: () => this.activateView(),
+    });
+    this.addCommand({
+      id: "new-task",
+      name: "New task",
+      callback: () => new TaskModal(this.app, this.store, null).open(),
     });
     this.addCommand({
       id: "create-task-from-selection",
