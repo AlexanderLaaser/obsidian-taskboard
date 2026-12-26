@@ -2,6 +2,7 @@
   import { Component, MarkdownRenderer, type App } from "obsidian";
   import { getContext, untrack } from "svelte";
   import { createRelatedChip } from "../linkParts";
+  import { createCheck } from "../linkParts";
   import { toKey } from "../model/dates";
   import { PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Status, type Task } from "../model/task";
   import type { TaskStore } from "../store";
@@ -42,6 +43,19 @@
   let editing = $state(false);
   let expanded = $state(false);
   let overflowing = $state(false);
+
+  /** The done check of the task links, shown in the timer's place while time tracking is off. */
+  function doneCheck(el: HTMLElement) {
+    $effect(() => {
+      const check = createCheck(store, task.id, task.status);
+      // The link check is mouse only; a row control also needs the keyboard.
+      check.tabIndex = 0;
+      check.setAttribute("role", "checkbox");
+      check.setAttribute("aria-checked", String(task.status === "done"));
+      check.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), check.click()));
+      el.replaceChildren(check);
+    });
+  }
 
   /** Detects whether the rendered description is taller than its collapsed limit. */
   function clip(el: HTMLElement) {
@@ -138,7 +152,11 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="tb-ht status-{task.status}" class:has-actions={!!action || !!postpone} oncontextmenu={(e) => showTaskMenu(task, e)}>
-  {#if features.timeTracking && canTrack}<div class="tb-ht-timer"><Timer {task} {store} /></div>{/if}
+  {#if !features.timeTracking}
+    <div class="tb-ht-timer tb-ht-check" use:doneCheck></div>
+  {:else if canTrack}
+    <div class="tb-ht-timer"><Timer {task} {store} /></div>
+  {/if}
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>

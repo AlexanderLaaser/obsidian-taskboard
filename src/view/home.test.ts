@@ -1,0 +1,89 @@
+import { render } from "svelte/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createCheck } from "../linkParts";
+import { DEFAULT_FEATURES } from "../features";
+import { createTask, STATUSES } from "../model/task";
+import type { TaskStore } from "../store";
+import { newTaskInit } from "./dnd";
+import Home from "./Home.svelte";
+import HomeTask from "./HomeTask.svelte";
+import TaskBoard from "./TaskBoard.svelte";
+
+vi.mock("obsidian", () => ({ setIcon: () => {}, Component: class {}, MarkdownRenderer: {} }));
+vi.mock("./notesEditor", () => ({ mountNotesEditor: () => {} }));
+vi.mock("./taskMenu", () => ({ showTaskMenu: () => {} }));
+
+afterEach(() => vi.unstubAllGlobals());
+
+const storeWith = (timeTracking: boolean) =>
+  ({ features: { ...DEFAULT_FEATURES, timeTracking }, showVault: () => false, update: vi.fn() }) as unknown as TaskStore;
+const html = (component: unknown, props: object) => render(component as never, { props: props as never }).body;
+const row = (timeTracking: boolean, status: (typeof STATUSES)[number]) => {
+  const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status, targetDate: newTaskInit("home").targetDate! };
+  return html(HomeTask, { task, store: storeWith(timeTracking), onopen: () => {} });
+};
+
+describe("Home done check", () => {
+  it("takes the timer's place on every row when time tracking is off", () => {
+    for (const status of STATUSES) {
+      expect(row(false, status)).toContain("tb-ht-check");
+      expect(row(false, status)).not.toContain("tb-timer-btn");
+    }
+  });
+
+  it("toggles done / open without the click reaching the row", () => {
+    for (const [status, next] of [["open", "done"], ["done", "open"]] as const) {
+      const listeners: Record<string, (e: unknown) => void> = {};
+      vi.stubGlobal("createSpan", () => ({ dataset: {}, addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] = f) }));
+      const store = storeWith(false);
+      createCheck(store, "id", status);
+      const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
+      listeners.click(event);
+      expect(store.update).toHaveBeenCalledWith("id", { status: next });
+      expect(event.stopPropagation).toHaveBeenCalled();
+    }
+  });
+
+  it("is absent with time tracking on, where the timer stays", () => {
+    expect(row(true, "open")).toContain("tb-timer-btn");
+    expect(row(true, "open")).not.toContain("tb-ht-check");
+  });
+});
+
+describe("Home layout", () => {
+  const home = () => html(Home, { store: storeWith(true), onopen: () => {} });
+
+  it("has no greeting or date line", () => {
+    expect(home()).not.toMatch(/Good (morning|afternoon|evening|night)|tb-home-date|<h2/);
+  });
+
+  it("has no quick-add row, shortcut hint or own New task button", () => {
+    expect(home()).not.toMatch(/<input|Shortcuts|tb-home-add|tb-home-new|Add a task/);
+  });
+
+  it("keeps the side panel toggle in the Today head, without a page header", () => {
+    expect(home()).not.toContain("<header");
+    expect(home()).toMatch(/Today \(0\)<\/h3> <button class="tb-link tb-home-side-toggle"/);
+  });
+
+  it("points the empty state at New task", () => {
+    expect(home()).toContain("Add one with New task");
+  });
+});
+
+describe("New task button", () => {
+  it("sits once in the tab row", () => {
+    const body = html(TaskBoard, { store: storeWith(true), onopen: () => {}, oncreate: () => {} });
+    const tabs = body.slice(body.indexOf("<nav"), body.indexOf("</nav>"));
+    expect(tabs).toContain("tb-tabs-new");
+    expect(body.match(/aria-label="New task"/g)).toHaveLength(1);
+  });
+
+  it("presets today on Home only", () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 26, 12) });
+    expect(newTaskInit("home")).toEqual({ targetDate: "2026-12-26" });
+    expect(newTaskInit("plan")).toEqual({});
+    expect(newTaskInit("board")).toEqual({});
+    vi.useRealTimers();
+  });
+});

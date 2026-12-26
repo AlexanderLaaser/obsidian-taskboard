@@ -1,5 +1,4 @@
-import { relatedToken, WORDS } from "./related";
-import { PRIORITIES, type Priority, type Task } from "./task";
+import { PRIORITIES, type Task } from "./task";
 
 const rank = (t: Task) => PRIORITIES.indexOf(t.priority);
 
@@ -42,43 +41,4 @@ export function buildHome(tasks: Task[], todayKey: string, tomorrowKey: string, 
       .sort((a, b) => rank(a) - rank(b) || b.created.localeCompare(a.created))
       .slice(0, suggestionCount),
   };
-}
-
-export interface QuickAdd {
-  title: string;
-  related: string[];
-  priority?: Priority;
-  /** "HH:MM" from an `@14:30` token. */
-  time?: string;
-}
-
-/**
- * Todoist-style shorthand: "Call Anna #Work !high". `#word`, `#"two words"` and `#[[Note]]` add Related entries
- * (they stay in the title when `withRelated` is off), `!high|!medium|!low`
- * (or !1, !2, !3) the priority, `@14:30` the time. Everything else is the title.
- */
-export function parseQuickAdd(text: string, withRelated = true): QuickAdd {
-  const related = new Set<string>();
-  let priority: Priority | undefined;
-  let time: string | undefined;
-  const words = (text.match(WORDS) ?? []).filter((word) => {
-    const entry = withRelated ? relatedToken(word) : undefined;
-    if (entry) {
-      related.add(entry);
-      return false;
-    }
-    const at = /^@(\d{1,2}):(\d{2})$/.exec(word);
-    if (at && Number(at[1]) < 24 && Number(at[2]) < 60) {
-      time = `${at[1].padStart(2, "0")}:${at[2]}`;
-      return false;
-    }
-    const prio = /^!(high|medium|low|1|2|3)$/i.exec(word);
-    if (prio) {
-      const v = prio[1].toLowerCase();
-      priority = v === "1" ? "high" : v === "2" ? "medium" : v === "3" ? "low" : (v as Priority);
-      return false;
-    }
-    return true;
-  });
-  return { title: words.join(" "), related: [...related], priority, time };
 }
