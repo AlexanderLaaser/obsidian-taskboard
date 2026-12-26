@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
+- **New task** button next to the Home / Planner / Board tabs, on all three views (Home presets today).
+- Home: with time tracking off, every task row has a round done check (click = done / reopen).
+- Home: removed the greeting, the date and the quick-add row with its shortcut hint.
+- Task dialog: button **Add today's entry** appends a `## YYYY-MM-DD` heading to the notes (once per day) and puts the cursor below it.
 
 ## 1.2.1
 
