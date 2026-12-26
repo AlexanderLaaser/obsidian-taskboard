@@ -71,6 +71,77 @@ describe("FsAdapter", () => {
     expect(await adapter.loadAll()).toEqual([]);
   });
 
+  describe("deleted tasks", () => {
+    const tasks = (...p: string[]) => join(root, "Aufgaben", ...p);
+
+    it("moves a deleted file unchanged to <Tasks>/Deleted and restores it into its status folder", async () => {
+      const adapter = new FsAdapter(tasks("Items"), true);
+      const task = { ...make("Alt"), status: "on-hold" as const, notes: "Notiz", extra: ["custom: 1"] };
+      await adapter.save(task);
+      const text = await readFile(tasks("Items", "On Hold", "Alt.md"), "utf8");
+      await adapter.delete(task.id);
+      expect(await readFile(tasks("Deleted", "Alt.md"), "utf8")).toBe(text);
+      expect(await new FsAdapter(tasks("Items"), true).loadAll()).toEqual([]);
+      const fresh = new FsAdapter(tasks("Items"), true);
+      expect((await fresh.loadDeleted()).map((t) => t.id)).toEqual([task.id]);
+      await fresh.restore(task.id);
+      expect(await readFile(tasks("Items", "On Hold", "Alt.md"), "utf8")).toBe(text);
+      expect(await readdir(tasks("Deleted"))).toEqual([]);
+    });
+
+    it("keeps outbox deletions apart, so they return to the outbox", async () => {
+      const outbox = new FsAdapter(tasks("Outbox"));
+      const task = make("Post");
+      await outbox.save(task);
+      await outbox.delete(task.id);
+      expect(await readdir(tasks("Deleted", "Outbox"))).toEqual(["Post.md"]);
+      expect(await new FsAdapter(tasks("Items"), true).loadDeleted()).toEqual([]);
+      await outbox.restore(task.id);
+      expect(await readdir(tasks("Outbox"))).toEqual(["Post.md"]);
+    });
+
+    it("never overwrites on a name collision, in Deleted or on restore", async () => {
+      const adapter = new FsAdapter(tasks("Items"), true);
+      const first = make("Same");
+      await adapter.save(first);
+      await adapter.delete(first.id);
+      const second = make("same");
+      await adapter.save(second);
+      await adapter.delete(second.id);
+      expect((await readdir(tasks("Deleted"))).sort()).toEqual(["Same.md", "same-2.md"]);
+      const third = make("SAME");
+      await writeFile(tasks("Items", "Open", "SAME.md"), serializeTask(third)); // e.g. brought in by sync
+      await adapter.restore(first.id);
+      expect((await readdir(tasks("Items", "Open"))).sort()).toEqual(["SAME.md", "Same-3.md"]);
+      expect((await adapter.loadAll()).map((t) => t.id).sort()).toEqual([first.id, third.id].sort());
+    });
+
+    it("gives new tasks no name of a deleted file, but restores under the own name", async () => {
+      const outbox = new FsAdapter(tasks("Outbox"));
+      const posted = make("Post");
+      await outbox.save(posted);
+      await outbox.delete(posted.id);
+      const adapter = new FsAdapter(tasks("Items"), true);
+      const old = make("Same");
+      await adapter.save(old);
+      await adapter.delete(old.id);
+      await adapter.save(make("same"));
+      await adapter.save(make("Post"));
+      expect((await readdir(tasks("Items", "Open"))).sort()).toEqual(["Post-2.md", "same-2.md"]);
+      await adapter.restore(old.id);
+      expect(await readdir(tasks("Items", "Open"))).toContain("Same.md");
+    });
+
+    it("leaves the file in place when the move fails", async () => {
+      const adapter = new FsAdapter(tasks("Items"), true);
+      const task = make("Fest");
+      await adapter.save(task);
+      await writeFile(tasks("Deleted"), "a file where the folder should be");
+      await expect(adapter.delete(task.id)).rejects.toThrow();
+      expect(await readdir(tasks("Items", "Open"))).toEqual(["Fest.md"]);
+    });
+  });
+
   describe('by status', () => {
     const dir = () => join(root, 'Items');
 

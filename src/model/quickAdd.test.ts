@@ -4,8 +4,8 @@ import { parseQuick } from "./quickAdd";
 const now = new Date(2026, 11, 10);
 
 describe("parseQuick", () => {
-  it("reads date, priority and category from anywhere in the line", () => {
-    expect(parseQuick("Write offer @24.12. !high #Client", now)).toEqual({ title: "Write offer", targetDate: "2026-12-24", priority: "high", category: "Client" });
+  it("reads date, priority and related from anywhere in the line", () => {
+    expect(parseQuick("Write offer @24.12. !high #Client", now)).toEqual({ title: "Write offer", targetDate: "2026-12-24", priority: "high", related: ["Client"] });
     expect(parseQuick("@2027-01-05 Call !l back", now)).toEqual({ title: "Call back", targetDate: "2027-01-05", priority: "low" });
   });
   it("understands German, US and ISO dates", () => {
@@ -25,5 +25,10 @@ describe("parseQuick", () => {
   it("ignores missing or unknown tokens", () => {
     expect(parseQuick("Plain title", now)).toEqual({ title: "Plain title" });
     expect(parseQuick("Mail a@b.de @31.02. !urgent", now)).toEqual({ title: "Mail a@b.de @31.02. !urgent" });
+  });
+  it("reads several related tokens, quoted and wikilinks", () => {
+    expect(parseQuick('Call #Acme #"Two words" about #[[My note|alias]] #Acme', now)).toEqual({ title: "Call about", related: ["Acme", "Two words", "[[My note|alias]]"] });
+    expect(parseQuick('a #"open #[[half', now)).toEqual({ title: 'a #"open #[[half' });
+    expect(parseQuick('a #[[My note]]', now, { priority: true, category: false, targetTime: true })).toEqual({ title: "a #[[My note]]" });
   });
 });

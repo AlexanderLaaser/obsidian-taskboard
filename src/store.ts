@@ -4,7 +4,7 @@ import { createTask, elapsedSeconds, localTimestamp, orderBetween, type NewTask,
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
 
 export type TaskPatch = Partial<
-  Pick<Task, "title" | "status" | "priority" | "vault" | "category" | "targetDate" | "targetTime" | "timeSpent" | "timerStart" | "order" | "notes">
+  Pick<Task, "title" | "status" | "priority" | "vault" | "related" | "targetDate" | "targetTime" | "timeSpent" | "timerStart" | "order" | "notes">
 >;
 
 export type NewTaskInput = Omit<NewTask, "vault" | "order"> & { vault?: string; order?: number };
@@ -176,9 +176,10 @@ export class TaskStore {
     return byDay;
   }
 
-  categories(vault?: string): string[] {
+  /** Related values in use, optionally only those of one vault. */
+  related(vault?: string): string[] {
     const set = new Set<string>();
-    for (const q of this.tasks.values()) if (q.category && (vault === undefined || q.vault === vault)) set.add(q.category);
+    for (const q of this.tasks.values()) if (vault === undefined || q.vault === vault) q.related.forEach((r) => set.add(r));
     return [...set].sort((a, b) => a.localeCompare(b));
   }
 
@@ -206,7 +207,7 @@ export class TaskStore {
     const copy = this.create({
       title: source.title,
       vault: source.vault,
-      category: source.category,
+      related: source.related,
       priority: source.priority,
       status: source.status,
       targetDate: source.targetDate,
@@ -221,8 +222,10 @@ export class TaskStore {
     const current = this.tasks.get(id);
     if (!current) return;
     const next: Task = { ...current, ...patch, updated: localTimestamp(new Date()) };
-    // A task that changes vault leaves its old category behind, unless a new one is given.
-    if (patch.vault !== undefined && patch.vault !== current.vault && patch.category === undefined) next.category = "";
+    // A task that changes vault leaves its old Related entries behind, unless new ones are given.
+    if (patch.vault !== undefined && patch.vault !== current.vault && patch.related === undefined) next.related = [];
+    // Only a changed Related replaces the file's own related / category lines.
+    if (JSON.stringify(next.related) !== JSON.stringify(current.related)) delete next.relatedLines;
     this.tasks.set(id, next);
 
     const from = this.owner.get(id);
@@ -249,12 +252,49 @@ export class TaskStore {
     else this.update(id, { timerStart: new Date(now).toISOString(), status: "in-progress" });
   }
 
+  /** Deletion by the user: the file moves to the Deleted folder. */
   remove(id: string): void {
+    const task = this.tasks.get(id);
     const from = this.owner.get(id);
-    if (!this.tasks.delete(id)) return;
+    if (!task) return;
+    this.tasks.delete(id);
     this.owner.delete(id);
-    if (from) this.enqueue(() => from.adapter.remove(id));
+    if (from)
+      this.enqueue(async () => {
+        try {
+          await from.adapter.delete(id);
+        } catch (error) {
+          // The file stayed where it was, so the task stays on the board.
+          this.tasks.set(id, task);
+          this.owner.set(id, from);
+          this.notify();
+          throw error;
+        }
+      });
     this.notify();
+  }
+
+  /** Deleted tasks of all sources, newest change first. */
+  async deleted(): Promise<{ task: Task; source: Source }[]> {
+    await this.writeQueue;
+    const lists = await Promise.all(
+      this.backend.sources().map(async (source) => {
+        try {
+          return (await source.adapter.loadDeleted()).map((task) => ({ task, source }));
+        } catch (error) {
+          this.onError(error);
+          return [];
+        }
+      }),
+    );
+    return lists.flat().sort((a, b) => b.task.updated.localeCompare(a.task.updated));
+  }
+
+  /** Moves a deleted task back into the source it was deleted from. */
+  async restore(source: Source, id: string): Promise<void> {
+    if (this.tasks.has(id)) return this.onError(new Error(`Task ${id} is already on the board`));
+    this.enqueue(() => source.adapter.restore(id));
+    await this.load();
   }
 
   /** Plans a task for `key`, or sends it back to the backlog when `key` is empty. Goes to the end of that list. */

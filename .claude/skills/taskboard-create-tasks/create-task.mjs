@@ -48,7 +48,7 @@ export function serialize(t) {
     line("status", t.status),
     line("priority", t.priority),
     line("vault", scalar(t.vault)),
-    line("category", scalar(t.category)),
+    ...(t.related.length === 0 ? [] : ["related:", ...t.related.map((r) => `  - ${scalar(r)}`)]),
     line("targetDate", scalar(t.targetDate)),
     ...(t.targetTime === "" ? [] : [`targetTime: ${JSON.stringify(t.targetTime)}`]),
     line("order", String(t.order)),
@@ -58,9 +58,6 @@ export function serialize(t) {
   ];
   return `---\n${fm.join("\n")}\n---\n${t.notes === "" ? "" : `\n${t.notes}\n`}`;
 }
-
-/** Categories always start with a capital letter. */
-const capitalize = (v) => v.trim().replace(/^./u, (c) => c.toUpperCase());
 
 function validDate(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -158,7 +155,7 @@ export function resolveLocation(start) {
 
 /**
  * Creates the task file and returns its path.
- * opts: location (any folder in the vault or the one containing "Tasks"; `root` is an alias), title, status, priority, category, date, time,
+ * opts: location (any folder in the vault or the one containing "Tasks"; `root` is an alias), title, status, priority, related (array), date, time,
  * vault (only for another vault), ownVault (override of the detected vault name), notes, now
  */
 export function createTaskFile(opts) {
@@ -195,7 +192,7 @@ export function createTaskFile(opts) {
   if (!(dir + sep).startsWith(root + sep)) throw new Error("refusing path outside root");
 
   // File names must be unique (case-insensitive) across every folder the plugin reads.
-  const folders = [join(tasks, "Outbox"), ...Object.values(STATUS_FOLDER).map((s) => join(items, s))];
+  const folders = [join(tasks, "Outbox"), join(tasks, "Deleted"), join(tasks, "Deleted", "Outbox"), ...Object.values(STATUS_FOLDER).map((s) => join(items, s))];
   const taken = new Set(folders.flatMap(listMd).map((f) => f.toLowerCase()));
   const base = fileNameFor(title).replace(/\.md$/, "");
   let name = `${base}.md`;
@@ -206,7 +203,7 @@ export function createTaskFile(opts) {
   // Same rule as the plugin when appending: last order in the list + 1000 (1000 for an empty list).
   const order = (maxOrder(dir) ?? 0) + 1000;
   const task = {
-    id: newId(now), title, status, priority, vault, category: capitalize(opts.category ?? ""),
+    id: newId(now), title, status, priority, vault, related: [...new Set((opts.related ?? []).map((r) => r.trim()).filter(Boolean))],
     targetDate: date, targetTime: time, order, created: ts, updated: ts,
     notes: (opts.notes ?? "").replace(/\r\n/g, "\n").replace(/\n+$/, ""),
   };
@@ -217,13 +214,14 @@ export function createTaskFile(opts) {
 }
 
 function parseArgs(argv) {
-  const map = { location: "location", root: "location", title: "title", status: "status", priority: "priority", category: "category", date: "date", time: "time", vault: "vault", "own-vault": "ownVault", notes: "notes", "notes-file": "notesFile" };
+  const map = { location: "location", root: "location", title: "title", status: "status", priority: "priority", related: "related", date: "date", time: "time", vault: "vault", "own-vault": "ownVault", notes: "notes", "notes-file": "notesFile" };
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const key = map[argv[i].replace(/^--/, "")];
     if (!argv[i].startsWith("--") || !key) throw new Error(`unknown argument: ${argv[i]}`);
     if (i + 1 >= argv.length) throw new Error(`${argv[i]} needs a value`);
-    out[key] = argv[++i];
+    if (key === "related") (out.related ??= []).push(argv[++i]);
+    else out[key] = argv[++i];
   }
   out.location ??= process.env.TASKBOARD_LOCATION ?? process.cwd();
   if (out.notesFile !== undefined) {

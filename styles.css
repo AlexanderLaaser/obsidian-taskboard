@@ -92,6 +92,7 @@
 }
 
 .tb-tabs {
+  container-type: inline-size;
   display: flex;
   gap: var(--size-4-1);
   margin-bottom: var(--size-4-3);
@@ -108,6 +109,14 @@
 .tb-plan-toolbar button .svg-icon {
   width: 16px;
   height: 16px;
+}
+
+.tb-tabs .tb-tabs-new { margin-left: auto; }
+
+/* Phones: only the plus and no tab icons, so the row does not overflow. */
+@container (max-width: 440px) {
+  .tb-tabs-new-label,
+  .tb-tabs button:not(.tb-tabs-new) > span { display: none; }
 }
 
 .tb-tabs button.is-active {
@@ -426,6 +435,11 @@
   background: var(--background-modifier-border);
 }
 
+.tb-page-today {
+  align-self: flex-start;
+  margin-bottom: var(--size-4-2);
+}
+
 .tb-notes-editor {
   flex: 1;
   min-height: 10em;
@@ -647,23 +661,6 @@
   padding: var(--size-4-2) var(--size-4-2) var(--size-4-10);
 }
 
-.tb-home-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--size-4-4);
-  margin-bottom: var(--size-4-4);
-}
-
-.tb-home-head h2 {
-  margin: 0;
-  font-size: 1.8em;
-}
-
-.tb-home-date {
-  color: var(--text-muted);
-}
-
 .tb-home-progress {
   display: flex;
   align-items: center;
@@ -709,37 +706,6 @@
 @container (max-width: 900px) {
   .tb-home-grid { grid-template-columns: minmax(0, 1fr); }
   .tb-home-side { position: static; }
-}
-
-.tb-home-add {
-  display: flex;
-  gap: var(--size-4-2);
-}
-
-.tb-home-add input {
-  flex: 1;
-  height: 40px;
-  font-size: var(--font-ui-medium);
-}
-
-.tb-home-add button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--size-4-2);
-  height: 40px;
-  padding: 0 var(--size-4-4);
-  white-space: nowrap;
-}
-
-.tb-home-add button .svg-icon {
-  width: 16px;
-  height: 16px;
-}
-
-.tb-home-hint {
-  margin: var(--size-4-1) 0 var(--size-4-4);
-  font-size: var(--font-ui-smaller);
-  color: var(--text-faint);
 }
 
 .tb-home-section {
@@ -942,11 +908,13 @@
   transition: opacity 0.1s;
 }
 
-/* The timer is the first element of the row, always visible; without it the title starts at the left edge. */
+/* The timer (or done check) is the first element of the row, always visible; without it the title starts at the left edge. */
 .tb-ht-timer {
   flex: none;
   min-width: 36px;
 }
+.tb-ht-check { display: flex; justify-content: center; padding-top: 2px; font-size: var(--font-ui-medium); }
+.tb-ht-check .tb-link-check { margin: 0; }
 .tb-ht-timer .tb-timer { flex-direction: column; align-items: center; gap: 2px; font-size: var(--font-ui-xsmall); }
 .tb-ht-timer .tb-timer-btn {
   width: 32px;
@@ -1144,3 +1112,13 @@
 .tb-task-item > .list-bullet { display: none; }
 li.tb-task-item { list-style: none; }
 .tb-link-done { text-decoration: line-through; color: var(--text-muted); }
+
+/* Related chips: one wrapper per entry that adds no box of its own. */
+.tb-item .tb-related, .tb-ht .tb-related { display: contents; }
+button.tb-cat.tb-related-link { height: auto; box-shadow: none; cursor: pointer; }
+button.tb-cat.tb-related-link:hover { text-decoration: underline; }
+.tb-prop-value.tb-related-field { flex-wrap: wrap; }
+.tb-related-field .tb-related { display: flex; flex-wrap: wrap; gap: var(--size-4-1); }
+.tb-related-field .tb-cat { display: inline-flex; align-items: center; gap: var(--size-4-1); }
+.tb-modal .tb-related-remove { width: auto; height: auto; padding: 0; border: none; background: transparent; box-shadow: none; color: inherit; cursor: pointer; }
+.tb-related-remove .svg-icon { width: 12px; height: 12px; }

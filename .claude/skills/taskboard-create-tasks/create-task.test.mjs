@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { rmSync, mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,18 +19,22 @@ const read = (p) => readFileSync(p, "utf8");
 describe("create-task.mjs", () => {
   it("writes a task that parses and roundtrips byte for byte", () => {
     const r = root();
-    const p = createTaskFile({ root: r, title: "Write: report #1", status: "in-progress", priority: "high", category: "Work", date: "2026-12-02", time: "9:05", notes: "Line 1\n\nLine 2", ownVault: "work" });
+    const p = createTaskFile({ root: r, title: "Write: report #1", status: "in-progress", priority: "high", related: ["Work"], date: "2026-12-02", time: "9:05", notes: "Line 1\n\nLine 2", ownVault: "work" });
     expect(p).toBe(join(r, "Tasks/Items/In Progress/Write report 1.md"));
     const text = read(p);
     const t = parseTask(text);
-    expect(t).toMatchObject({ title: "Write: report #1", status: "in-progress", priority: "high", vault: "work", category: "Work", targetDate: "2026-12-02", targetTime: "09:05", order: 1000, notes: "Line 1\n\nLine 2", tags: ["task"] });
+    expect(t).toMatchObject({ title: "Write: report #1", status: "in-progress", priority: "high", vault: "work", related: ["Work"], targetDate: "2026-12-02", targetTime: "09:05", order: 1000, notes: "Line 1\n\nLine 2", tags: ["task"] });
     expect(t.id).toMatch(/^t-\d{8}-[0-9a-f]{4}$/);
     expect(serializeTask(t)).toBe(text);
   });
 
-  it("capitalises the category", () => {
-    const p = createTaskFile({ location: root(), title: "Cat", category: "customer work" });
-    expect(parseTask(read(p)).category).toBe("Customer work");
+  it("writes a repeatable --related as a list, unchanged in case", () => {
+    const script = fileURLToPath(new URL("./create-task.mjs", import.meta.url));
+    const p = execFileSync(process.execPath, [script, "--location", root(), "--title", "Rel", "--related", "customer work", "--related", "[[Plan, B]]"], { encoding: "utf8" }).trim();
+    const text = read(p);
+    expect(parseTask(text).related).toEqual(["customer work", "[[Plan, B]]"]);
+    expect(text).not.toContain("category");
+    expect(serializeTask(parseTask(text))).toBe(text);
   });
 
   it("handles minimal tasks, collisions and appends order", () => {
@@ -40,6 +46,15 @@ describe("create-task.mjs", () => {
     expect(c.endsWith("Open/Same-3.md")).toBe(true);
     expect(parseTask(read(c)).order).toBe(parseTask(read(a)).order + 1000);
     for (const p of [a, b, c]) expect(serializeTask(parseTask(read(p)))).toBe(read(p));
+  });
+
+  it("never reuses the name of a deleted task", () => {
+    const r = root();
+    mkdirSync(join(r, "Tasks/Deleted/Outbox"), { recursive: true });
+    writeFileSync(join(r, "Tasks/Deleted/Same.md"), "");
+    writeFileSync(join(r, "Tasks/Deleted/Outbox/Sent.md"), "");
+    expect(createTaskFile({ root: r, title: "Same" })).toBe(join(r, "Tasks/Items/Open/Same-2.md"));
+    expect(createTaskFile({ root: r, title: "Sent" })).toBe(join(r, "Tasks/Items/Open/Sent-2.md"));
   });
 
   it("routes tasks for another vault to the outbox", () => {

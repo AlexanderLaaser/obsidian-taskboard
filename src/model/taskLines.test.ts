@@ -10,3 +10,7 @@ describe("taskLines", () => {
     expect(taskLines(lines, new Set([6]))).toEqual([7]);
   });
 });
+
+it("detects a task line that carries related tokens", () => {
+  expect(taskLines(['[] A #[[My note]] #"Two words"'])).toEqual([0]);
+});

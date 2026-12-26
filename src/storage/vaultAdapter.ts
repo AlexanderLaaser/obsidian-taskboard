@@ -1,7 +1,7 @@
 import { App, normalizePath, TFile } from "obsidian";
 import { fileNameFor, parseTask, serializeTask, type Task } from "../model/task";
 import { retitleLinks } from "../model/links";
-import { statusFolder, uniqueFileName } from "../paths";
+import { deletedFolder, statusFolder, uniqueFileName } from "../paths";
 import type { StorageAdapter } from "./adapter";
 
 /** Stores tasks as one Markdown file each in a folder of the open vault. */
@@ -17,6 +17,11 @@ export class VaultAdapter implements StorageAdapter {
 
   isItemPath(path: string): boolean {
     return path.startsWith(`${this.itemsFolder}/`) && path.endsWith(".md");
+  }
+
+  /** Markdown below `<Tasks>/Deleted`, its Outbox subfolder included. */
+  isDeletedPath(path: string): boolean {
+    return path.startsWith(`${deletedFolder(this.itemsFolder, false)}/`) && path.endsWith(".md");
   }
 
   async loadAll(): Promise<Task[]> {
@@ -47,7 +52,7 @@ export class VaultAdapter implements StorageAdapter {
     }
     const folder = this.targetFolder(task);
     await this.ensureFolder(folder);
-    const path = normalizePath(`${folder}/${uniqueFileName(fileNameFor(task.title), this.takenNames())}`);
+    const path = normalizePath(`${folder}/${uniqueFileName(fileNameFor(task.title), this.newNames())}`);
     const file = await this.app.vault.create(path, text);
     this.paths.set(task.id, file.path);
   }
@@ -62,7 +67,7 @@ export class VaultAdapter implements StorageAdapter {
     if (file.parent?.path === folder) return;
     await this.ensureFolder(folder);
     const inTarget = this.app.vault.getAbstractFileByPath(normalizePath(`${folder}/${file.name}`));
-    const name = inTarget ? uniqueFileName(file.name, this.takenNames()) : file.name;
+    const name = inTarget ? uniqueFileName(file.name, this.newNames()) : file.name;
     const path = normalizePath(`${folder}/${name}`);
     await this.app.fileManager.renameFile(file, path);
     this.paths.set(task.id, path);
@@ -80,6 +85,7 @@ export class VaultAdapter implements StorageAdapter {
     if (file.name !== wanted && file.basename.replace(/-\d+$/, "") !== wanted.slice(0, -3)) {
       const taken = this.takenNames();
       taken.delete(file.name.toLowerCase());
+      for (const name of this.deletedNames()) taken.add(name);
       const path = normalizePath(`${file.parent?.path ?? this.itemsFolder}/${uniqueFileName(wanted, taken)}`);
       await this.app.fileManager.renameFile(file, path);
       this.paths.set(task.id, path);
@@ -96,6 +102,49 @@ export class VaultAdapter implements StorageAdapter {
     this.paths.delete(id);
   }
 
+  async delete(id: string): Promise<void> {
+    const file = this.fileFor(id);
+    if (file) {
+      const folder = this.deletedFolder;
+      await this.move(file, folder, this.takenNames(folder));
+    }
+    this.paths.delete(id);
+  }
+
+  async loadDeleted(): Promise<Task[]> {
+    return (await this.deletedFiles()).map((d) => d.task);
+  }
+
+  async restore(id: string): Promise<void> {
+    const found = (await this.deletedFiles()).find((d) => d.task.id === id);
+    if (!found) throw new Error(`Deleted task ${id} not found`);
+    // The file keeps its own name when that is free; only a suffixed one also has to avoid Deleted.
+    const live = this.takenNames();
+    const taken = live.has(found.file.name.toLowerCase()) ? this.newNames() : live;
+    this.paths.set(id, await this.move(found.file, this.targetFolder(found.task), taken));
+  }
+
+  private get deletedFolder(): string {
+    return deletedFolder(this.itemsFolder, !this.byStatus);
+  }
+
+  private async deletedFiles(): Promise<{ file: TFile; task: Task }[]> {
+    const found: { file: TFile; task: Task }[] = [];
+    for (const file of this.app.vault.getMarkdownFiles().filter((f) => f.parent?.path === this.deletedFolder)) {
+      const task = parseTask(await this.app.vault.cachedRead(file));
+      if (task) found.push({ file, task });
+    }
+    return found;
+  }
+
+  /** Moves the file into `folder` under a name not in `taken` (renameFile keeps links intact). Returns the new path. */
+  private async move(file: TFile, folder: string, taken: Set<string>): Promise<string> {
+    await this.ensureFolder(folder);
+    const path = normalizePath(`${folder}/${uniqueFileName(file.name, taken)}`);
+    await this.app.fileManager.renameFile(file, path);
+    return path;
+  }
+
   pathOf(id: string): string | null {
     return this.paths.get(id) ?? null;
   }
@@ -107,14 +156,23 @@ export class VaultAdapter implements StorageAdapter {
     return file instanceof TFile ? file : null;
   }
 
-  /** Lower-cased names of all files below the items folder, so names stay unique whatever the status. */
-  private takenNames(): Set<string> {
+  /** Lower-cased names of all files below `root` (default: the items folder, so names stay unique whatever the status). */
+  private takenNames(root = this.itemsFolder): Set<string> {
     return new Set(
       this.app.vault
         .getAllLoadedFiles()
-        .filter((f) => f.path.startsWith(`${this.itemsFolder}/`))
+        .filter((f) => f.path.startsWith(`${root}/`))
         .map((f) => f.name.toLowerCase()),
     );
+  }
+
+  private deletedNames(): Set<string> {
+    return this.takenNames(deletedFolder(this.itemsFolder, false));
+  }
+
+  /** Names a new file must avoid: deleted files count too, so links to them stay unambiguous. */
+  private newNames(): Set<string> {
+    return new Set([...this.takenNames(), ...this.deletedNames()]);
   }
 
   private async ensureFolder(folder: string): Promise<void> {

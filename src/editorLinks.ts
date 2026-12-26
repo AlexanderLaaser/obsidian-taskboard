@@ -1,6 +1,6 @@
 import { Prec, RangeSetBuilder, StateEffect } from "@codemirror/state";
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import { editorInfoField, editorLivePreviewField } from "obsidian";
+import { editorInfoField, editorLivePreviewField, type App } from "obsidian";
 import type TaskPlugin from "./main";
 import { createCheck, createLabel, labelKey } from "./linkParts";
 import { parseQuick } from "./model/quickAdd";
@@ -31,7 +31,7 @@ class CheckWidget extends WidgetType {
 class LabelWidget extends WidgetType {
   // The key is taken when the widget is built, so a changed feature setting redraws it.
   private key: string;
-  constructor(private store: TaskStore, private task: Task) {
+  constructor(private app: App, private store: TaskStore, private task: Task) {
     super();
     this.key = `${task.id}|${labelKey(task, store.features)}`;
   }
@@ -39,7 +39,7 @@ class LabelWidget extends WidgetType {
     return other.key === this.key;
   }
   toDOM(): HTMLElement {
-    return createLabel(this.store, this.task);
+    return createLabel(this.app, this.store, this.task);
   }
   ignoreEvent(): boolean {
     return true;
@@ -123,7 +123,7 @@ export function taskLinkExtension(plugin: TaskPlugin) {
             }
             builder.add(start, start, Decoration.widget({ widget: new CheckWidget(plugin.store, task.id, task.status), side: -1 }));
             if (task.status === "done") builder.add(start, end, Decoration.mark({ class: "tb-link-done" }));
-            builder.add(end, end, Decoration.widget({ widget: new LabelWidget(plugin.store, task), side: 1 }));
+            builder.add(end, end, Decoration.widget({ widget: new LabelWidget(plugin.app, plugin.store, task), side: 1 }));
           }
         }
         return builder.finish();
