@@ -2,6 +2,8 @@ import type { App } from "obsidian";
 
 export interface NotesEditor {
   focus(): void;
+  /** Replaces the text and focuses the editor with the cursor at the start of `line` (0-based). */
+  focusLine(value: string, line: number): void;
   destroy(): void;
 }
 
@@ -45,6 +47,15 @@ export function mountNotesEditor(app: App, el: HTMLElement, value: string, onCha
     editor.load?.();
     return {
       focus: () => editor.editor?.focus(),
+      focusLine: (text, line) => {
+        const cm = editor.editor;
+        if (!cm) return;
+        if (cm.getValue() !== text) cm.setValue(text);
+        const pos = { line, ch: 0 };
+        cm.focus();
+        cm.setCursor(pos);
+        cm.scrollIntoView({ from: pos, to: pos });
+      },
       destroy: () => {
         try {
           editor.unload?.();
@@ -60,6 +71,13 @@ export function mountNotesEditor(app: App, el: HTMLElement, value: string, onCha
     const area = el.createEl("textarea", { cls: "tb-notes" });
     area.value = value;
     area.addEventListener("input", () => onChange(area.value));
-    return { focus: () => area.focus(), destroy: () => {} };
+    const focusLine = (text: string, line: number) => {
+      area.value = text;
+      // The textarea turns CRLF into LF, so count in its value.
+      const pos = area.value.split("\n").slice(0, line).join("\n").length + (line > 0 ? 1 : 0);
+      area.focus();
+      area.setSelectionRange(pos, pos);
+    };
+    return { focus: () => area.focus(), focusLine, destroy: () => {} };
   }
 }
