@@ -42,6 +42,8 @@ Open it with the ribbon icon or the command **Taskboard: Open board**. The comma
 
 Tasks are Markdown files in `Tasks/Items/<Status>/…`, one subfolder per status (`Open`, `In Progress`, `On Hold`, `Done`); a file moves when its status changes, and the frontmatter `status` is the source of truth. Parked tasks for other vaults sit in `Tasks/Outbox`. Files from earlier versions that lie directly in `Tasks/Items` are moved into their status folder on the next load. Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.
 
+Deleting a task moves its file, unchanged, to `Tasks/Deleted` of the vault it lives in (tasks deleted from the Outbox go to `Tasks/Deleted/Outbox`). Deleted tasks are not shown on the board. The command **Taskboard: Restore deleted task** moves one back to where it was deleted from. Links in the open vault keep pointing to the file. Nothing is removed automatically; delete files in that folder to get rid of them.
+
 ```markdown
 ---
 id: t-20261129-a1b2

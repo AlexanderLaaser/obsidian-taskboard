@@ -14,6 +14,18 @@ class MemAdapter implements StorageAdapter {
   async remove(id: string) {
     this.data.delete(id);
   }
+  trash = new Map<string, Task>();
+  async delete(id: string) {
+    this.trash.set(id, this.data.get(id)!);
+    this.data.delete(id);
+  }
+  async loadDeleted() {
+    return [...this.trash.values()];
+  }
+  async restore(id: string) {
+    this.data.set(id, this.trash.get(id)!);
+    this.trash.delete(id);
+  }
 }
 
 const src = (id: string, kind: SourceKind, vault: string): Source => ({ id, kind, vault, adapter: new MemAdapter() });
@@ -306,5 +318,62 @@ describe("a user's own related property", () => {
     store.update("t-own", { status: "done" });
     await store.whenIdle();
     expect(serializeTask(mem(backend.local).get("t-own")!)).toContain(`\nvault: privat\n${lines}\ntargetDate:`);
+  });
+});
+
+describe("deleting and restoring", () => {
+  const trash = (s: Source) => (s.adapter as MemAdapter).trash;
+
+  it("moves a deleted task to Deleted and keeps it off the board after a reload", async () => {
+    const { backend, store } = setup();
+    const q = store.create({ title: "Weg", targetDate: "2026-12-01" });
+    store.remove(q.id);
+    await store.load();
+    expect(trash(backend.local).has(q.id)).toBe(true);
+    expect(store.all()).toEqual([]);
+  });
+
+  it("lists deleted tasks of all sources and restores each to its source and status", async () => {
+    const { backend, store } = setup();
+    const own = store.create({ title: "Eigen", status: "on-hold" });
+    const parked = store.create({ title: "Geparkt", vault: "work" });
+    store.remove(own.id);
+    store.remove(parked.id);
+    const deleted = await store.deleted();
+    expect(deleted.map((d) => d.source.id).sort()).toEqual(["local", "outbox"]);
+    for (const d of deleted) await store.restore(d.source, d.task.id);
+    expect(store.get(own.id)?.status).toBe("on-hold");
+    expect(mem(backend.local).has(own.id)).toBe(true);
+    expect(store.isPending(parked.id)).toBe(true);
+    expect(await store.deleted()).toEqual([]);
+  });
+
+  it("reports a failed move and keeps the task", async () => {
+    const { backend, store, errors } = setup();
+    const q = store.create({ title: "Bleibt" });
+    backend.local.adapter.delete = async () => {
+      throw new Error("locked");
+    };
+    store.remove(q.id);
+    await store.whenIdle();
+    expect(errors).toHaveLength(1);
+    expect(store.get(q.id)).toBeDefined();
+    expect(mem(backend.local).has(q.id)).toBe(true);
+  });
+
+  it("does not fill Deleted on delivery, stale copy cleanup or a vault change", async () => {
+    const { backend, store } = setup();
+    const stale = createTask({ title: "Doppelt", vault: "privat", order: 1000 });
+    mem(backend.local).set(stale.id, stale);
+    mem(backend.outbox).set(stale.id, stale);
+    store.create({ title: "Wartet", vault: "work" });
+    await store.load();
+    backend.externalOn = true;
+    await store.load();
+    store.update(stale.id, { vault: "work" });
+    await store.whenIdle();
+    expect(mem(backend.outbox).size).toBe(0);
+    expect(mem(backend.local).size).toBe(0);
+    for (const s of [backend.local, backend.outbox, backend.extItems, backend.extOutbox]) expect(trash(s).size).toBe(0);
   });
 });

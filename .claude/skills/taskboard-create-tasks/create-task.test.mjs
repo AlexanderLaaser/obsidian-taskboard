@@ -48,6 +48,15 @@ describe("create-task.mjs", () => {
     for (const p of [a, b, c]) expect(serializeTask(parseTask(read(p)))).toBe(read(p));
   });
 
+  it("never reuses the name of a deleted task", () => {
+    const r = root();
+    mkdirSync(join(r, "Tasks/Deleted/Outbox"), { recursive: true });
+    writeFileSync(join(r, "Tasks/Deleted/Same.md"), "");
+    writeFileSync(join(r, "Tasks/Deleted/Outbox/Sent.md"), "");
+    expect(createTaskFile({ root: r, title: "Same" })).toBe(join(r, "Tasks/Items/Open/Same-2.md"));
+    expect(createTaskFile({ root: r, title: "Sent" })).toBe(join(r, "Tasks/Items/Open/Sent-2.md"));
+  });
+
   it("routes tasks for another vault to the outbox", () => {
     const r = root();
     const p = createTaskFile({ root: r, title: "Elsewhere", vault: "private", ownVault: "work" });

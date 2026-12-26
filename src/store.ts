@@ -252,12 +252,49 @@ export class TaskStore {
     else this.update(id, { timerStart: new Date(now).toISOString(), status: "in-progress" });
   }
 
+  /** Deletion by the user: the file moves to the Deleted folder. */
   remove(id: string): void {
+    const task = this.tasks.get(id);
     const from = this.owner.get(id);
-    if (!this.tasks.delete(id)) return;
+    if (!task) return;
+    this.tasks.delete(id);
     this.owner.delete(id);
-    if (from) this.enqueue(() => from.adapter.remove(id));
+    if (from)
+      this.enqueue(async () => {
+        try {
+          await from.adapter.delete(id);
+        } catch (error) {
+          // The file stayed where it was, so the task stays on the board.
+          this.tasks.set(id, task);
+          this.owner.set(id, from);
+          this.notify();
+          throw error;
+        }
+      });
     this.notify();
+  }
+
+  /** Deleted tasks of all sources, newest change first. */
+  async deleted(): Promise<{ task: Task; source: Source }[]> {
+    await this.writeQueue;
+    const lists = await Promise.all(
+      this.backend.sources().map(async (source) => {
+        try {
+          return (await source.adapter.loadDeleted()).map((task) => ({ task, source }));
+        } catch (error) {
+          this.onError(error);
+          return [];
+        }
+      }),
+    );
+    return lists.flat().sort((a, b) => b.task.updated.localeCompare(a.task.updated));
+  }
+
+  /** Moves a deleted task back into the source it was deleted from. */
+  async restore(source: Source, id: string): Promise<void> {
+    if (this.tasks.has(id)) return this.onError(new Error(`Task ${id} is already on the board`));
+    this.enqueue(() => source.adapter.restore(id));
+    await this.load();
   }
 
   /** Plans a task for `key`, or sends it back to the backlog when `key` is empty. Goes to the end of that list. */

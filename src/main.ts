@@ -8,6 +8,7 @@ import { taskLinkExtension } from "./editorLinks";
 import { createTaskFromEditor, registerTaskLinks } from "./noteLinks";
 import { registerAutoConvert } from "./autoConvert";
 import { TaskStore } from "./store";
+import { RestoreModal } from "./view/RestoreModal";
 import { TaskModal } from "./view/TaskModal";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
@@ -45,6 +46,15 @@ export default class TaskPlugin extends Plugin {
       id: "new-task",
       name: "New task",
       callback: () => new TaskModal(this.app, this.store, null).open(),
+    });
+    this.addCommand({
+      id: "restore-deleted-task",
+      name: "Restore deleted task",
+      callback: async () => {
+        const deleted = await this.store.deleted();
+        if (deleted.length === 0) new Notice("Taskboard: there are no deleted tasks.");
+        else new RestoreModal(this.app, this.store, deleted).open();
+      },
     });
     this.addCommand({
       id: "create-task-from-selection",
