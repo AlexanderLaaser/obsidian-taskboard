@@ -1,5 +1,6 @@
 import { App, Modal, setIcon } from "obsidian";
-import { elapsedSeconds, formatDuration, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Priority, type Status } from "../model/task";
+import { addDayEntry } from "../model/dayLog";
+import { dateKey, elapsedSeconds, formatDuration, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Priority, type Status } from "../model/task";
 import type { TaskPatch, TaskStore } from "../store";
 import { openTaskFile } from "./taskMenu";
 import { mountNotesEditor, type NotesEditor } from "./notesEditor";
@@ -165,6 +166,12 @@ export class TaskModal extends Modal {
     }
 
     contentEl.createDiv({ cls: "tb-page-divider" });
+    const today = contentEl.createEl("button", { cls: "tb-page-today", text: "Add today's entry" });
+    today.addEventListener("click", () => {
+      const entry = addDayEntry(this.draft.notes, dateKey(new Date()));
+      if (entry.notes !== this.draft.notes) this.set({ notes: entry.notes });
+      this.editor?.focusLine(entry.notes, entry.line);
+    });
     const notesEl = contentEl.createDiv({ cls: "tb-notes-editor" });
     // Clicking the empty part below the text still puts the cursor into the editor.
     notesEl.addEventListener("click", (e) => {

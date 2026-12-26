@@ -426,6 +426,11 @@
   background: var(--background-modifier-border);
 }
 
+.tb-page-today {
+  align-self: flex-start;
+  margin-bottom: var(--size-4-2);
+}
+
 .tb-notes-editor {
   flex: 1;
   min-height: 10em;
