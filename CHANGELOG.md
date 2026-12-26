@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Deleting a task moves its file to `Tasks/Deleted` (next to `Items` and `Outbox`, in the vault it came from) instead of the trash; links to it keep working in the open vault.
+- Command **Restore deleted task**: puts a deleted task back where it was.
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
 
 ## 1.2.1
