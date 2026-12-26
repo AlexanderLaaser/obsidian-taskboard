@@ -4,7 +4,7 @@ import { createTask, elapsedSeconds, localTimestamp, orderBetween, type NewTask,
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
 
 export type TaskPatch = Partial<
-  Pick<Task, "title" | "status" | "priority" | "vault" | "category" | "targetDate" | "targetTime" | "timeSpent" | "timerStart" | "order" | "notes">
+  Pick<Task, "title" | "status" | "priority" | "vault" | "related" | "targetDate" | "targetTime" | "timeSpent" | "timerStart" | "order" | "notes">
 >;
 
 export type NewTaskInput = Omit<NewTask, "vault" | "order"> & { vault?: string; order?: number };
@@ -176,9 +176,10 @@ export class TaskStore {
     return byDay;
   }
 
-  categories(vault?: string): string[] {
+  /** Related values in use, optionally only those of one vault. */
+  related(vault?: string): string[] {
     const set = new Set<string>();
-    for (const q of this.tasks.values()) if (q.category && (vault === undefined || q.vault === vault)) set.add(q.category);
+    for (const q of this.tasks.values()) if (vault === undefined || q.vault === vault) q.related.forEach((r) => set.add(r));
     return [...set].sort((a, b) => a.localeCompare(b));
   }
 
@@ -206,7 +207,7 @@ export class TaskStore {
     const copy = this.create({
       title: source.title,
       vault: source.vault,
-      category: source.category,
+      related: source.related,
       priority: source.priority,
       status: source.status,
       targetDate: source.targetDate,
@@ -221,8 +222,10 @@ export class TaskStore {
     const current = this.tasks.get(id);
     if (!current) return;
     const next: Task = { ...current, ...patch, updated: localTimestamp(new Date()) };
-    // A task that changes vault leaves its old category behind, unless a new one is given.
-    if (patch.vault !== undefined && patch.vault !== current.vault && patch.category === undefined) next.category = "";
+    // A task that changes vault leaves its old Related entries behind, unless new ones are given.
+    if (patch.vault !== undefined && patch.vault !== current.vault && patch.related === undefined) next.related = [];
+    // Only a changed Related replaces the file's own related / category lines.
+    if (JSON.stringify(next.related) !== JSON.stringify(current.related)) delete next.relatedLines;
     this.tasks.set(id, next);
 
     const from = this.owner.get(id);
