@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTask, type Task } from "./model/task";
+import { createTask, parseTask, serializeTask, type Task } from "./model/task";
 import type { Backend, Source, SourceKind, StorageAdapter } from "./storage/adapter";
 import { TaskStore } from "./store";
 
@@ -138,23 +138,23 @@ describe("delivery", () => {
 });
 
 describe("vault changes", () => {
-  it("moves the file to the new vault and clears the category", async () => {
+  it("moves the file to the new vault and clears related", async () => {
     const { backend, store } = setup();
     backend.externalOn = true;
-    const q = store.create({ title: "Wandert", category: "haefele" });
+    const q = store.create({ title: "Wandert", related: ["haefele"] });
     store.update(q.id, { vault: "work" });
     await store.load();
     expect(mem(backend.local).size).toBe(0);
-    expect(mem(backend.extItems).get(q.id)).toMatchObject({ vault: "work", category: "" });
+    expect(mem(backend.extItems).get(q.id)).toMatchObject({ vault: "work", related: [] });
   });
 
-  it("keeps the new category when one is given with the vault change", async () => {
+  it("keeps the new entries when one is given with the vault change", async () => {
     const { backend, store } = setup();
     backend.externalOn = true;
-    const q = store.create({ title: "Wandert", category: "alt" });
-    store.update(q.id, { vault: "work", category: "neu" });
+    const q = store.create({ title: "Wandert", related: ["alt"] });
+    store.update(q.id, { vault: "work", related: ["neu"] });
     await store.load();
-    expect(mem(backend.extItems).get(q.id)?.category).toBe("neu");
+    expect(mem(backend.extItems).get(q.id)?.related).toEqual(["neu"]);
   });
 
   it("does not push tasks to the outbox when only the own vault was renamed", async () => {
@@ -207,22 +207,22 @@ describe("planning", () => {
     expect([...byDay.keys()].sort()).toEqual(["2026-12-01", "2026-12-02"]);
   });
 
-  it("limits categories to the chosen vault", async () => {
+  it("limits related values to the chosen vault", async () => {
     const { store } = setup();
-    store.create({ title: "A", category: "privat-kat" });
-    store.create({ title: "B", category: "arbeit-kat", vault: "work" });
-    expect(store.categories("work")).toEqual(["arbeit-kat"]);
-    expect(store.categories()).toEqual(["arbeit-kat", "privat-kat"]);
+    store.create({ title: "A", related: ["privat-kat"] });
+    store.create({ title: "B", related: ["arbeit-kat"], vault: "work" });
+    expect(store.related("work")).toEqual(["arbeit-kat"]);
+    expect(store.related()).toEqual(["arbeit-kat", "privat-kat"]);
   });
 
   it("duplicates a task with its fields and notes under a new id", async () => {
     const { backend, store } = setup();
-    const original = store.create({ title: "Report", category: "Work", priority: "high", targetDate: "2026-12-05" });
+    const original = store.create({ title: "Report", related: ["Work"], priority: "high", targetDate: "2026-12-05" });
     store.update(original.id, { notes: "details", status: "in-progress" });
     const copy = store.duplicate(original.id)!;
     await store.load();
     expect(copy.id).not.toBe(original.id);
-    expect(store.get(copy.id)).toMatchObject({ title: "Report", category: "Work", priority: "high", targetDate: "2026-12-05", status: "in-progress", notes: "details" });
+    expect(store.get(copy.id)).toMatchObject({ title: "Report", related: ["Work"], priority: "high", targetDate: "2026-12-05", status: "in-progress", notes: "details" });
     expect(mem(backend.local).has(copy.id)).toBe(true);
     expect(store.forDay("2026-12-05")).toHaveLength(2);
   });
@@ -241,5 +241,70 @@ describe("timer", () => {
     store.toggleTimer(a.id);
     expect(store.get(a.id)!.timerStart).toBe("");
     expect(store.get(b.id)!.timerStart).not.toBe("");
+  });
+});
+
+describe("tasks with an old category", () => {
+  const OLD = "---\nid: t-old\ntitle: Old\nstatus: open\npriority: medium\nvault: privat\ncategory: X\ntargetDate:\norder: 1\ncreated:\nupdated:\ntags: [task]\n---\n";
+
+  const load = async () => {
+    const env = setup();
+    mem(env.backend.local).set("t-old", parseTask(OLD)!);
+    await env.store.load();
+    return env;
+  };
+  const file = (backend: FakeBackend, id = "t-old") => serializeTask(mem(backend.local).get(id)!);
+
+  it("keeps the category line when other things change", async () => {
+    const { backend, store } = await load();
+    store.update("t-old", { status: "done" });
+    store.setDay("t-old", "2026-12-01");
+    store.toggleTimer("t-old");
+    store.update("t-old", { related: ["X"] });
+    await store.whenIdle();
+    expect(file(backend)).toContain("\ncategory: X\n");
+    expect(file(backend)).not.toContain("related");
+  });
+
+  it("replaces it with related when Related changes, also when cleared", async () => {
+    const { backend, store } = await load();
+    store.update("t-old", { related: ["X", "Y"] });
+    await store.whenIdle();
+    expect(file(backend)).toContain("\nrelated:\n  - X\n  - Y\n");
+    expect(file(backend)).not.toContain("category");
+
+    const other = await load();
+    other.store.update("t-old", { related: [] });
+    await other.store.whenIdle();
+    expect(parseTask(file(other.backend))!.related).toEqual([]);
+    expect(file(other.backend)).not.toContain("category");
+  });
+
+  it("duplicates into a new file with related and no category, leaving the original alone", async () => {
+    const { backend, store } = await load();
+    const copy = store.duplicate("t-old")!;
+    await store.whenIdle();
+    expect(file(backend, copy.id)).toContain("\nrelated:\n  - X\n");
+    expect(file(backend, copy.id)).not.toContain("category");
+    expect(file(backend)).toBe(OLD);
+  });
+});
+
+describe("a user's own related property", () => {
+  const head = "---\nid: t-own\ntitle: Own\nstatus: open\npriority: medium\n";
+  const task = (vault: string, lines: string) => `${head}vault:${vault}\n${lines}\ntargetDate:\norder: 1\ncreated:\nupdated:\ntags: [task]\n---\n`;
+
+  it.each([
+    "related:\n  # people\n  - name: Anna\n    role: lead\n\n  - name: Bo",
+    "related:\n  client:\n    id: 7 # keep",
+    "related: |\n  first\n\n  second",
+    "category: X\nrelated: []",
+  ])("survives loading and a status change verbatim: %j", async (lines) => {
+    const { backend, store } = setup();
+    mem(backend.local).set("t-own", parseTask(task("", lines))!); // no vault: load saves it
+    await store.load();
+    store.update("t-own", { status: "done" });
+    await store.whenIdle();
+    expect(serializeTask(mem(backend.local).get("t-own")!)).toContain(`\nvault: privat\n${lines}\ntargetDate:`);
   });
 });

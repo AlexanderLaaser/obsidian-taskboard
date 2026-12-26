@@ -1144,3 +1144,13 @@
 .tb-task-item > .list-bullet { display: none; }
 li.tb-task-item { list-style: none; }
 .tb-link-done { text-decoration: line-through; color: var(--text-muted); }
+
+/* Related chips: one wrapper per entry that adds no box of its own. */
+.tb-item .tb-related, .tb-ht .tb-related { display: contents; }
+button.tb-cat.tb-related-link { height: auto; box-shadow: none; cursor: pointer; }
+button.tb-cat.tb-related-link:hover { text-decoration: underline; }
+.tb-prop-value.tb-related-field { flex-wrap: wrap; }
+.tb-related-field .tb-related { display: flex; flex-wrap: wrap; gap: var(--size-4-1); }
+.tb-related-field .tb-cat { display: inline-flex; align-items: center; gap: var(--size-4-1); }
+.tb-modal .tb-related-remove { width: auto; height: auto; padding: 0; border: none; background: transparent; box-shadow: none; color: inherit; cursor: pointer; }
+.tb-related-remove .svg-icon { width: 12px; height: 12px; }

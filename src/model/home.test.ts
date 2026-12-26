@@ -69,12 +69,17 @@ describe("buildHome", () => {
 });
 
 describe("parseQuickAdd", () => {
-  it("extracts category and priority shorthand", () => {
-    expect(parseQuickAdd("Call Anna #Work !high")).toEqual({ title: "Call Anna", category: "Work", priority: "high" });
-    expect(parseQuickAdd("  !3 Pay rent  ")).toEqual({ title: "Pay rent", category: "", priority: "low" });
+  it("extracts related and priority shorthand", () => {
+    expect(parseQuickAdd("Call Anna #Work !high")).toEqual({ title: "Call Anna", related: ["Work"], priority: "high" });
+    expect(parseQuickAdd("  !3 Pay rent  ")).toEqual({ title: "Pay rent", related: [], priority: "low" });
   });
 
   it("leaves plain titles alone", () => {
-    expect(parseQuickAdd("Buy milk")).toEqual({ title: "Buy milk", category: "", priority: undefined });
+    expect(parseQuickAdd("Buy milk")).toEqual({ title: "Buy milk", related: [], priority: undefined });
+  });
+
+  it("adds several related entries, or leaves them in the title when switched off", () => {
+    expect(parseQuickAdd('A #x #"Two words" #[[My note]]').related).toEqual(["x", "Two words", "[[My note]]"]);
+    expect(parseQuickAdd('A #x #[[My note]]', false)).toMatchObject({ title: "A #x #[[My note]]", related: [] });
   });
 });

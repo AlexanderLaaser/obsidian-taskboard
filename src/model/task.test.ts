@@ -30,7 +30,7 @@ describe("parse/serialize", () => {
       status: "in-progress",
       priority: "high",
       vault: "glueckkanja",
-      category: "haefele",
+      related: ["haefele"],
       targetDate: "2026-12-02",
       order: 2000,
     });
@@ -68,13 +68,13 @@ describe("parse/serialize", () => {
     expect(parseTask(serializeTask({ ...base, targetTime: "" }))?.targetTime).toBe("");
   });
 
-  it("treats empty targetDate and category as empty strings", () => {
+  it("treats empty targetDate and related as empty values", () => {
     const q = createTask({ title: "Backlog item", vault: "privat", order: 1000 });
     const text = serializeTask(q);
     expect(text).toContain("\ntargetDate:\n");
     const back = parseTask(text)!;
     expect(back.targetDate).toBe("");
-    expect(back.category).toBe("");
+    expect(back.related).toEqual([]);
   });
 
   it("falls back to open for invalid status", () => {
@@ -146,5 +146,39 @@ describe("source note link", () => {
     expect(serializeTask(task)).toContain('source: "[[Projects/Plan]]"');
     expect(parseTask(serializeTask(task))?.source).toBe("[[Projects/Plan]]");
     expect(serializeTask({ ...task, source: "" })).not.toContain("source:");
+  });
+});
+
+describe("related", () => {
+  const withLines = (lines: string) => SAMPLE.replace("category: haefele", lines);
+
+  it("writes a YAML list only when there are entries, without a category line", () => {
+    const task = createTask({ title: "x", vault: "v", order: 1, related: ["Client", "[[Note, A]]"] });
+    const text = serializeTask(task);
+    expect(text).toContain('\nrelated:\n  - Client\n  - "[[Note, A]]"\n');
+    expect(parseTask(text)?.related).toEqual(["Client", "[[Note, A]]"]);
+    const empty = serializeTask(createTask({ title: "x", vault: "v", order: 1 }));
+    expect(empty).not.toContain("related");
+    expect(empty).not.toContain("category");
+  });
+
+  it("reads block lists, inline lists and a single scalar", () => {
+    const read = (lines: string) => parseTask(withLines(lines))!.related;
+    expect(read('related:\n  - a\n  - "[[B, C]]"')).toEqual(["a", "[[B, C]]"]);
+    expect(read(`related: [a, "[[B, C]]", '[[D]]', [[E, F]]]`)).toEqual(["a", "[[B, C]]", "[[D]]", "[[E, F]]"]);
+    expect(read('related: [a, "b, c"]')).toEqual(["a", "b, c"]);
+    expect(read("related: Client")).toEqual(["Client"]);
+    expect(read('related: "[[Note]]"')).toEqual(["[[Note]]"]);
+    expect(read("related: [[Note]]")).toEqual(["[[Note]]"]);
+    expect(read("related: []")).toEqual([]);
+  });
+
+  it("shows an old category and keeps its line byte for byte", () => {
+    for (const lines of ["category: haefele", "category: 'haefele'", "category:"]) {
+      const text = withLines(lines);
+      expect(serializeTask(parseTask(text)!)).toBe(text);
+    }
+    expect(parseTask(withLines("category: 'haefele'"))!.related).toEqual(["haefele"]);
+    expect(parseTask(withLines("category:"))!.related).toEqual([]);
   });
 });

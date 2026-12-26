@@ -1,3 +1,4 @@
+import { relatedToken, WORDS } from "./related";
 import { PRIORITIES, type Priority, type Task } from "./task";
 
 const rank = (t: Task) => PRIORITIES.indexOf(t.priority);
@@ -45,24 +46,25 @@ export function buildHome(tasks: Task[], todayKey: string, tomorrowKey: string, 
 
 export interface QuickAdd {
   title: string;
-  category: string;
+  related: string[];
   priority?: Priority;
   /** "HH:MM" from an `@14:30` token. */
   time?: string;
 }
 
 /**
- * Todoist-style shorthand: "Call Anna #Work !high". `#word` sets the category, `!high|!medium|!low`
+ * Todoist-style shorthand: "Call Anna #Work !high". `#word`, `#"two words"` and `#[[Note]]` add Related entries
+ * (they stay in the title when `withRelated` is off), `!high|!medium|!low`
  * (or !1, !2, !3) the priority, `@14:30` the time. Everything else is the title.
  */
-export function parseQuickAdd(text: string): QuickAdd {
-  let category = "";
+export function parseQuickAdd(text: string, withRelated = true): QuickAdd {
+  const related = new Set<string>();
   let priority: Priority | undefined;
   let time: string | undefined;
-  const words = text.trim().split(/\s+/).filter((word) => {
-    const tag = /^#(\S+)$/.exec(word);
-    if (tag) {
-      category = tag[1];
+  const words = (text.match(WORDS) ?? []).filter((word) => {
+    const entry = withRelated ? relatedToken(word) : undefined;
+    if (entry) {
+      related.add(entry);
       return false;
     }
     const at = /^@(\d{1,2}):(\d{2})$/.exec(word);
@@ -78,5 +80,5 @@ export function parseQuickAdd(text: string): QuickAdd {
     }
     return true;
   });
-  return { title: words.join(" "), category, priority, time };
+  return { title: words.join(" "), related: [...related], priority, time };
 }

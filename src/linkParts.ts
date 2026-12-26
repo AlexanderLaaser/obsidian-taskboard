@@ -1,5 +1,6 @@
-import { setIcon } from "obsidian";
+import { Notice, setIcon, type App } from "obsidian";
 import { formatGerman } from "./model/dates";
+import { relatedLink } from "./model/related";
 import { nextStatus, PRIORITY_LABEL, STATUS_LABEL, type Status, type Task } from "./model/task";
 import type { Features } from "./features";
 import type { TaskStore } from "./store";
@@ -27,7 +28,7 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
 
 /** Key that changes whenever what the label shows changes (used by the editor widget's eq). */
 export const labelKey = (t: Task, f: Features): string =>
-  [t.status, t.targetDate, f.targetTime && t.targetTime, f.priority && t.priority, f.category && t.category].join("|");
+  [t.status, t.targetDate, f.targetTime && t.targetTime, f.priority && t.priority, f.category && JSON.stringify(t.related)].join("|");
 
 function chip(parent: HTMLElement, icon: string, text: string, title: string): void {
   const el = parent.createSpan({ cls: "tb-link-chip", title });
@@ -35,12 +36,38 @@ function chip(parent: HTMLElement, icon: string, text: string, title: string): v
   if (text) el.createSpan({ text });
 }
 
+/** One Related entry; a wikilink is a button that opens the note without triggering what surrounds it. */
+export function createRelatedChip(app: App, store: TaskStore, task: Task, entry: string): HTMLElement {
+  const link = relatedLink(entry);
+  const el: HTMLElement = createEl(link ? "button" : "span", { cls: "tb-tag tb-time tb-cat", title: "Related" });
+  setIcon(el.createSpan(), link ? "file-text" : "tag");
+  el.createSpan({ text: link?.label ?? entry });
+  if (!link) return el;
+  el.addClass("tb-related-link");
+  el.setAttribute("type", "button");
+  el.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    // The note of another vault's task is not here; opening the link would create an empty one.
+    if (task.vault !== store.defaultVault() && store.vaults().includes(task.vault)) new Notice(`Taskboard: this note is in vault "${task.vault}".`);
+    else void app.workspace.openLinkText(link.target, store.filePath(task.id) ?? "", "tab");
+  });
+  el.addEventListener("keydown", (event) => (event.key === "Enter" || event.key === " ") && event.stopPropagation());
+  // Draggable itself and cancelled, so dragging the chip does not drag the card around it.
+  el.draggable = true;
+  el.addEventListener("dragstart", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  return el;
+}
+
 /**
  * Status label (coloured by status; every click moves on to the next status), followed by small chips
- * for date and time (when set), priority (one icon per level) and category (when set). Fields whose
+ * for date and time (when set), priority (one icon per level) and one per Related entry. Fields whose
  * feature is switched off in the settings are not shown.
  */
-export function createLabel(store: TaskStore, task: Task): HTMLElement {
+export function createLabel(app: App, store: TaskStore, task: Task): HTMLElement {
   const { id, status } = task;
   const wrap = createSpan({ cls: "tb-link-label" });
   const badge = wrap.createSpan({ cls: "tb-link-badge", text: STATUS_LABEL[status] });
@@ -55,11 +82,9 @@ export function createLabel(store: TaskStore, task: Task): HTMLElement {
   const f = store.features;
   if (f.targetTime && task.targetTime) chip(wrap, "⏰", task.targetTime, "Time");
   if (f.priority) chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`);
-  if (f.category && task.category) {
-    // Same look as the category tag on the board.
-    const tag = wrap.createSpan({ cls: "tb-tag tb-time tb-cat tb-link-cat", title: "Category" });
-    setIcon(tag.createSpan(), "tag");
-    tag.createSpan({ text: task.category });
+  // Same look as the chips on the board.
+  for (const entry of f.category ? task.related : []) {
+    wrap.appendChild(createRelatedChip(app, store, task, entry)).addClass("tb-link-cat");
   }
   // Keep the editor from moving its cursor onto the widget.
   wrap.addEventListener("mousedown", (e) => e.preventDefault());

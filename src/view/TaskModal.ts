@@ -1,4 +1,5 @@
 import { App, Modal, setIcon } from "obsidian";
+import { relatedLink, relatedSuggestions } from "../model/related";
 import { elapsedSeconds, formatDuration, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Priority, type Status } from "../model/task";
 import type { TaskPatch, TaskStore } from "../store";
 import { openTaskFile } from "./taskMenu";
@@ -9,7 +10,7 @@ interface Draft {
   status: Status;
   priority: Priority;
   vault: string;
-  category: string;
+  related: string[];
   targetDate: string;
   targetTime: string;
   notes: string;
@@ -25,13 +26,15 @@ export class TaskModal extends Modal {
   private timer: number | null = null;
   private editor: NotesEditor | null = null;
   private spentTick: number | null = null;
+  /** Takes over text still sitting in the Related input, so closing does not lose it. */
+  private commitRelated: () => void = () => {};
 
   constructor(app: App, private store: TaskStore, private id: string | null, init: { targetDate?: string; status?: Status } = {}) {
     super(app);
     const q = id ? store.get(id) : undefined;
     this.draft = q
-      ? { title: q.title, status: q.status, priority: q.priority, vault: q.vault, category: q.category, targetDate: q.targetDate, targetTime: q.targetTime, notes: q.notes }
-      : { title: "", status: init.status ?? "open", priority: "medium", vault: store.defaultVault(), category: "", targetDate: init.targetDate ?? "", targetTime: "", notes: "" };
+      ? { title: q.title, status: q.status, priority: q.priority, vault: q.vault, related: q.related, targetDate: q.targetDate, targetTime: q.targetTime, notes: q.notes }
+      : { title: "", status: init.status ?? "open", priority: "medium", vault: store.defaultVault(), related: [], targetDate: init.targetDate ?? "", targetTime: "", notes: "" };
   }
 
   onOpen(): void {
@@ -99,27 +102,65 @@ export class TaskModal extends Modal {
     for (const v of vaults) vault.createEl("option", { value: v, text: v });
     vault.value = this.draft.vault;
 
-    // Category: free text with suggestions from the chosen vault
-    const listId = `tb-categories-${this.id ?? "new"}`;
-    const category = row("tag", "Category", features.category).createEl("input", {
+    // Related: removable chips plus a free text input with suggestions
+    const listId = `tb-related-${this.id ?? "new"}`;
+    const relatedEl = row("tag", "Related", features.category);
+    relatedEl.addClass("tb-related-field");
+    const chips = relatedEl.createSpan({ cls: "tb-related" });
+    const input = relatedEl.createEl("input", {
       cls: "tb-field",
       type: "text",
-      attr: { list: listId, placeholder: "Empty" },
+      attr: { list: listId, placeholder: "Add …", "aria-label": "Add related" },
     });
     const datalist = contentEl.createEl("datalist", { attr: { id: listId } });
-    const fillCategories = () => {
+    const taskFiles = new Set(this.store.all().map((t) => this.store.filePath(t.id)));
+    const notes = this.app.vault
+      .getMarkdownFiles()
+      .filter((f) => !taskFiles.has(f.path))
+      .map((f) => this.app.metadataCache.fileToLinktext(f, "", true));
+    const fillSuggestions = () => {
       datalist.empty();
-      for (const c of this.store.categories(this.draft.vault)) datalist.createEl("option", { value: c });
+      const own = this.draft.vault === this.store.defaultVault();
+      for (const v of relatedSuggestions(this.store.related(this.draft.vault), notes, own, this.draft.related)) datalist.createEl("option", { value: v });
     };
-    fillCategories();
-    category.value = this.draft.category;
-    category.addEventListener("input", () => this.set({ category: category.value.trim() }));
+    const addChip = (entry: string) => {
+      const chip = chips.createSpan({ cls: "tb-tag tb-cat", title: entry });
+      const label = relatedLink(entry)?.label ?? entry;
+      chip.createSpan({ text: label });
+      const remove = chip.createEl("button", { cls: "tb-related-remove", attr: { type: "button", "aria-label": `Remove ${label}` } });
+      setIcon(remove, "x");
+      remove.addEventListener("click", () => {
+        chip.remove();
+        this.set({ related: this.draft.related.filter((r) => r !== entry) });
+        fillSuggestions();
+        input.focus();
+      });
+    };
+    this.commitRelated = () => {
+      const entry = input.value.trim();
+      input.value = "";
+      if (entry === "" || this.draft.related.includes(entry)) return;
+      this.set({ related: [...this.draft.related, entry] });
+      addChip(entry);
+      fillSuggestions();
+    };
+    this.draft.related.forEach(addChip);
+    fillSuggestions();
+    // "change" covers leaving the field and picking a suggestion; Enter is handled for unchanged browsers too.
+    input.addEventListener("change", () => this.commitRelated());
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        this.commitRelated();
+      }
+    });
 
     vault.addEventListener("change", () => {
-      // Categories belong to a vault, so a vault change starts with an empty one.
-      category.value = "";
-      this.set({ vault: vault.value, category: "" });
-      fillCategories();
+      // Related entries belong to a vault, so a vault change starts with none.
+      input.value = "";
+      chips.empty();
+      this.set({ vault: vault.value, related: [] });
+      fillSuggestions();
     });
 
     // Target date
@@ -195,6 +236,7 @@ export class TaskModal extends Modal {
   onClose(): void {
     if (this.spentTick !== null) window.clearInterval(this.spentTick);
     this.spentTick = null;
+    this.commitRelated();
     this.flush();
     this.editor?.destroy();
     this.editor = null;
@@ -203,6 +245,7 @@ export class TaskModal extends Modal {
 
   /** Opens the task's Markdown file as a normal note and closes the dialog. */
   private async openAsNote(): Promise<void> {
+    this.commitRelated();
     this.flush();
     if (this.id && (await openTaskFile(this.app, this.store, this.id))) this.close();
   }

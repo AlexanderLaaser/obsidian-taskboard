@@ -1,5 +1,6 @@
 import { addDays, toKey } from "./dates";
 import type { Features } from "../features";
+import { relatedToken, WORDS } from "./related";
 import type { Priority } from "./task";
 
 export interface QuickTask {
@@ -7,7 +8,7 @@ export interface QuickTask {
   targetDate?: string;
   targetTime?: string;
   priority?: Priority;
-  category?: string;
+  related?: string[];
 }
 
 const PRIORITY: Record<string, Priority> = { high: "high", h: "high", medium: "medium", med: "medium", m: "medium", low: "low", l: "low" };
@@ -47,18 +48,22 @@ export function parseTime(text: string): string | undefined {
 }
 
 /**
- * Reads "@date", "%time", "!priority" and "#category" tokens out of a task line. Tokens that are not
+ * Reads "@date", "%time", "!priority" and "#related" tokens out of a task line. Tokens that are not
  * understood, or whose feature is switched off, stay in the title; a missing token leaves its field unset.
  */
 export function parseQuick(text: string, now: Date = new Date(), features?: Pick<Features, "priority" | "category" | "targetTime">): QuickTask {
   const on = { priority: true, category: true, targetTime: true, ...features };
   const result: QuickTask = { title: "" };
-  const words = text.split(/\s+/).filter(Boolean).filter((word) => {
+  const words = (text.match(WORDS) ?? []).filter((word) => {
     const value = word.slice(1);
     if (word[0] === "@" && value && !result.targetDate) return !(result.targetDate = parseDate(value, now));
     if (word[0] === "%" && on.targetTime && value && !result.targetTime) return !(result.targetTime = parseTime(value));
     if (word[0] === "!" && on.priority && value && !result.priority) return !(result.priority = PRIORITY[value.toLowerCase()]);
-    if (word[0] === "#" && on.category && value && !result.category) return !(result.category = value);
+    const related = on.category ? relatedToken(word) : undefined;
+    if (related) {
+      result.related = [...new Set([...(result.related ?? []), related])];
+      return false;
+    }
     return true;
   });
   // A line that is only tokens keeps its text as the title.

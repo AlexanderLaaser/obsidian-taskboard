@@ -76,12 +76,16 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
     });
   }
 
-  submenu(menu, "Category", "tag", (sub) => {
-    sub.addItem((i) => i.setTitle("None").setChecked(task.category === "").onClick(() => store.update(task.id, { category: "" })));
-    for (const c of store.categories(task.vault)) {
-      sub.addItem((i) => i.setTitle(c).setChecked(task.category === c).onClick(() => store.update(task.id, { category: c })));
-    }
-  });
+  if (store.features.category) {
+    submenu(menu, "Related", "tag", (sub) => {
+      sub.addItem((i) => i.setTitle("None").setChecked(task.related.length === 0).onClick(() => store.update(task.id, { related: [] })));
+      for (const r of store.related(task.vault)) {
+        const on = task.related.includes(r);
+        const related = on ? task.related.filter((x) => x !== r) : [...task.related, r];
+        sub.addItem((i) => i.setTitle(r).setChecked(on).onClick(() => store.update(task.id, { related })));
+      }
+    });
+  }
 
   submenu(menu, "Target date", "calendar", (sub) => {
     const today = new Date();
@@ -101,7 +105,7 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
   if (vaults.length > 1) {
     submenu(menu, "Vault", "vault", (sub) => {
       for (const v of vaults) {
-        sub.addItem((i) => i.setTitle(v).setChecked(task.vault === v).onClick(() => store.update(task.id, { vault: v, category: "" })));
+        sub.addItem((i) => i.setTitle(v).setChecked(task.vault === v).onClick(() => store.update(task.id, { vault: v })));
       }
     });
   }

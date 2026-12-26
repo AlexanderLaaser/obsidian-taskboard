@@ -36,7 +36,7 @@
 
   const shortcuts = $derived(
     [
-      store.features.category ? "#Category" : "",
+      store.features.category ? "#Related" : "",
       store.features.priority ? "!high / !medium / !low" : "",
       store.features.targetTime ? "@14:30" : "",
     ]
@@ -45,12 +45,12 @@
   );
 
   function addQuick() {
-    const parsed = parseQuickAdd(quick);
+    const parsed = parseQuickAdd(quick, store.features.category);
     if (parsed.title === "") return;
     const on = store.features;
     store.create({
       title: parsed.title,
-      category: on.category ? parsed.category : "",
+      related: parsed.related,
       priority: on.priority ? parsed.priority : undefined,
       targetDate: todayKey,
       targetTime: on.targetTime ? parsed.time : undefined,
