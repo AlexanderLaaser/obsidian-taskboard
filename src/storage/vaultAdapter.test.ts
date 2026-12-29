@@ -47,17 +47,17 @@ function fakeApp() {
 }
 
 describe("VaultAdapter deleted tasks", () => {
-  it("moves with link updates to the configured <Tasks>/Deleted and back, without overwriting", async () => {
+  it("moves with link updates to the configured <Tasks>/Items/Deleted and back, without overwriting", async () => {
     setTasksDir("Aufgaben");
     const { app, files, renamed } = fakeApp();
     const adapter = new VaultAdapter(app, () => itemsFolder("Work"), true);
     const task = createTask({ title: "Same", vault: "v", order: 1000, status: "done" });
     await adapter.save(task);
     const text = files[0].text;
-    files.push(new (TFile as any)("Work/Aufgaben/Deleted/Same.md", "older"));
+    files.push(new (TFile as any)("Work/Aufgaben/Items/Deleted/Same.md", "older"));
 
     await adapter.delete(task.id);
-    expect(renamed).toEqual(["Work/Aufgaben/Items/Done/Same.md -> Work/Aufgaben/Deleted/Same-2.md"]);
+    expect(renamed).toEqual(["Work/Aufgaben/Items/Done/Same.md -> Work/Aufgaben/Items/Deleted/Same-2.md"]);
     expect(adapter.pathOf(task.id)).toBeNull();
     expect(await adapter.loadAll()).toEqual([]);
     expect((await adapter.loadDeleted()).map((t) => t.id)).toEqual([task.id]);
@@ -66,6 +66,24 @@ describe("VaultAdapter deleted tasks", () => {
     expect(adapter.pathOf(task.id)).toBe("Work/Aufgaben/Items/Done/Same-2.md");
     expect(files.map((f) => f.text)).toEqual([text, "older"]);
     setTasksDir("Tasks");
+  });
+
+  it("keeps deleted files off the board, unmoved, and restores under the own name", async () => {
+    const { app, files, renamed } = fakeApp();
+    const items = new VaultAdapter(app, () => itemsFolder(""), true);
+    const outbox = new VaultAdapter(app, () => outboxFolder(""));
+    const own = createTask({ title: "Own", vault: "v", order: 1000 });
+    const post = createTask({ title: "Post", vault: "work", order: 2000 });
+    await items.save(own);
+    await outbox.save(post);
+    await items.delete(own.id);
+    await outbox.delete(post.id);
+    renamed.length = 0;
+    expect(await items.loadAll()).toEqual([]);
+    expect(renamed).toEqual([]);
+    expect(files.map((f) => f.path)).toEqual(["Tasks/Items/Deleted/Own.md", "Tasks/Items/Deleted/Outbox/Post.md"]);
+    await items.restore(own.id);
+    expect(items.pathOf(own.id)).toBe("Tasks/Items/Open/Own.md");
   });
 
   it("returns an outbox task to the outbox", async () => {
@@ -84,9 +102,9 @@ describe("deleted task files and new names", () => {
     setTasksDir("Aufgaben");
     const settings = { taskFolder: "Work", otherVaults: [] } as any;
     const backend = new VaultBackend(fakeApp().app, () => settings, () => "v", () => ({}));
-    expect(backend.isOwnTaskPath("Work/Aufgaben/Deleted/A.md")).toBe(true);
-    expect(backend.isOwnTaskPath("Work/Aufgaben/Deleted/Outbox/A.md")).toBe(true);
-    expect(backend.isOwnTaskPath("Aufgaben/Deleted/A.md")).toBe(false);
+    expect(backend.isOwnTaskPath("Work/Aufgaben/Items/Deleted/A.md")).toBe(true);
+    expect(backend.isOwnTaskPath("Work/Aufgaben/Items/Deleted/Outbox/A.md")).toBe(true);
+    expect(backend.isOwnTaskPath("Aufgaben/Items/Deleted/A.md")).toBe(false);
     expect(backend.isOwnTaskPath("Work/Notes/A.md")).toBe(false);
     setTasksDir("Tasks");
   });
@@ -95,7 +113,7 @@ describe("deleted task files and new names", () => {
     const { app, files } = fakeApp();
     Object.assign(app.vault, { read: async (f: any) => f.text, modify: async (f: any, text: string) => void (f.text = text) });
     Object.assign(app, { metadataCache: { resolvedLinks: {} } });
-    files.push(new (TFile as any)("Tasks/Deleted/Same.md"), new (TFile as any)("Tasks/Deleted/Outbox/Post.md"));
+    files.push(new (TFile as any)("Tasks/Items/Deleted/Same.md"), new (TFile as any)("Tasks/Items/Deleted/Outbox/Post.md"));
     const adapter = new VaultAdapter(app, () => itemsFolder(""), true);
     const same = createTask({ title: "Same", vault: "v", order: 1000 });
     await adapter.save(same);

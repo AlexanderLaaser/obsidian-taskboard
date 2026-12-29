@@ -74,19 +74,20 @@ describe("FsAdapter", () => {
   describe("deleted tasks", () => {
     const tasks = (...p: string[]) => join(root, "Aufgaben", ...p);
 
-    it("moves a deleted file unchanged to <Tasks>/Deleted and restores it into its status folder", async () => {
+    it("moves a deleted file unchanged to <Tasks>/Items/Deleted and restores it into its status folder", async () => {
       const adapter = new FsAdapter(tasks("Items"), true);
       const task = { ...make("Alt"), status: "on-hold" as const, notes: "Notiz", extra: ["custom: 1"] };
       await adapter.save(task);
       const text = await readFile(tasks("Items", "On Hold", "Alt.md"), "utf8");
       await adapter.delete(task.id);
-      expect(await readFile(tasks("Deleted", "Alt.md"), "utf8")).toBe(text);
+      expect(await readFile(tasks("Items", "Deleted", "Alt.md"), "utf8")).toBe(text);
       expect(await new FsAdapter(tasks("Items"), true).loadAll()).toEqual([]);
+      expect(await readdir(tasks("Items", "Deleted"))).toEqual(["Alt.md"]); // loading left it there
       const fresh = new FsAdapter(tasks("Items"), true);
       expect((await fresh.loadDeleted()).map((t) => t.id)).toEqual([task.id]);
       await fresh.restore(task.id);
       expect(await readFile(tasks("Items", "On Hold", "Alt.md"), "utf8")).toBe(text);
-      expect(await readdir(tasks("Deleted"))).toEqual([]);
+      expect(await readdir(tasks("Items", "Deleted"))).toEqual([]);
     });
 
     it("keeps outbox deletions apart, so they return to the outbox", async () => {
@@ -94,7 +95,7 @@ describe("FsAdapter", () => {
       const task = make("Post");
       await outbox.save(task);
       await outbox.delete(task.id);
-      expect(await readdir(tasks("Deleted", "Outbox"))).toEqual(["Post.md"]);
+      expect(await readdir(tasks("Items", "Deleted", "Outbox"))).toEqual(["Post.md"]);
       expect(await new FsAdapter(tasks("Items"), true).loadDeleted()).toEqual([]);
       await outbox.restore(task.id);
       expect(await readdir(tasks("Outbox"))).toEqual(["Post.md"]);
@@ -108,7 +109,7 @@ describe("FsAdapter", () => {
       const second = make("same");
       await adapter.save(second);
       await adapter.delete(second.id);
-      expect((await readdir(tasks("Deleted"))).sort()).toEqual(["Same.md", "same-2.md"]);
+      expect((await readdir(tasks("Items", "Deleted"))).sort()).toEqual(["Same.md", "same-2.md"]);
       const third = make("SAME");
       await writeFile(tasks("Items", "Open", "SAME.md"), serializeTask(third)); // e.g. brought in by sync
       await adapter.restore(first.id);
@@ -136,7 +137,7 @@ describe("FsAdapter", () => {
       const adapter = new FsAdapter(tasks("Items"), true);
       const task = make("Fest");
       await adapter.save(task);
-      await writeFile(tasks("Deleted"), "a file where the folder should be");
+      await writeFile(tasks("Items", "Deleted"), "a file where the folder should be");
       await expect(adapter.delete(task.id)).rejects.toThrow();
       expect(await readdir(tasks("Items", "Open"))).toEqual(["Fest.md"]);
     });

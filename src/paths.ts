@@ -48,8 +48,8 @@ export function uniqueFileName(fileName: string, taken: ReadonlySet<string>): st
 /** The outbox is not configurable: it always sits next to the items. */
 export const outboxFolder = (location: string, dir?: string) => `${tasksRoot(location, dir)}/Outbox`;
 
-/** Where deleted tasks of an Items or Outbox folder go: `<Tasks>/Deleted`, outbox tasks in its `Outbox` subfolder (so restore knows the origin). */
-export const deletedFolder = (folder: string, outbox: boolean) => `${folder.slice(0, folder.lastIndexOf("/"))}/Deleted${outbox ? "/Outbox" : ""}`;
+/** Where deleted tasks of an Items or Outbox folder go: `<Tasks>/Items/Deleted`, outbox tasks in its `Outbox` subfolder (so restore knows the origin). */
+export const deletedFolder = (folder: string, outbox: boolean) => `${folder.slice(0, folder.lastIndexOf("/"))}/Items/Deleted${outbox ? "/Outbox" : ""}`;
 
 /**
  * Absolute location of another vault, as typed or picked by the user. Like the local setting it names

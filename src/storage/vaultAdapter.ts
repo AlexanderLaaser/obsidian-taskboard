@@ -16,10 +16,10 @@ export class VaultAdapter implements StorageAdapter {
   }
 
   isItemPath(path: string): boolean {
-    return path.startsWith(`${this.itemsFolder}/`) && path.endsWith(".md");
+    return path.startsWith(`${this.itemsFolder}/`) && path.endsWith(".md") && !this.isDeletedPath(path);
   }
 
-  /** Markdown below `<Tasks>/Deleted`, its Outbox subfolder included. */
+  /** Markdown below `<Tasks>/Items/Deleted`, its Outbox subfolder included. */
   isDeletedPath(path: string): boolean {
     return path.startsWith(`${deletedFolder(this.itemsFolder, false)}/`) && path.endsWith(".md");
   }
@@ -156,12 +156,13 @@ export class VaultAdapter implements StorageAdapter {
     return file instanceof TFile ? file : null;
   }
 
-  /** Lower-cased names of all files below `root` (default: the items folder, so names stay unique whatever the status). */
+  /** Lower-cased names of all files below `root` (default: the live files of the items folder, so names stay unique whatever the status). */
   private takenNames(root = this.itemsFolder): Set<string> {
     return new Set(
       this.app.vault
         .getAllLoadedFiles()
-        .filter((f) => f.path.startsWith(`${root}/`))
+        // Deleted lies inside the items folder; its names only count when asked for.
+        .filter((f) => f.path.startsWith(`${root}/`) && (root !== this.itemsFolder || !this.isDeletedPath(f.path)))
         .map((f) => f.name.toLowerCase()),
     );
   }
