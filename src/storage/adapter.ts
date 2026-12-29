@@ -4,7 +4,13 @@ import type { Task } from "../model/task";
 export interface StorageAdapter {
   loadAll(): Promise<Task[]>;
   save(task: Task): Promise<void>;
+  /** Internal removal after the task was written elsewhere; a deletion by the user is `delete`. */
   remove(id: string): Promise<void>;
+  /** Moves the task file to the Deleted folder, never overwriting. */
+  delete(id: string): Promise<void>;
+  loadDeleted(): Promise<Task[]>;
+  /** Moves a deleted task file back into this source, never overwriting. */
+  restore(id: string): Promise<void>;
   /** Vault-relative path of the task file, for adapters that store inside the open vault. */
   pathOf?(id: string): string | null;
 }

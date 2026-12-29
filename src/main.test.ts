@@ -21,6 +21,7 @@ vi.mock("obsidian", () => {
   return { Plugin, Notice: Stub, TFile: Stub, MarkdownRenderChild: Stub, debounce: () => () => {} };
 });
 vi.mock("./view/TaskModal", () => ({ TaskModal: vi.fn(class { open = vi.fn(); }) }));
+vi.mock("./view/RestoreModal", () => ({ RestoreModal: class {} }));
 vi.mock("./view/TaskView", () => ({ TaskView: class {}, VIEW_TYPE_TASK: "taskboard-view" }));
 vi.mock("./settings", () => ({ DEFAULT_SETTINGS: { tasksFolderName: "Tasks" }, TaskSettingTab: class {} }));
 vi.mock("./storage/backend", () => ({ VaultBackend: class {} }));
