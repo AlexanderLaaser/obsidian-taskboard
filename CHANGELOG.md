@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
-- Task dialog: button **Add today's entry** appends a `## YYYY-MM-DD` heading to the notes (once per day) and puts the cursor below it.
+- Task dialog: opening a task that is not done shows a `## YYYY-MM-DD` heading for today at the end of the notes, with the cursor below it; it is saved only once you edit the notes.
 
 ## 1.2.1
 

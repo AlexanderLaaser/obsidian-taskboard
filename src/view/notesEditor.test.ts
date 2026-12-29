@@ -17,8 +17,8 @@ it("places the textarea fallback cursor correctly in CRLF notes", () => {
     setSelectionRange: vi.fn(),
   };
   const el = { empty: () => {}, createEl: () => area };
-  mountNotesEditor({} as never, el as never, "", () => {}).focusLine("a\r\nb\r\n", 2);
-  expect(area.focus).toHaveBeenCalled();
+  mountNotesEditor({} as never, el as never, "a\r\nb\r\n", () => {}).setCursor(2);
+  expect(area.focus).not.toHaveBeenCalled();
   expect(area.setSelectionRange).toHaveBeenCalledWith(4, 4);
   vi.restoreAllMocks();
 });
