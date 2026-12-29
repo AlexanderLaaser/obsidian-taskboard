@@ -48,6 +48,7 @@ function open(task: { status?: string; notes?: string } | null) {
     get: () => stored ?? undefined,
     update: vi.fn(),
     create: vi.fn(),
+    remove: vi.fn(),
     features: {},
     vaults: () => ["V"],
     defaultVault: () => "V",
@@ -106,4 +107,11 @@ it("saves the notes including the heading once they are edited", () => {
   onChange("Intro\n\n## 2026-12-29\ndone today");
   modal.onClose();
   expect(store.update).toHaveBeenCalledWith("t", { notes: "Intro\n\n## 2026-12-29\ndone today" });
+});
+
+it("does not save the heading when an untouched task is deleted", () => {
+  const { store } = open({});
+  elements.filter((el) => el.tag === "button").at(-1).listeners.click();
+  expect(store.remove).toHaveBeenCalledWith("t");
+  expect(store.update).not.toHaveBeenCalled();
 });

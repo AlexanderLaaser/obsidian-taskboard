@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { mountNotesEditor } from "./notesEditor";
 
-it("places the textarea fallback cursor correctly in CRLF notes", () => {
+it("places the textarea fallback cursor correctly in CRLF notes without taking the focus", () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   let value = "";
   const area = {

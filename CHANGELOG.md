@@ -2,7 +2,12 @@
 
 ## Unreleased
 
+- Deleting a task moves its file to `Tasks/Items/Deleted` (in the vault it came from) instead of the trash; links to it keep working in the open vault.
+- Command **Restore deleted task**: puts a deleted task back where it was.
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
+- **New task** button next to the Home / Planner / Board tabs, on all three views (Home presets today).
+- Home: with time tracking off, every task row has a round done check (click = done / reopen).
+- Home: removed the greeting, the date and the quick-add row with its shortcut hint.
 - Task dialog: opening a task that is not done shows a `## YYYY-MM-DD` heading for today at the end of the notes, with the cursor below it; it is saved only once you edit the notes.
 
 ## 1.2.1

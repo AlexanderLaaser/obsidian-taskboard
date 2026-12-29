@@ -1,5 +1,5 @@
 import { fileNameFor, parseTask, serializeTask, type Task } from "../model/task";
-import { STATUS_FOLDERS, statusFolder, uniqueFileName } from "../paths";
+import { deletedFolder, STATUS_FOLDERS, statusFolder, uniqueFileName } from "../paths";
 import type { StorageAdapter } from "./adapter";
 
 type Fs = typeof import("node:fs/promises");
@@ -27,9 +27,9 @@ export class FsAdapter implements StorageAdapter {
     return this.byStatus ? ["", ...STATUS_FOLDERS] : [""];
   }
 
-  private async list(fs: Fs, folder: string): Promise<string[]> {
+  private async list(fs: Fs, path: string): Promise<string[]> {
     try {
-      return await fs.readdir(folder ? `${this.dir}/${folder}` : this.dir);
+      return await fs.readdir(path);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === "ENOENT" || code === "ENOTDIR") return [];
@@ -37,23 +37,34 @@ export class FsAdapter implements StorageAdapter {
     }
   }
 
+  private path(folder: string): string {
+    return folder ? `${this.dir}/${folder}` : this.dir;
+  }
+
+  /** The task files directly in `path`. */
+  private async read(fs: Fs, path: string): Promise<{ name: string; task: Task }[]> {
+    const found: { name: string; task: Task }[] = [];
+    for (const name of await this.list(fs, path)) {
+      if (!name.endsWith(".md") || name.startsWith(".")) continue;
+      let text: string;
+      try {
+        text = await fs.readFile(`${path}/${name}`, "utf8");
+      } catch {
+        continue; // a directory called "x.md", or the file vanished meanwhile
+      }
+      const task = parseTask(text);
+      if (task) found.push({ name, task });
+    }
+    return found;
+  }
+
   async loadAll(): Promise<Task[]> {
     const fs = await this.fs();
     this.files.clear();
     const tasks: Task[] = [];
     for (const folder of this.folders()) {
-      for (const name of await this.list(fs, folder)) {
-        if (!name.endsWith(".md") || name.startsWith(".")) continue;
-        const rel = folder ? `${folder}/${name}` : name;
-        let text: string;
-        try {
-          text = await fs.readFile(`${this.dir}/${rel}`, "utf8");
-        } catch {
-          continue; // a directory called "x.md", or the file vanished meanwhile
-        }
-        const task = parseTask(text);
-        if (!task) continue;
-        this.files.set(task.id, rel);
+      for (const { name, task } of await this.read(fs, this.path(folder))) {
+        this.files.set(task.id, folder ? `${folder}/${name}` : name);
         tasks.push(task);
       }
     }
@@ -80,8 +91,8 @@ export class FsAdapter implements StorageAdapter {
     await fs.mkdir(`${this.dir}/${folder}`, { recursive: true });
     const name = rel.slice(rel.lastIndexOf("/") + 1);
     // Names are unique across the tree, so normally the name is kept; only a stray duplicate gets a suffix.
-    const taken = await this.takenNames(fs);
-    const inTarget = new Set((await this.list(fs, folder)).map((n) => n.toLowerCase()));
+    const taken = await this.newNames(fs);
+    const inTarget = new Set((await this.list(fs, this.path(folder))).map((n) => n.toLowerCase()));
     const target = `${folder}/${inTarget.has(name.toLowerCase()) ? uniqueFileName(name, taken) : name}`;
     await fs.rename(`${this.dir}/${rel}`, `${this.dir}/${target}`);
     this.files.set(task.id, target);
@@ -91,7 +102,7 @@ export class FsAdapter implements StorageAdapter {
     const fs = await this.fs();
     let rel = this.files.get(task.id);
     if (!rel) {
-      const name = uniqueFileName(fileNameFor(task.title), await this.takenNames(fs));
+      const name = uniqueFileName(fileNameFor(task.title), await this.newNames(fs));
       rel = this.byStatus ? `${statusFolder(task.status)}/${name}` : name;
       this.files.set(task.id, rel);
     }
@@ -113,10 +124,56 @@ export class FsAdapter implements StorageAdapter {
     this.files.delete(id);
   }
 
+  async delete(id: string): Promise<void> {
+    const rel = this.files.get(id);
+    if (!rel) return;
+    const fs = await this.fs();
+    const folder = this.deletedFolder;
+    const taken = new Set((await this.list(fs, folder)).map((n) => n.toLowerCase()));
+    await this.move(fs, `${this.dir}/${rel}`, folder, taken);
+    this.files.delete(id);
+  }
+
+  async loadDeleted(): Promise<Task[]> {
+    return (await this.read(await this.fs(), this.deletedFolder)).map((d) => d.task);
+  }
+
+  async restore(id: string): Promise<void> {
+    const fs = await this.fs();
+    const found = (await this.read(fs, this.deletedFolder)).find((d) => d.task.id === id);
+    if (!found) throw new Error(`Deleted task ${id} not found`);
+    const folder = this.byStatus ? statusFolder(found.task.status) : "";
+    // The file keeps its own name when that is free; only a suffixed one also has to avoid Deleted.
+    const live = await this.takenNames(fs);
+    const taken = live.has(found.name.toLowerCase()) ? await this.newNames(fs) : live;
+    const name = await this.move(fs, `${this.deletedFolder}/${found.name}`, this.path(folder), taken);
+    this.files.set(id, folder ? `${folder}/${name}` : name);
+  }
+
+  private get deletedFolder(): string {
+    return deletedFolder(this.dir, !this.byStatus);
+  }
+
+  /** Moves a file into `folder` under a name not in `taken`, so rename never replaces a file. Returns the name. */
+  private async move(fs: Fs, from: string, folder: string, taken: Set<string>): Promise<string> {
+    await fs.mkdir(folder, { recursive: true });
+    const name = uniqueFileName(from.slice(from.lastIndexOf("/") + 1), taken);
+    await fs.rename(from, `${folder}/${name}`);
+    return name;
+  }
+
   /** Lower-cased file names across the whole tree, so names stay unique whatever the status. */
   private async takenNames(fs: Fs): Promise<Set<string>> {
     const taken = new Set<string>();
-    for (const folder of this.folders()) for (const n of await this.list(fs, folder)) taken.add(n.toLowerCase());
+    for (const folder of this.folders()) for (const n of await this.list(fs, this.path(folder))) taken.add(n.toLowerCase());
+    return taken;
+  }
+
+  /** Names a new file must avoid: deleted files count too, so links to them stay unambiguous. */
+  private async newNames(fs: Fs): Promise<Set<string>> {
+    const taken = await this.takenNames(fs);
+    const deleted = deletedFolder(this.dir, false);
+    for (const path of [deleted, `${deleted}/Outbox`]) for (const n of await this.list(fs, path)) taken.add(n.toLowerCase());
     return taken;
   }
 }

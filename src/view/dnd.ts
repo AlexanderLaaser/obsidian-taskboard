@@ -1,3 +1,4 @@
+import { toKey } from "../model/dates";
 import type { Status } from "../model/task";
 
 /**
@@ -33,3 +34,6 @@ export interface NewTaskInit {
   targetTime?: string;
   status?: Status;
 }
+
+/** What the "New task" button next to the tabs presets: today on Home, nothing elsewhere. */
+export const newTaskInit = (tab: "home" | "plan" | "board"): NewTaskInit => (tab === "home" ? { targetDate: toKey(new Date()) } : {});

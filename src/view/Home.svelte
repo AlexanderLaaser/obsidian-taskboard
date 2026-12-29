@@ -1,19 +1,18 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { addDays, toKey } from "../model/dates";
-  import { buildHome, OVERDUE_LIMIT, parseQuickAdd, type HomeData } from "../model/home";
+  import { buildHome, OVERDUE_LIMIT, type HomeData } from "../model/home";
   import type { TaskStore } from "../store";
-  import { dragSource, droppedId, endDrag, startDrag, type NewTaskInit } from "./dnd";
+  import { dragSource, droppedId, endDrag, startDrag } from "./dnd";
   import HomeTask from "./HomeTask.svelte";
   import { icon } from "./icons";
 
-  let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
+  let { store, onopen }: { store: TaskStore; onopen: (id: string) => void } = $props();
 
   const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], alsoInProgress: [], tomorrow: [], suggestions: [] };
   let home: HomeData = $state(empty);
   let todayKey = $state(toKey(new Date()));
   let pendingIds: Set<string> = $state(new Set());
-  let quick = $state("");
 
   $effect(() => {
     const refresh = () => {
@@ -26,37 +25,8 @@
     return store.subscribe(refresh);
   });
 
-  const now = new Date();
-  const hour = now.getHours();
-  const greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const dateLabel = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-
   const total = $derived(home.today.length + home.doneToday.length);
   const percent = $derived(total === 0 ? 0 : Math.round((home.doneToday.length / total) * 100));
-
-  const shortcuts = $derived(
-    [
-      store.features.category ? "#Category" : "",
-      store.features.priority ? "!high / !medium / !low" : "",
-      store.features.targetTime ? "@14:30" : "",
-    ]
-      .filter(Boolean)
-      .join(", ") || "none enabled",
-  );
-
-  function addQuick() {
-    const parsed = parseQuickAdd(quick);
-    if (parsed.title === "") return;
-    const on = store.features;
-    store.create({
-      title: parsed.title,
-      category: on.category ? parsed.category : "",
-      priority: on.priority ? parsed.priority : undefined,
-      targetDate: todayKey,
-      targetTime: on.targetTime ? parsed.time : undefined,
-    });
-    quick = "";
-  }
 
   const tomorrowKey = () => toKey(addDays(new Date(), 1));
   const moveToToday = (id: string) => store.setDay(id, todayKey);
@@ -80,29 +50,8 @@
 </script>
 
 <div class="tb-home">
-  <header class="tb-home-head">
-    <div>
-      <h2>{greeting}</h2>
-      <div class="tb-home-date">{dateLabel}</div>
-    </div>
-    <button class="tb-link tb-home-side-toggle" onclick={() => (sideOverride = !sideOpen)}>
-      <span use:icon={sideOpen ? "panel-right-close" : "panel-right-open"}></span>{sideOpen ? "Hide side panel" : "Show side panel"}
-    </button>
-  </header>
-
   <div class="tb-home-grid" class:is-single={!sideOpen}>
   <div class="tb-home-main">
-  <div class="tb-home-add">
-    <input
-      type="text"
-      placeholder="Add a task for today …"
-      bind:value={quick}
-      onkeydown={(e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), addQuick())}
-    />
-    <button class="tb-home-new" title="New task with all fields" aria-label="New task" onclick={() => oncreate({ targetDate: todayKey })}><span use:icon={"plus"}></span>New task</button>
-  </div>
-  <div class="tb-home-hint">Shortcuts: {shortcuts}.</div>
-
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <section
     class="tb-home-section"
@@ -117,12 +66,17 @@
     }}
     ondrop={dropOnToday}
   >
-    <div class="tb-home-section-head"><h3>Today ({home.today.length})</h3></div>
+    <div class="tb-home-section-head">
+      <h3>Today ({home.today.length})</h3>
+      <button class="tb-link tb-home-side-toggle" onclick={() => (sideOverride = !sideOpen)}>
+        <span use:icon={sideOpen ? "panel-right-close" : "panel-right-open"}></span>{sideOpen ? "Hide side panel" : "Show side panel"}
+      </button>
+    </div>
     {#each home.today as task (task.id)}
       <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} postpone={() => moveToTomorrow(task.id)} />
     {:else}
       <div class="tb-home-empty">
-        {total > 0 ? "All done for today. Nice work!" : "Nothing planned for today. Add a task above or pull one from your backlog below."}
+        {total > 0 ? "All done for today. Nice work!" : "Nothing planned for today. Add one with New task or pull one from your backlog."}
       </div>
     {/each}
   </section>
