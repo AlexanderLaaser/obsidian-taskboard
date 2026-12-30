@@ -88,7 +88,7 @@ export function createLabel(app: App, store: TaskStore, task: Task): HTMLElement
   });
   const f = store.features;
   const time = f.targetTime ? task.targetTime : "";
-  if (task.targetDate) chip(wrap, "📅", [formatGerman(task.targetDate), time].filter(Boolean).join(" "), time ? "Target date and time" : "Target date");
+  if (task.targetDate) chip(wrap, "📅", [formatGerman(task.targetDate), time].filter(Boolean).join(" "), time ? "Due date and time" : "Due date");
   else if (time) chip(wrap, "⏰", time, "Time");
   if (f.priority) chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`);
   // Same look as the chips on the board.

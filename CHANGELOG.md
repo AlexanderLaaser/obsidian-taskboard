@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Target date** and **target time** are now called **Due date** and **Due time**. The properties in the files stay `targetDate` and `targetTime`.
 - **Heads-up (format change):** task files are marked with `type: task` (first property) instead of the tag `task`. Existing files are updated automatically on the next load, in all configured vaults; other tags and properties stay. Files whose `type` is something else are not tasks and are left alone. If you find tasks by the tag (searches, Dataview, own tooling), switch to `type`.
 - Claude Code skill: writes `type: task` instead of the tag; update your copy if you installed it.
 - **Related** replaces Category: a list of customers, projects, notes (wikilinks, clickable) and tags per task, with suggestions, chips and a multi-select context menu. Quick add takes `#Word`, `#"Two words"` and `#[[Note]]`, several per line. Existing task files are not migrated: `category` is shown as Related and only replaced when you change it. The Category feature setting now controls Related.
@@ -14,8 +15,8 @@
 - Home: with time tracking off, every task row has a round done check (click = done / reopen).
 - Home: removed the greeting, the date and the quick-add row with its shortcut hint.
 - Task dialog: opening a task that is not done shows a `## YYYY-MM-DD` heading for today at the end of the notes, with the cursor below it; it is saved only once you edit the notes.
-- Task dialog: target date and target time share one field; task links show both in one chip (📅 24.12.2026 14:30).
-- Quick add: a time right behind the date sets the target time (`@24.12. 14:30`, `@tomorrow 9:00`). `%time` keeps working.
+- Task dialog: due date and due time share one field; task links show both in one chip (📅 24.12.2026 14:30).
+- Quick add: a time right behind the date sets the due time (`@24.12. 14:30`, `@tomorrow 9:00`). `%time` keeps working.
 - Home and Board: the time in front of a task title is as large as the title.
 
 ## 1.2.1
