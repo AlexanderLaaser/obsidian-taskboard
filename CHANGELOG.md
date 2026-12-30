@@ -13,6 +13,7 @@
 - "In Progress" is a stronger orange on Home and in the task dialog.
 - Planner: **Weekends** and **Backlog** look like the side panel button on Home: grey, with icon and text in the accent colour while on.
 - Board: cards and column heads have no status icon, and cards no longer show the vault; drag a card or use the right-click menu to change its status.
+- Board: the column heads are filled with the colour of their status.
 - Home: the side panel (Overdue, Tomorrow, backlog) is hidden at first, and its button has a fixed place next to the search button. The section "Also in progress" is gone; the Board shows these tasks.
 - **Related** replaces Category: a list of customers, projects, notes (wikilinks, clickable) and tags per task, with suggestions, chips and a multi-select context menu. Quick add takes `#Word`, `#"Two words"` and `#[[Note]]`, several per line. Existing task files are not migrated: `category` is shown as Related and only replaced when you change it. The Category feature setting now controls Related.
 - Related in the task dialog works like a list property: Obsidian's suggestion list, plain text or note links; links are underlined and clickable, there and on the board.

@@ -59,9 +59,15 @@
   display: flex;
   align-items: center;
   gap: var(--size-4-2);
-  padding: var(--size-4-1) var(--size-4-1) var(--size-4-2);
+  /* Pulled over the column's padding, so the status colour fills the whole head. */
+  margin: calc(-1 * var(--size-4-2)) calc(-1 * var(--size-4-2)) var(--size-4-2);
+  padding: var(--size-4-2) var(--size-4-3);
+  border-radius: calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0 0;
+  background: rgba(var(--column-color), 0.2);
   font-weight: 600;
 }
+/* Same strength as the status pills. */
+.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.4); }
 
 .tb-column-count { color: var(--text-muted); font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
 
