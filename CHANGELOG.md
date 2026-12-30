@@ -19,6 +19,7 @@
 - Related in the task dialog works like a list property: Obsidian's suggestion list, plain text or note links; links are underlined and clickable, there and on the board.
 - Claude Code skill: `--related` (repeatable) replaces `--category`; values are no longer capitalised.
 - Deleting a task moves its file to `Tasks/Items/Deleted` (in the vault it came from) instead of the trash; links to it keep working in the open vault.
+- Task dialog: the delete button is a trash icon.
 - Command **Restore deleted task**: puts a deleted task back where it was.
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
 - Command **Search tasks** and a search button next to the plus button: a picker that searches only tasks (title, Related and notes; all statuses and configured vaults) and opens the chosen one. Assign a hotkey under *Settings → Hotkeys*.
