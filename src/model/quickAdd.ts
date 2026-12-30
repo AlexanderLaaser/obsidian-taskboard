@@ -54,11 +54,16 @@ export function parseTime(text: string): string | undefined {
 export function parseQuick(text: string, now: Date = new Date(), features?: Pick<Features, "priority" | "category" | "targetTime">): QuickTask {
   const on = { priority: true, category: true, targetTime: true, ...features };
   const result: QuickTask = { title: "" };
-  const words = (text.match(WORDS) ?? []).filter((word, i, all) => {
+  let timeAt = -1;
+  const words = (text.match(WORDS) ?? []).filter((word, i) => {
     const value = word.slice(1);
-    if (word[0] === "@" && value && !result.targetDate) return !(result.targetDate = parseDate(value, now));
-    // Only with minutes and right behind the date: "@tomorrow 14 people" is no time.
-    if (on.targetTime && !result.targetTime && /^\d{1,2}:\d{2}$/.test(word) && all[i - 1]?.[0] === "@" && parseDate(all[i - 1].slice(1), now)) return !(result.targetTime = parseTime(word));
+    if (word[0] === "@" && value && !result.targetDate) {
+      result.targetDate = parseDate(value, now);
+      if (result.targetDate) timeAt = i + 1;
+      return !result.targetDate;
+    }
+    // Only with minutes and right behind the date used: "@tomorrow 14 people" is no time.
+    if (i === timeAt && on.targetTime && !result.targetTime && /^\d{1,2}:\d{2}$/.test(word)) return !(result.targetTime = parseTime(word));
     if (word[0] === "%" && on.targetTime && value && !result.targetTime) return !(result.targetTime = parseTime(value));
     if (word[0] === "!" && on.priority && value && !result.priority) return !(result.priority = PRIORITY[value.toLowerCase()]);
     const related = on.category ? relatedToken(word) : undefined;

@@ -26,6 +26,7 @@ describe("parseQuick", () => {
     expect(parseQuick("a @morgen 25:00", now).title).toBe("a 25:00");
     expect(parseQuick("a @bob 14:00", now)).toEqual({ title: "a @bob 14:00" });
     expect(parseQuick("a 14:00 @morgen", now).title).toBe("a 14:00");
+    expect(parseQuick("a @morgen @12/24 14:00", now)).toEqual({ title: "a @12/24 14:00", targetDate: "2026-12-11" });
     expect(parseQuick("a @morgen 14:00", now, { priority: true, category: true, targetTime: false }).title).toBe("a 14:00");
   });
   it("leaves tokens of switched-off features in the title", () => {
