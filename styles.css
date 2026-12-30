@@ -203,15 +203,15 @@
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
 
-/* The status icon cycles the status on click. */
+/* Month view: the status icon opens the status menu; elsewhere cards have the status pill. */
 .tb-item .tb-status-bar {
   display: flex;
   align-items: flex-start;
   justify-content: center;
   flex: none;
-  width: 32px;
+  width: 26px;
   height: auto;
-  padding: 10px 0 0;
+  padding: 5px 0 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -221,7 +221,7 @@
 }
 
 .tb-item .tb-status-bar:hover { background: var(--background-modifier-hover); }
-.tb-item .tb-status-bar .svg-icon { width: 16px; height: 16px; }
+.tb-item .tb-status-bar .svg-icon { width: 14px; height: 14px; }
 
 .tb-body {
   flex: 1;
@@ -230,7 +230,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--size-4-1);
-  padding: var(--size-4-2) var(--size-4-3) var(--size-4-2) 0;
+  padding: var(--size-4-2) var(--size-4-3);
   cursor: pointer;
 }
 
@@ -798,12 +798,11 @@
 
 .tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) 0; }
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
-/* The days are narrow, so the status icon takes less room there. */
-.tb-day .tb-item .tb-status-bar { width: 26px; }
-.tb-day .tb-item .tb-status-bar .svg-icon { width: 14px; height: 14px; }
-.tb-day .tb-item.is-compact .tb-status-bar { padding-top: 5px; }
-/* No status button on the board, so the text needs its own distance to the border. */
-.tb-column .tb-item .tb-body { padding-left: var(--size-4-3); }
+/* The days are narrow: less padding on the card and in its status pill. */
+.tb-day .tb-item:not(.is-compact) .tb-body { padding-inline: var(--size-4-2); }
+.tb-day .tb-ht-pillwrap { max-width: 100%; }
+.tb-board .tb-day .tb-ht-pill { max-width: 100%; padding: 0 5px 0 19px; }
+.tb-day .tb-ht-pillwrap > span:first-child { left: 4px; }
 /* Long Related entries are cut off instead of leaving the narrow card. */
 .tb-day .tb-tags,
 .tb-day .tb-cat { max-width: 100%; }
@@ -1038,7 +1037,7 @@
 .tb-ht-pillwrap[data-status="on-hold"] { color: rgb(var(--tb-on-hold)); }
 .tb-ht-pillwrap[data-status="done"] { color: rgb(var(--tb-done)); }
 
-.tb-ht .tb-ht-pill {
+.tb-board .tb-ht-pill {
   height: 24px;
   width: auto;
   padding: 0 var(--size-4-3) 0 24px;
@@ -1071,13 +1070,11 @@
   transition: opacity 0.1s;
 }
 
-/* The timer (or done check) is the first element of the row, always visible; without it the title starts at the left edge. */
+/* The timer is the first element of the row, always visible; without it the title starts at the left edge. */
 .tb-ht-timer {
   flex: none;
   min-width: 36px;
 }
-.tb-ht-check { display: flex; justify-content: center; padding-top: 2px; font-size: var(--font-ui-medium); }
-.tb-ht-check .tb-link-check { margin: 0; }
 .tb-ht-timer .tb-timer { flex-direction: column; align-items: center; gap: 2px; font-size: var(--font-ui-xsmall); }
 .tb-ht-timer .tb-timer-btn {
   width: 32px;
@@ -1234,7 +1231,7 @@
 .tb-link-cat .svg-icon { width: 1em; height: 1em; }
 .tb-link-chip .svg-icon { color: var(--text-muted); }
 
-/* Round status icon in front of a task link and on Home, in the colour of the status. */
+/* Round status icon in front of a task link, in the colour of the status. */
 .tb-link-check {
   --tb-color: var(--tb-open);
   display: inline-flex;

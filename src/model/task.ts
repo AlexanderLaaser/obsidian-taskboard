@@ -50,10 +50,6 @@ export interface Task {
   source: string;
 }
 
-export function nextStatus(status: Status): Status {
-  return STATUSES[(STATUSES.indexOf(status) + 1) % STATUSES.length];
-}
-
 // ---------- parsing / serializing ----------
 
 const KNOWN_KEYS = new Set([

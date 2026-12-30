@@ -21,7 +21,7 @@ class CheckWidget extends WidgetType {
     return other.id === this.id && other.status === this.status;
   }
   toDOM(): HTMLElement {
-    return createCheck(this.store, this.id, this.status, true);
+    return createCheck(this.store, this.id, this.status);
   }
   ignoreEvent(): boolean {
     return true;

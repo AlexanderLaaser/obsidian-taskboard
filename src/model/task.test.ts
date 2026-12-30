@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  createTask, elapsedSeconds, fileNameFor, formatDuration, migrateTask, nextStatus, orderBetween, parseTask, serializeTask, withTitleAlias,
+  createTask, elapsedSeconds, fileNameFor, formatDuration, migrateTask, orderBetween, parseTask, serializeTask, withTitleAlias,
 } from "./task";
 
 const SAMPLE = `---
@@ -106,10 +106,6 @@ describe("helpers", () => {
     expect(fileNameFor("x".repeat(200))).toBe(`${"x".repeat(80)}.md`);
   });
 
-  it("cycles statuses", () => {
-    expect(nextStatus("open")).toBe("in-progress");
-    expect(nextStatus("done")).toBe("open");
-  });
 
   it("computes order between neighbours", () => {
     expect(orderBetween(undefined, undefined)).toBe(1000);

@@ -9,27 +9,25 @@ const PRIO_ICON: Record<Task["priority"], string> = { high: "⏫", medium: "🔼
 
 const ICON: Record<Status, string> = { open: "", "in-progress": "loader-circle", "on-hold": "pause", done: "check" };
 
-/** The round status icon in front of a task link: a click toggles done / open, with `menu` a right-click offers every status. */
-export function createCheck(store: TaskStore, id: string, status: Status, menu = false): HTMLElement {
+/** Lets the user choose a status, in a menu below `el`. */
+export function showStatusMenu(store: TaskStore, id: string, status: Status, el: HTMLElement): void {
+  const menu = new Menu();
+  for (const s of STATUSES) menu.addItem((i) => i.setTitle(STATUS_LABEL[s]).setChecked(s === status).onClick(() => store.update(id, { status: s })));
+  const { left, bottom } = el.getBoundingClientRect();
+  menu.showAtPosition({ x: left, y: bottom }, el.ownerDocument);
+}
+
+/** The round status icon in front of a task link: a click offers every status. */
+export function createCheck(store: TaskStore, id: string, status: Status): HTMLElement {
   const check = createSpan({ cls: "tb-link-check" });
   check.dataset.status = status;
-  check.title = `${STATUS_LABEL[status]} – click to ${status === "done" ? "reopen" : "mark as done"}${menu ? ", right-click for all statuses" : ""}`;
+  check.title = `Status: ${STATUS_LABEL[status]} – click to change`;
   if (ICON[status]) setIcon(check, ICON[status]);
-  const toggle = (event: Event) => {
+  check.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    store.update(id, { status: status === "done" ? "open" : "done" });
-  };
-  check.addEventListener("click", toggle);
-  if (menu) {
-    check.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const choices = new Menu();
-      for (const s of STATUSES) choices.addItem((i) => i.setTitle(STATUS_LABEL[s]).setChecked(s === status).onClick(() => store.update(id, { status: s })));
-      choices.showAtMouseEvent(event);
-    });
-  }
+    showStatusMenu(store, id, status, check);
+  });
   // Keep the editor from moving its cursor onto the widget.
   check.addEventListener("mousedown", (e) => e.preventDefault());
   return check;

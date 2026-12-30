@@ -98,7 +98,7 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
         li?.toggleClass("tb-task-item", !!current);
         a.replaceChildren(...(current?.title ? [current.title] : linkText));
         if (!current) return;
-        holder.appendChild(createCheck(plugin.store, current.id, current.status, true));
+        holder.appendChild(createCheck(plugin.store, current.id, current.status));
         label.appendChild(createLabel(plugin.app, plugin.store, current));
       };
       child.onload = () => {

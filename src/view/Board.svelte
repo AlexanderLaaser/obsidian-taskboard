@@ -90,7 +90,7 @@
             }}
             ondrop={(e) => dropOnItem(e, status, task)}
           >
-            <TaskCard {task} {store} {onopen} statusButton={false} pending={pendingIds.has(task.id)} />
+            <TaskCard {task} {store} {onopen} showStatus={false} pending={pendingIds.has(task.id)} />
           </li>
         {/each}
       </ul>
