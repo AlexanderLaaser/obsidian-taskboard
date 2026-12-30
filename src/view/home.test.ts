@@ -46,6 +46,15 @@ describe("Home done check", () => {
     }
   });
 
+  it("offers every status on right-click in notes only", () => {
+    const listeners: Record<string, (e: unknown) => void> = {};
+    vi.stubGlobal("createSpan", () => ({ dataset: {}, addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] = f) }));
+    createCheck(storeWith(false), "id", "open");
+    expect(listeners.contextmenu).toBeUndefined();
+    createCheck(storeWith(false), "id", "open", true);
+    expect(listeners.contextmenu).toBeDefined();
+  });
+
   it("is absent with time tracking on, where the timer stays", () => {
     expect(row(true, "open")).toContain("tb-timer-btn");
     expect(row(true, "open")).not.toContain("tb-ht-check");

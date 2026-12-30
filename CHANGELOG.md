@@ -9,7 +9,8 @@
 - The current task title is shown on task links (reading view and Live Preview, whatever the link text says), in Obsidian's file explorer, and in the tab and headings of an opened task file. Display only; rename fields still show the file name.
 - Task files carry their title in the standard `aliases` property, so the quick switcher and `[[` find them by title. Your own aliases stay (a list with comments or in an unusual YAML notation is left untouched); existing files get theirs with their next save.
 - Claude Code skill: same file names, ids and aliases as the plugin.
-- Status and Related next to task links in notes have the same font size as the text, and "In Progress" is a stronger orange everywhere.
+- Task links in notes: the round icon in front shows the status in its colour, as on Home, and replaces the status label behind the link. Click = done / reopen, right-click = choose any status. Related has the same font size as the text.
+- "In Progress" is a stronger orange on Home and in the task dialog.
 - **Related** replaces Category: a list of customers, projects, notes (wikilinks, clickable) and tags per task, with suggestions, chips and a multi-select context menu. Quick add takes `#Word`, `#"Two words"` and `#[[Note]]`, several per line. Existing task files are not migrated: `category` is shown as Related and only replaced when you change it. The Category feature setting now controls Related.
 - Related in the task dialog works like a list property: Obsidian's suggestion list, plain text or note links; links are underlined and clickable, there and on the board.
 - Claude Code skill: `--related` (repeatable) replaces `--category`; values are no longer capitalised.
