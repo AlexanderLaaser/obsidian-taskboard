@@ -4,7 +4,7 @@
 .tb-link-check {
   --tb-open: 128, 128, 128;
   --tb-alert: var(--color-red-rgb);
-  --tb-in-progress: var(--color-orange-rgb);
+  --tb-in-progress: 217, 108, 70; /* terracotta, the one status colour not taken from the theme */
   --tb-on-hold: var(--color-blue-rgb);
   --tb-done: var(--color-green-rgb);
   /* A tint of the text colour: lighter than the page in dark themes, darker in light ones. */
@@ -63,14 +63,14 @@
   margin: calc(-1 * var(--size-4-2)) calc(-1 * var(--size-4-2)) var(--size-4-2);
   padding: var(--size-4-2) var(--size-4-3);
   border-radius: calc(var(--radius-m) - 1px) calc(var(--radius-m) - 1px) 0 0;
-  background: rgba(var(--column-color), 0.2);
+  background: rgba(var(--column-color), 0.35);
   font-weight: 600;
 }
-/* Same strength as the status pills. */
-.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.5); }
-.tb-column.status-in-progress .tb-column-count { color: inherit; }
+/* Same strength as the status pills; the colours differ in brightness, so equal numbers would not look equal. */
+.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.8); }
+.tb-column.status-on-hold .tb-column-head { background: rgba(var(--column-color), 0.45); }
 
-.tb-column-count { color: var(--text-muted); font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
+.tb-column-count { font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
 
 
 .tb-column-add {
@@ -202,9 +202,17 @@
 .tb-item.status-on-hold { --tb-color: var(--tb-on-hold); }
 .tb-item.status-done { --tb-color: var(--tb-done); }
 
-/* Overdue: the whole card turns red, on every view. */
+/* A light tint of the status colour; open cards keep the neutral grey. */
+.tb-item.status-in-progress,
+.tb-ht.status-in-progress { background-color: rgba(232, 125, 60, 0.28); } /* more yellow than the pill, to stay apart from overdue */
+.tb-item.status-on-hold,
+.tb-ht.status-on-hold { background-color: rgba(var(--tb-on-hold), 0.16); }
+.tb-item.status-done,
+.tb-ht.status-done { background-color: rgba(var(--tb-done), 0.16); }
+
+/* Overdue: the whole card turns red, on every view; stronger than the status tints, as terracotta is close to red. */
 .tb-item.is-overdue,
-.tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.12); }
+.tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.28); }
 
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
@@ -426,10 +434,10 @@
   content: "";
 }
 
-.tb-modal .tb-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.5); color: var(--text-normal); }
-.tb-modal .tb-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
-.tb-modal .tb-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="open"] { background: rgba(var(--tb-open), 0.35); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.8); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.45); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="done"] { background: rgba(var(--tb-done), 0.35); color: var(--text-normal); }
 
 .tb-modal .tb-pill.is-plain {
   background: var(--background-modifier-hover);
@@ -1009,11 +1017,8 @@
 .tb-ht-pillwrap { position: relative; display: inline-flex; align-items: center; }
 .tb-ht-pillwrap > span:first-child { position: absolute; left: 7px; display: flex; pointer-events: none; z-index: 1; }
 .tb-ht-pillwrap .svg-icon { width: 13px; height: 13px; }
-.tb-ht-pillwrap[data-status="open"] { color: rgb(var(--tb-open)); }
-/* Orange on the strong orange would be hard to see. */
-.tb-ht-pillwrap[data-status="in-progress"] { color: var(--text-normal); }
-.tb-ht-pillwrap[data-status="on-hold"] { color: rgb(var(--tb-on-hold)); }
-.tb-ht-pillwrap[data-status="done"] { color: rgb(var(--tb-done)); }
+/* The status colour would be hard to see on its own fill. */
+.tb-ht-pillwrap { color: var(--text-normal); }
 
 .tb-board .tb-ht-pill {
   height: 24px;
@@ -1029,10 +1034,15 @@
   cursor: pointer;
 }
 
-.tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.5); color: var(--text-normal); }
-.tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
-.tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
+.tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.35); color: var(--text-normal); }
+.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.8); color: var(--text-normal); }
+.tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.45); color: var(--text-normal); }
+.tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.35); color: var(--text-normal); }
+/* The light grey text of dark themes is too weak on the bright orange. */
+.theme-dark .tb-column.status-in-progress .tb-column-head,
+.theme-dark .tb-modal .tb-pill[data-status="in-progress"],
+.theme-dark .tb-ht-pillwrap[data-status="in-progress"],
+.theme-dark .tb-ht-pill[data-status="in-progress"] { color: #fff; }
 
 /* The move buttons float over the top right corner, so text fields can use the full row width. */
 .tb-ht-actions {
@@ -1153,11 +1163,13 @@
 .tb-cat {
   --tb-cat-fg: hsl(245 45% 42%);
   color: var(--tb-cat-fg);
-  background: hsl(245 70% 60% / 0.13);
-  border-color: hsl(245 70% 60% / 0.35);
+  /* Opaque, so the purple is the same on every card colour. */
+  --tb-cat-bg: color-mix(in srgb, hsl(245 70% 60%) 32%, var(--background-primary));
+  background: var(--tb-cat-bg);
+  border-color: hsl(245 70% 60% / 0.6);
   font-weight: var(--font-semibold);
 }
-.theme-dark .tb-cat { --tb-cat-fg: hsl(245 85% 78%); }
+.theme-dark .tb-cat { --tb-cat-fg: hsl(245 90% 84%); }
 
 /* Long descriptions are clipped with a soft fade and can be expanded. */
 .tb-ht-clip.is-collapsed { max-height: 9em; overflow: hidden; }
@@ -1246,7 +1258,7 @@ li.tb-task-item { list-style: none; }
 /* Related chips: one wrapper per entry that adds no box of its own. */
 .tb-item .tb-related, .tb-ht .tb-related { display: contents; }
 .tb-link-cat.tb-related-link { height: auto; }
-button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: hsl(245 70% 60% / 0.13); box-shadow: none; cursor: pointer; text-decoration: underline; }
+button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: var(--tb-cat-bg); box-shadow: none; cursor: pointer; text-decoration: underline; }
 /* In the dialog: one field like a list property, with chips as high as the status pill. */
 .tb-prop-value.tb-related-field { flex-wrap: wrap; border-radius: 14px; cursor: text; }
 .tb-related-field:hover { background: var(--background-modifier-hover); }

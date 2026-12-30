@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Home, Planner and Board: cards have a light background in the colour of their status (In Progress orange, On Hold blue, Done green); open cards stay grey, overdue ones red.
+- The status colours of pills and column heads are stronger, and In Progress is a terracotta orange, the same in every theme.
+- Related pills have a stronger fill, so they stand out on the coloured cards.
+
 ## 1.3.0
 
 - **Target date** and **target time** are now called **Due date** and **Due time**. The properties in the files stay `targetDate` and `targetTime`.
