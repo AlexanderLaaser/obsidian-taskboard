@@ -87,3 +87,11 @@ describe("New task button", () => {
     vi.useRealTimers();
   });
 });
+
+describe("Search button", () => {
+  it("sits in the shared tab row right before New task", () => {
+    const body = html(TaskBoard, { store: storeWith(true), onopen: () => {}, oncreate: () => {}, onsearch: () => {} });
+    const tabs = body.slice(body.indexOf("<nav"), body.indexOf("</nav>"));
+    expect(tabs).toMatch(/<button class="tb-tabs-search" title="Search tasks" aria-label="Search tasks">.*?<\/button>\s*<button class="tb-tabs-new"/);
+  });
+});

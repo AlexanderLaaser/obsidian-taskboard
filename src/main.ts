@@ -9,6 +9,7 @@ import { createTaskFromEditor, registerTaskLinks } from "./noteLinks";
 import { registerAutoConvert } from "./autoConvert";
 import { TaskStore } from "./store";
 import { RestoreModal } from "./view/RestoreModal";
+import { SearchModal } from "./view/SearchModal";
 import { TaskModal } from "./view/TaskModal";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
@@ -46,6 +47,11 @@ export default class TaskPlugin extends Plugin {
       id: "new-task",
       name: "New task",
       callback: () => new TaskModal(this.app, this.store, null).open(),
+    });
+    this.addCommand({
+      id: "search-tasks",
+      name: "Search tasks",
+      callback: () => new SearchModal(this.app, this.store).open(),
     });
     this.addCommand({
       id: "restore-deleted-task",

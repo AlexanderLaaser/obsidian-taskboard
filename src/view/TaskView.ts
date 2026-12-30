@@ -1,5 +1,6 @@
 import { ItemView, WorkspaceLeaf } from "obsidian";
 import { mount, unmount } from "svelte";
+import { SearchModal } from "./SearchModal";
 import TaskBoard from "./TaskBoard.svelte";
 import { TaskModal } from "./TaskModal";
 import type { NewTaskInit } from "./dnd";
@@ -53,6 +54,7 @@ export class TaskView extends ItemView {
         store,
         onopen: (id: string) => new TaskModal(this.app, store, id).open(),
         oncreate: (init: NewTaskInit) => new TaskModal(this.app, store, null, init).open(),
+        onsearch: () => new SearchModal(this.app, store).open(),
       },
     });
   }
