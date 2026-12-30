@@ -1224,7 +1224,14 @@
   margin-left: var(--size-4-2);
   vertical-align: baseline;
 }
-.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; font-size: inherit; }
+.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; font-size: inherit; line-height: 1.5; padding: 0 var(--size-4-3); border-radius: 999px; }
+/* The chip sits on the line by its text, not by its icon, so both are centred on the line. */
+.tb-link-chip > span:last-child,
+.tb-link-cat > span:last-child { align-self: baseline; }
+.tb-link-chip > span:has(> .svg-icon) { display: flex; }
+.tb-link-chip .svg-icon,
+.tb-link-cat .svg-icon { width: 1em; height: 1em; }
+.tb-link-chip .svg-icon { color: var(--text-muted); }
 
 /* Round status icon in front of a task link and on Home, in the colour of the status. */
 .tb-link-check {

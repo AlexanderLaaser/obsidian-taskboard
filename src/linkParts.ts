@@ -39,10 +39,11 @@ export function createCheck(store: TaskStore, id: string, status: Status, menu =
 export const labelKey = (t: Task, f: Features): string =>
   [t.targetDate, f.targetTime && t.targetTime, f.priority && t.priority, f.category && JSON.stringify(t.related)].join("|");
 
-function chip(parent: HTMLElement, icon: string, text: string, title: string): void {
+/** Date and/or time, with the icon of the Due date property. */
+function dueChip(parent: HTMLElement, text: string, title: string): void {
   const el = parent.createSpan({ cls: "tb-link-chip", title });
-  el.createSpan({ text: icon });
-  if (text) el.createSpan({ text });
+  setIcon(el.createSpan(), "calendar-clock");
+  el.createSpan({ text });
 }
 
 /** Opens the note of a Related wikilink. False when it is in another vault: opening it here would create an empty note. */
@@ -87,9 +88,9 @@ export function createLabel(app: App, store: TaskStore, task: Task): HTMLElement
   const wrap = createSpan({ cls: "tb-link-label" });
   const f = store.features;
   const time = f.targetTime ? task.targetTime : "";
-  if (task.targetDate) chip(wrap, "📅", [formatGerman(task.targetDate), time].filter(Boolean).join(" "), time ? "Due date and time" : "Due date");
-  else if (time) chip(wrap, "⏰", time, "Time");
-  if (f.priority) chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`);
+  if (task.targetDate) dueChip(wrap, [formatGerman(task.targetDate), time].filter(Boolean).join(" "), time ? "Due date and time" : "Due date");
+  else if (time) dueChip(wrap, time, "Time");
+  if (f.priority) wrap.createSpan({ cls: "tb-link-chip", text: PRIO_ICON[task.priority], title: `${PRIORITY_LABEL[task.priority]} priority` });
   // Same look as the chips on the board.
   for (const entry of f.category ? task.related : []) {
     wrap.appendChild(createRelatedChip(app, store, task, entry)).addClass("tb-link-cat");
