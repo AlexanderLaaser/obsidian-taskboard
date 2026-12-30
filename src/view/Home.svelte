@@ -76,7 +76,7 @@
       <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} postpone={() => moveToTomorrow(task.id)} />
     {:else}
       <div class="tb-home-empty">
-        {total > 0 ? "All done for today. Nice work!" : "Nothing planned for today. Add one with New task or pull one from your backlog."}
+        {total > 0 ? "All done for today. Nice work!" : "Nothing planned for today. Add one with the plus button or pull one from your backlog."}
       </div>
     {/each}
   </section>
