@@ -98,7 +98,7 @@ It replaces the former `category` field. Existing files are not migrated: an old
 
 ## Quick add
 
-In `[] Title` (or `-[] Title`) + Enter (and in *Create task from selection*) you can add fields to the line: `@date` (e.g. `@2026-12-24`, `@24.12.`, `@12/24/2026`, `@tomorrow`), `%time` (e.g. `%14:30`, `%9`), `!high` / `!medium` / `!low` (or `!h`, `!m`, `!l`) and `#Word`, `#"Two words"` or `#[[Note name]]` for related entries (several per line). Example: `[] Write offer @24.12. %14:00 !high #Client #[[Project plan]]`. Missing or unrecognised tokens are ignored.
+In `[] Title` (or `-[] Title`) + Enter (and in *Create task from selection*) you can add fields to the line: `@date` (e.g. `@2026-12-24`, `@24.12.`, `@12/24/2026`, `@tomorrow`), optionally with a time right behind it (`@tomorrow 14:30`), `%time` for a time on its own (e.g. `%14:30`, `%9`), `!high` / `!medium` / `!low` (or `!h`, `!m`, `!l`) and `#Word`, `#"Two words"` or `#[[Note name]]` for related entries (several per line). Example: `[] Write offer @24.12. 14:00 !high #Client #[[Project plan]]`. Missing or unrecognised tokens are ignored.
 
 Without Enter: finished `[] …` lines are converted automatically shortly after the note changes, for example when a voice or sync tool writes them. The line with the cursor is left alone while you type. Switch this off under *Settings → Convert task lines automatically*.
 

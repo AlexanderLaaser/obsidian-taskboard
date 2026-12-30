@@ -439,6 +439,27 @@
   opacity: 0.6;
 }
 
+.tb-when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+}
+
+/* The browser highlights the focused segment itself; an own background would split the control. */
+.tb-modal .tb-when .tb-field {
+  background: transparent;
+}
+
+.tb-when-part {
+  display: flex;
+  align-items: center;
+}
+
+.tb-when-part + .tb-when-part {
+  border-left: 1px solid var(--background-modifier-border);
+}
+
 .tb-page-divider {
   height: 1px;
   margin: var(--size-4-4) 0;

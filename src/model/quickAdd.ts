@@ -48,15 +48,17 @@ export function parseTime(text: string): string | undefined {
 }
 
 /**
- * Reads "@date", "%time", "!priority" and "#related" tokens out of a task line. Tokens that are not
+ * Reads "@date", "@date HH:MM", "%time", "!priority" and "#related" tokens out of a task line. Tokens that are not
  * understood, or whose feature is switched off, stay in the title; a missing token leaves its field unset.
  */
 export function parseQuick(text: string, now: Date = new Date(), features?: Pick<Features, "priority" | "category" | "targetTime">): QuickTask {
   const on = { priority: true, category: true, targetTime: true, ...features };
   const result: QuickTask = { title: "" };
-  const words = (text.match(WORDS) ?? []).filter((word) => {
+  const words = (text.match(WORDS) ?? []).filter((word, i, all) => {
     const value = word.slice(1);
     if (word[0] === "@" && value && !result.targetDate) return !(result.targetDate = parseDate(value, now));
+    // Only with minutes and right behind the date: "@tomorrow 14 people" is no time.
+    if (on.targetTime && !result.targetTime && /^\d{1,2}:\d{2}$/.test(word) && all[i - 1]?.[0] === "@" && parseDate(all[i - 1].slice(1), now)) return !(result.targetTime = parseTime(word));
     if (word[0] === "%" && on.targetTime && value && !result.targetTime) return !(result.targetTime = parseTime(value));
     if (word[0] === "!" && on.priority && value && !result.priority) return !(result.priority = PRIORITY[value.toLowerCase()]);
     const related = on.category ? relatedToken(word) : undefined;

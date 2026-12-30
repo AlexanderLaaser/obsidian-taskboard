@@ -11,7 +11,7 @@ const { elements, element } = vi.hoisted(() => {
     el.createDiv = () => element();
     el.createSpan = () => element("span");
     el.createEl = (t: string) => element(t);
-    el.hide = el.addClass = el.empty = el.setText = el.focus = () => {};
+    el.hide = el.toggle = el.addClass = el.empty = el.setText = el.focus = () => {};
     elements.push(el);
     return el;
   };
