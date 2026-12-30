@@ -439,6 +439,42 @@
   opacity: 0.6;
 }
 
+.tb-when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+}
+
+/* The browser highlights the focused segment itself; an own background would split the control. */
+.tb-modal .tb-when .tb-field {
+  background: transparent;
+  box-shadow: none;
+}
+
+.tb-when:focus-within {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.tb-when-part {
+  display: flex;
+  align-items: center;
+}
+
+.tb-when-part + .tb-when-part {
+  border-left: 1px solid var(--background-modifier-border);
+}
+
+/* Too narrow for date and time beside the label: the control moves below it. */
+@media (max-width: 500px) {
+  .tb-prop:has(.tb-when) {
+    flex-wrap: wrap;
+  }
+  .tb-prop:has(.tb-when) .tb-prop-value {
+    flex-basis: 100%;
+  }
+}
+
 .tb-page-divider {
   height: 1px;
   margin: var(--size-4-4) 0;
@@ -982,12 +1018,10 @@
 .tb-at {
   display: inline-block;
   margin-right: 0.45em;
-  font-size: 0.8em;
   font-weight: var(--font-semibold);
   font-variant-numeric: tabular-nums;
   color: var(--text-accent);
   text-decoration: none;
-  vertical-align: 0.08em;
 }
 
 /* Time tracking */

@@ -72,7 +72,7 @@ export function createRelatedChip(app: App, store: TaskStore, task: Task, entry:
 
 /**
  * Status label (coloured by status; every click moves on to the next status), followed by small chips
- * for date and time (when set), priority (one icon per level) and one per Related entry. Fields whose
+ * for date and time (one chip, when set), priority (one icon per level) and one per Related entry. Fields whose
  * feature is switched off in the settings are not shown.
  */
 export function createLabel(app: App, store: TaskStore, task: Task): HTMLElement {
@@ -86,9 +86,10 @@ export function createLabel(app: App, store: TaskStore, task: Task): HTMLElement
     event.stopPropagation();
     store.update(id, { status: nextStatus(status) });
   });
-  if (task.targetDate) chip(wrap, "📅", formatGerman(task.targetDate), "Target date");
   const f = store.features;
-  if (f.targetTime && task.targetTime) chip(wrap, "⏰", task.targetTime, "Time");
+  const time = f.targetTime ? task.targetTime : "";
+  if (task.targetDate) chip(wrap, "📅", [formatGerman(task.targetDate), time].filter(Boolean).join(" "), time ? "Target date and time" : "Target date");
+  else if (time) chip(wrap, "⏰", time, "Time");
   if (f.priority) chip(wrap, PRIO_ICON[task.priority], "", `${PRIORITY_LABEL[task.priority]} priority`);
   // Same look as the chips on the board.
   for (const entry of f.category ? task.related : []) {

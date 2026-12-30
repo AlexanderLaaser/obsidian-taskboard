@@ -175,29 +175,28 @@ export class TaskModal extends Modal {
       }
     });
 
-    // Target date
-    const dateWrap = row("calendar", "Target date");
-    const date = dateWrap.createEl("input", { cls: "tb-field", type: "date" });
-    date.value = this.draft.targetDate;
-    date.addEventListener("change", () => this.set({ targetDate: date.value }));
-    const clear = dateWrap.createEl("button", { cls: "clickable-icon tb-prop-clear", attr: { "aria-label": "Clear date (back to backlog)" } });
-    setIcon(clear, "x");
-    clear.addEventListener("click", () => {
-      date.value = "";
-      this.set({ targetDate: "" });
-    });
-
-    // Target time: optional, independent of the date
-    const timeWrap = row("clock", "Target time", features.targetTime);
-    const time = timeWrap.createEl("input", { cls: "tb-field", type: "time" });
-    time.value = this.draft.targetTime;
-    time.addEventListener("change", () => this.set({ targetTime: time.value }));
-    const clearTime = timeWrap.createEl("button", { cls: "clickable-icon tb-prop-clear", attr: { "aria-label": "Clear time" } });
-    setIcon(clearTime, "x");
-    clearTime.addEventListener("click", () => {
-      time.value = "";
-      this.set({ targetTime: "" });
-    });
+    // Target date and time share one control; the time stays optional and independent of the date.
+    const when = row("calendar-clock", "Target date").createDiv({ cls: "tb-when" });
+    const whenPart = (type: "date" | "time", key: "targetDate" | "targetTime", label: string, clearLabel: string) => {
+      const part = when.createDiv({ cls: "tb-when-part" });
+      const input = part.createEl("input", { cls: "tb-field", type, attr: { "aria-label": label } });
+      input.value = this.draft[key];
+      const clear = part.createEl("button", { cls: "clickable-icon tb-prop-clear", attr: { "aria-label": clearLabel } });
+      setIcon(clear, "x");
+      const save = () => {
+        clear.toggle(input.value !== "");
+        this.set({ [key]: input.value });
+      };
+      clear.toggle(input.value !== "");
+      input.addEventListener("change", save);
+      clear.addEventListener("click", () => {
+        input.value = "";
+        save();
+        input.focus();
+      });
+    };
+    whenPart("date", "targetDate", "Target date", "Clear date (back to backlog)");
+    if (features.targetTime) whenPart("time", "targetTime", "Target time", "Clear time");
 
     // Vault
     const vaults = this.store.vaults();
