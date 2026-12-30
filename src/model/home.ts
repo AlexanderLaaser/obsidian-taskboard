@@ -24,17 +24,20 @@ export interface HomeData {
 
 export const OVERDUE_LIMIT = 3;
 
+/** Planned for an earlier day and not done. */
+export const isOverdue = (t: Pick<Task, "targetDate" | "status">, todayKey: string): boolean => t.targetDate !== "" && t.targetDate < todayKey && t.status !== "done";
+
 export function buildHome(tasks: Task[], todayKey: string, tomorrowKey: string, suggestionCount = 5): HomeData {
   const open = (t: Task) => t.status !== "done";
   const overdueAll = tasks
-    .filter((t) => t.targetDate !== "" && t.targetDate < todayKey && open(t))
+    .filter((t) => isOverdue(t, todayKey))
     .sort((a, b) => b.targetDate.localeCompare(a.targetDate) || byPriority(a, b));
   return {
     overdue: overdueAll.slice(0, OVERDUE_LIMIT),
     overdueAll,
     today: tasks.filter((t) => t.targetDate === todayKey && open(t)).sort(byPriority),
     doneToday: tasks.filter((t) => t.targetDate === todayKey && !open(t)).sort(byPriority),
-    alsoInProgress: tasks.filter((t) => t.status === "in-progress" && t.targetDate !== todayKey && !(t.targetDate !== "" && t.targetDate < todayKey)).sort(byPriority),
+    alsoInProgress: tasks.filter((t) => t.status === "in-progress" && t.targetDate !== todayKey && !isOverdue(t, todayKey)).sort(byPriority),
     tomorrow: tasks.filter((t) => t.targetDate === tomorrowKey).sort(byPriority),
     suggestions: tasks
       .filter((t) => t.targetDate === "" && open(t))

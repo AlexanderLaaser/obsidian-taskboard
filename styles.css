@@ -1,9 +1,20 @@
+/* Colours come from the active theme. Open is neutral, so red only means overdue or high priority. */
+.tb-board,
+.modal.tb-modal,
+.tb-link-badge,
+.tb-link-check {
+  --tb-open: 128, 128, 128;
+  --tb-alert: var(--color-red-rgb);
+  --tb-in-progress: var(--color-orange-rgb);
+  --tb-on-hold: var(--color-blue-rgb);
+  --tb-done: var(--color-green-rgb);
+  /* Cards are filled with the grey of the tab bar. */
+  --tb-card: var(--background-modifier-hover);
+}
+/* On white the full grey is too heavy for whole cards. */
+.theme-light .tb-board { --tb-card: color-mix(in srgb, var(--background-modifier-hover) 55%, transparent); }
+
 .tb-board {
-  --tb-open: 229, 83, 75;
-  --tb-timer: 16, 163, 127;
-  --tb-in-progress: 245, 159, 0;
-  --tb-on-hold: 66, 133, 244;
-  --tb-done: 52, 168, 83;
   padding: var(--size-4-2);
   height: 100%;
   box-sizing: border-box;
@@ -32,9 +43,8 @@
   flex-direction: column;
   min-height: 0;
   padding: var(--size-4-2);
+  border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m);
-  background: var(--background-secondary);
-  border-top: 3px solid rgb(var(--column-color));
 }
 
 .tb-column.status-open { --column-color: var(--tb-open); }
@@ -54,12 +64,10 @@
   font-weight: 600;
 }
 
-.tb-column-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgb(var(--column-color));
-}
+.tb-column-icon { display: flex; color: rgb(var(--column-color)); }
+.tb-column-icon .svg-icon { width: 16px; height: 16px; }
+.tb-column-count { color: var(--text-muted); font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
+
 
 .tb-column-add {
   margin-left: auto;
@@ -84,6 +92,16 @@
   overflow-y: auto;
 }
 
+.tb-column .tb-column-list { gap: var(--size-4-2); }
+
+/* Easier to hit than the bare plus sign. */
+.tb-board .tb-column-add,
+.tb-board .tb-day-add {
+  min-width: 24px;
+  min-height: 24px;
+  justify-content: center;
+}
+
 @container (max-width: 760px) {
   .tb-columns {
     grid-template-columns: repeat(4, 240px);
@@ -94,6 +112,7 @@
 .tb-tabs {
   container-type: inline-size;
   display: flex;
+  align-items: center;
   gap: var(--size-4-1);
   margin-bottom: var(--size-4-3);
 }
@@ -119,9 +138,31 @@
   .tb-board .tb-tabs button:not(.clickable-icon) { padding-inline: var(--size-4-2); }
 }
 
-.tb-tabs button.is-active {
+.tb-tabs .tb-tabs-new {
   background: var(--interactive-accent);
   color: var(--text-on-accent);
+}
+
+.tb-tabs .tb-tabs-new:hover { background: var(--interactive-accent-hover); }
+
+/* Segmented control: one group, the active part is raised. */
+.tb-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-m);
+  background: var(--background-modifier-hover);
+}
+.tb-board .tb-seg button { height: 28px; border-radius: var(--radius-s); background: transparent; box-shadow: none; color: var(--text-muted); }
+.tb-board .tb-seg button:hover { color: var(--text-normal); }
+.tb-board .tb-seg button.is-active { background: var(--background-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); color: var(--text-normal); font-weight: var(--font-medium); }
+.theme-dark .tb-board .tb-seg button.is-active { background: var(--background-modifier-active-hover); }
+.tb-tabs button.is-active .svg-icon { color: var(--text-accent); }
+
+.tb-board button:focus-visible,
+.tb-board [role="button"]:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
 }
 
 .tb-empty {
@@ -143,36 +184,45 @@
   align-items: stretch;
   border-radius: var(--radius-m);
   overflow: hidden;
-  background: rgba(var(--tb-color), 0.16);
+  border: 1px solid rgba(var(--tb-color), 0.5);
+  background: var(--tb-card);
 }
+
+.tb-item:hover { border-color: rgba(var(--tb-color), 0.8); }
 
 .tb-item.status-open { --tb-color: var(--tb-open); }
 .tb-item.status-in-progress { --tb-color: var(--tb-in-progress); }
 .tb-item.status-on-hold { --tb-color: var(--tb-on-hold); }
 .tb-item.status-done { --tb-color: var(--tb-done); }
-/* The board column already shows the status, so the card body stays neutral; only the status strip is coloured. */
-.tb-item.is-neutral { background: var(--background-modifier-hover); }
-.tb-item.is-neutral .tb-body:hover { background: var(--background-modifier-active-hover); }
+
+/* Overdue: the whole card turns red, on every view. */
+.tb-item.is-overdue,
+.tb-ht.is-overdue { border-color: rgba(var(--tb-alert), 0.45); background: rgba(var(--tb-alert), 0.12); }
+.tb-item.is-overdue:hover,
+.tb-ht.is-overdue:hover { border-color: rgba(var(--tb-alert), 0.7); background: rgba(var(--tb-alert), 0.12); }
 
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
 
-/* Status is shown by the colour; the left strip cycles it on click. */
+/* The status icon cycles the status on click. */
 .tb-item .tb-status-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   flex: none;
-  width: 8px;
+  width: 32px;
   height: auto;
-  padding: 0;
+  padding: 10px 0 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: rgb(var(--tb-color));
+  background: transparent;
+  color: rgb(var(--tb-color));
   cursor: pointer;
 }
 
-.tb-item .tb-status-bar:hover {
-  filter: brightness(0.9);
-}
+.tb-item .tb-status-bar:hover { background: var(--background-modifier-hover); }
+.tb-item .tb-status-bar .svg-icon { width: 16px; height: 16px; }
 
 .tb-body {
   flex: 1;
@@ -181,19 +231,16 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--size-4-1);
-  padding: var(--size-4-2) var(--size-4-3);
+  padding: var(--size-4-2) var(--size-4-3) var(--size-4-2) 0;
   cursor: pointer;
 }
 
-.tb-body:hover {
-  background: rgba(var(--tb-color), 0.12);
-}
 
 .tb-title {
   max-width: 100%;
   text-align: left;
   font-size: calc(var(--font-ui-medium) - 1px);
-  font-weight: var(--font-bold);
+  font-weight: var(--font-medium);
   overflow-wrap: anywhere;
 }
 
@@ -204,9 +251,9 @@
 
 .tb-tags {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--size-4-1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-4-1) var(--size-4-2);
 }
 
 .tb-tag {
@@ -218,10 +265,10 @@
   padding: 0 var(--size-4-2);
 }
 
-.tb-tag.tb-priority { font-weight: var(--font-semibold); }
-.tb-priority.priority-high { color: rgb(var(--tb-open)); border-color: rgba(var(--tb-open), 0.5); background: rgba(var(--tb-open), 0.12); }
-.tb-priority.priority-medium { color: rgb(var(--tb-in-progress)); border-color: rgba(var(--tb-in-progress), 0.5); background: rgba(var(--tb-in-progress), 0.12); }
-.tb-priority.priority-low { color: var(--text-muted); background: var(--background-modifier-hover); }
+/* Priority is quiet text; only high stands out. */
+.tb-tag.tb-priority { padding: 0; border: 0; background: none; }
+.tb-tag.tb-priority.priority-high { color: var(--text-normal); font-weight: var(--font-medium); }
+.tb-priority.priority-high .svg-icon { color: rgb(var(--tb-alert)); }
 
 .tb-vault {
   font-style: italic;
@@ -257,10 +304,6 @@
 /* ---------- Task page (modal) ---------- */
 
 .modal.tb-modal {
-  --tb-open: 229, 83, 75;
-  --tb-in-progress: 245, 159, 0;
-  --tb-on-hold: 66, 133, 244;
-  --tb-done: 52, 168, 83;
   width: min(1000px, 94vw);
   height: 90vh;
   max-height: 90vh;
@@ -397,22 +440,10 @@
   content: "";
 }
 
-.tb-modal .tb-pill[data-status="open"] {
-  background: rgba(var(--tb-open), 0.2);
-  color: rgb(var(--tb-open));
-}
-.tb-modal .tb-pill[data-status="in-progress"] {
-  background: rgba(var(--tb-in-progress), 0.2);
-  color: rgb(var(--tb-in-progress));
-}
-.tb-modal .tb-pill[data-status="on-hold"] {
-  background: rgba(var(--tb-on-hold), 0.2);
-  color: rgb(var(--tb-on-hold));
-}
-.tb-modal .tb-pill[data-status="done"] {
-  background: rgba(var(--tb-done), 0.2);
-  color: rgb(var(--tb-done));
-}
+.tb-modal .tb-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
 .tb-modal .tb-pill.is-plain {
   background: var(--background-modifier-hover);
@@ -422,14 +453,7 @@
 .tb-modal .tb-pill.is-vault { padding: 0 var(--size-4-2); font-style: italic; font-weight: normal; color: var(--text-muted); }
 .tb-modal .tb-pill.is-vault:not(:hover) { background: transparent; }
 
-.tb-modal .tb-pill[data-priority="high"] {
-  background: rgba(var(--tb-open), 0.2);
-  color: rgb(var(--tb-open));
-}
-.tb-modal .tb-pill[data-priority="medium"] {
-  background: rgba(var(--tb-in-progress), 0.2);
-  color: rgb(var(--tb-in-progress));
-}
+.tb-modal .tb-pill[data-priority="high"] { background: rgba(var(--tb-alert), 0.2); }
 .tb-modal .tb-pill[data-priority="low"] {
   color: var(--text-muted);
 }
@@ -532,16 +556,18 @@
   margin-bottom: var(--size-4-3);
 }
 
-.tb-seg,
 .tb-nav {
   display: flex;
   gap: 2px;
 }
 
-.tb-plan-toolbar button.is-active {
-  background: var(--interactive-accent);
-  color: var(--text-on-accent);
-}
+.tb-board .tb-nav button,
+.tb-board .tb-plan-backlog-toggle { background: transparent; box-shadow: none; }
+.tb-board .tb-plan-backlog-toggle { color: var(--text-muted); }
+.tb-board .tb-nav button:hover,
+.tb-board .tb-plan-backlog-toggle:hover { background: var(--background-modifier-hover); }
+.tb-board .tb-plan-backlog-toggle.is-active { background: var(--background-modifier-active-hover); color: var(--text-normal); }
+
 
 .tb-plan-label {
   flex: 1;
@@ -626,7 +652,7 @@
   flex-direction: column;
   gap: var(--size-4-1);
   min-height: 0;
-  padding: var(--size-4-1);
+  padding: var(--size-4-2);
   border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m);
 }
@@ -642,10 +668,8 @@
 }
 
 .tb-day.is-muted { opacity: 0.55; }
+.tb-day.is-weekend { background: var(--background-secondary); }
 .tb-day.is-today { border-color: var(--interactive-accent); }
-.tb-day.is-weekend {
-  background: var(--background-secondary);
-}
 .tb-day.is-over { background: var(--background-modifier-hover); }
 
 .tb-day-head {
@@ -657,7 +681,10 @@
 }
 
 .tb-day.is-today .tb-day-label {
-  color: var(--interactive-accent);
+  padding: 1px var(--size-4-2);
+  border-radius: 999px;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
   font-weight: var(--font-semibold);
 }
 
@@ -674,10 +701,10 @@
   gap: var(--size-4-1);
 }
 
-.tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2); }
+.tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) 0; }
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
-.tb-item.is-compact .tb-vault { display: none; }
-.tb-item.is-compact .tb-status-bar { width: 6px; }
+.tb-item.is-compact .tb-status-bar { width: 24px; padding-top: 5px; }
+.tb-item.is-compact .tb-status-bar .svg-icon { width: 14px; height: 14px; }
 
 .tb-day .tb-item .tb-title {
   font-size: var(--font-ui-small);
@@ -758,7 +785,6 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--size-4-2);
-  border-bottom: 1px solid var(--background-modifier-border);
 }
 
 .tb-home-section-head h3 {
@@ -767,9 +793,7 @@
   color: var(--text-normal);
 }
 
-.tb-home-section-head h3.is-overdue {
-  color: rgb(var(--tb-open));
-}
+.tb-home-section-head h3.is-overdue { color: var(--text-error); }
 
 .tb-link.tb-link {
   height: auto;
@@ -807,10 +831,9 @@
   gap: var(--size-4-3);
   padding: var(--size-4-3) var(--size-4-4);
   margin-bottom: var(--size-4-2);
-  border: 1px solid var(--background-modifier-border);
-  border-left: 4px solid rgb(var(--tb-color));
+  border: 1px solid rgba(var(--tb-color), 0.5);
   border-radius: var(--radius-m);
-  background: var(--background-primary);
+  background: var(--tb-card);
 }
 
 .tb-ht.status-open { --tb-color: var(--tb-open); }
@@ -818,9 +841,7 @@
 .tb-ht.status-on-hold { --tb-color: var(--tb-on-hold); }
 .tb-ht.status-done { --tb-color: var(--tb-done); }
 
-.tb-ht:hover {
-  background: rgba(var(--tb-color), 0.06);
-}
+.tb-ht:hover { border-color: rgba(var(--tb-color), 0.8); }
 
 .tb-ht-main {
   flex: 1;
@@ -832,7 +853,7 @@
 
 .tb-ht-title {
   font-size: calc(var(--font-ui-large) - 3px);
-  font-weight: var(--font-bold);
+  font-weight: var(--font-semibold);
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -910,14 +931,14 @@
 
 .tb-ht-pillwrap { position: relative; display: inline-flex; align-items: center; }
 .tb-ht-pillwrap > span:first-child { position: absolute; left: 7px; display: flex; pointer-events: none; z-index: 1; }
-.tb-ht-pillwrap .svg-icon { width: 12px; height: 12px; }
+.tb-ht-pillwrap .svg-icon { width: 13px; height: 13px; }
 .tb-ht-pillwrap[data-status="open"] { color: rgb(var(--tb-open)); }
 .tb-ht-pillwrap[data-status="in-progress"] { color: rgb(var(--tb-in-progress)); }
 .tb-ht-pillwrap[data-status="on-hold"] { color: rgb(var(--tb-on-hold)); }
 .tb-ht-pillwrap[data-status="done"] { color: rgb(var(--tb-done)); }
 
 .tb-ht .tb-ht-pill {
-  height: 22px;
+  height: 24px;
   width: auto;
   padding: 0 var(--size-4-3) 0 24px;
   border: none;
@@ -930,10 +951,10 @@
   cursor: pointer;
 }
 
-.tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: rgb(var(--tb-open)); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: rgb(var(--tb-in-progress)); }
-.tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: rgb(var(--tb-on-hold)); }
-.tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: rgb(var(--tb-done)); }
+.tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
+.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
+.tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
+.tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
 /* The move buttons float over the top right corner, so text fields can use the full row width. */
 .tb-ht-actions {
@@ -956,17 +977,22 @@
 }
 .tb-ht-check { display: flex; justify-content: center; padding-top: 2px; font-size: var(--font-ui-medium); }
 .tb-ht-check .tb-link-check { margin: 0; }
+/* On Home the check carries the status colour; in notes it stays neutral. */
+.tb-ht-check .tb-link-check[data-status] { border-color: rgb(var(--tb-color)); color: rgb(var(--tb-color)); }
+.tb-ht-check .tb-link-check[data-status="done"] { background: rgb(var(--tb-color)); color: var(--background-primary); }
+.tb-ht-check .tb-link-check:hover { background: rgba(var(--tb-color), 0.2); }
+.tb-ht-check .tb-link-check[data-status="done"]:hover { background: rgba(var(--tb-color), 0.8); }
 .tb-ht-timer .tb-timer { flex-direction: column; align-items: center; gap: 2px; font-size: var(--font-ui-xsmall); }
 .tb-ht-timer .tb-timer-btn {
   width: 32px;
   height: 32px;
-  background: rgba(var(--tb-timer), 0.15);
-  color: rgb(var(--tb-timer));
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
 }
-.tb-ht-timer .tb-timer-btn:hover { background: rgba(var(--tb-timer), 0.3); }
+.tb-ht-timer .tb-timer-btn:hover { background: var(--background-modifier-active-hover); color: var(--text-normal); }
 .tb-ht-timer .tb-timer-btn .svg-icon { width: 16px; height: 16px; }
-.tb-ht-timer .tb-timer.is-running { color: rgb(var(--tb-timer)); }
-.tb-ht-timer .tb-timer.is-running .tb-timer-btn { background: rgb(var(--tb-timer)); color: #fff; }
+.tb-ht-timer .tb-timer.is-running { color: var(--text-accent); }
+.tb-ht-timer .tb-timer.is-running .tb-timer-btn { background: var(--interactive-accent); color: var(--text-on-accent); }
 /* Only rows with move buttons reserve room for them. */
 .tb-ht.has-actions .tb-ht-title { padding-right: 120px; }
 
@@ -1014,13 +1040,13 @@
   height: 14px;
 }
 
-/* Target time: small accent prefix in front of the title, so it never competes with the tags. */
+/* Target time: muted prefix in front of the title. */
 .tb-at {
   display: inline-block;
   margin-right: 0.45em;
   font-weight: var(--font-semibold);
   font-variant-numeric: tabular-nums;
-  color: var(--text-accent);
+  color: var(--text-muted);
   text-decoration: none;
 }
 
@@ -1096,14 +1122,6 @@
 }
 
 /* Status badge behind a link to a task file (reading view). */
-.tb-link-badge,
-.tb-link-check {
-  --tb-open: 229, 83, 75;
-  --tb-in-progress: 245, 159, 0;
-  --tb-on-hold: 66, 133, 244;
-  --tb-done: 52, 168, 83;
-}
-
 .tb-link-badge {
   cursor: pointer;
   display: inline-block;
@@ -1124,10 +1142,10 @@
   vertical-align: baseline;
 }
 .tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; }
-.tb-link-badge[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: rgb(var(--tb-open)); }
-.tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: rgb(var(--tb-in-progress)); }
-.tb-link-badge[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: rgb(var(--tb-on-hold)); }
-.tb-link-badge[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: rgb(var(--tb-done)); }
+.tb-link-badge[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
+.tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
+.tb-link-badge[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
+.tb-link-badge[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
 /* Round checkbox in front of a task link; the look follows the status. */
 .tb-link-check {
@@ -1172,3 +1190,11 @@ button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: hsl(245 70%
 .tb-related-remove .svg-icon { width: 12px; height: 12px; }
 
 .tb-search-details { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+/* The planner columns are narrow: no Related chips and no vault there. */
+.tb-plan .tb-item .tb-related,
+.tb-plan .tb-item .tb-vault { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-board * { transition: none !important; }
+}

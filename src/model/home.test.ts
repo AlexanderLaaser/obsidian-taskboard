@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildHome, byPriority } from "./home";
+import { buildHome, byPriority, isOverdue } from "./home";
 import { createTask, type Task } from "./task";
 
 const make = (title: string, over: Partial<Task> = {}): Task => ({ ...createTask({ title, vault: "v", order: 1000 }), ...over });
@@ -32,6 +32,15 @@ describe("buildHome", () => {
     expect(home.today.map((t) => t.title)).toEqual(["high", "low"]);
     expect(home.doneToday.map((t) => t.title)).toEqual(["done"]);
     expect(home.overdue.map((t) => t.title)).toEqual(["late"]);
+  });
+
+  it("counts a task as overdue until it is done", () => {
+    const overdue = (over: Partial<Task>) => isOverdue(make("t", over), today);
+    expect(overdue({ targetDate: "2026-12-01" })).toBe(true);
+    expect(overdue({ targetDate: "2026-12-01", status: "on-hold" })).toBe(true);
+    expect(overdue({ targetDate: "2026-12-01", status: "done" })).toBe(false);
+    expect(overdue({ targetDate: today })).toBe(false);
+    expect(overdue({ targetDate: "" })).toBe(false);
   });
 
   it("shows the three most recently due overdue tasks and keeps the full list", () => {
