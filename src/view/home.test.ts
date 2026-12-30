@@ -125,12 +125,12 @@ describe("Planner cards", () => {
   const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "on-hold" as const, related: ["Customer", "Tag"] };
   const day = (store: TaskStore) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store, onopen: () => {}, oncreate: () => {}, pendingIds: new Set() });
 
-  it("have the status pill in the week and the icon button in the month", () => {
-    const [week, month] = [false, true].map((compact) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact }));
-    expect(week).toContain("tb-ht-pillwrap");
-    expect(week).not.toContain("tb-status-bar");
-    expect(month).not.toContain("tb-ht-pillwrap");
-    expect(month).toMatch(/tb-status-bar[^>]*aria-label="Change status, currently On hold"/i);
+  it("have the status pill in the week and in the month", () => {
+    for (const compact of [false, true]) {
+      const body = html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact });
+      expect(body).toContain("tb-ht-pillwrap");
+      expect(body).not.toContain("tb-status-bar");
+    }
   });
 
   it("show Related only while the feature is on", () => {
@@ -141,7 +141,7 @@ describe("Planner cards", () => {
 
   it("show the status as text for screen readers where the control is off (board)", () => {
     const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {}, showStatus: false });
-    expect(card).not.toContain("tb-status-bar");
+    expect(card).not.toContain("tb-ht-pillwrap");
     expect(card).toMatch(/tb-sr-only">, status: On hold</i);
   });
 
