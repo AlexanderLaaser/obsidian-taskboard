@@ -5,9 +5,11 @@ import { DEFAULT_FEATURES } from "../features";
 import { createTask, STATUSES } from "../model/task";
 import type { TaskStore } from "../store";
 import { newTaskInit } from "./dnd";
+import DayCell from "./DayCell.svelte";
 import Home from "./Home.svelte";
 import HomeTask from "./HomeTask.svelte";
 import TaskBoard from "./TaskBoard.svelte";
+import TaskCard from "./TaskCard.svelte";
 
 vi.mock("obsidian", () => ({ setIcon: () => {}, Component: class {}, MarkdownRenderer: {} }));
 vi.mock("./notesEditor", () => ({ mountNotesEditor: () => {} }));
@@ -101,5 +103,28 @@ describe("Search button", () => {
     const body = html(TaskBoard, { store: storeWith(true), onopen: () => {}, oncreate: () => {}, onsearch: () => {} });
     const tabs = body.slice(body.indexOf("<nav"), body.indexOf("</nav>"));
     expect(tabs).toMatch(/<button class="tb-tabs-search" title="Search tasks" aria-label="Search tasks">.*?<\/button>\s*<button class="tb-tabs-new"/);
+  });
+});
+
+describe("Planner cards", () => {
+  const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "on-hold" as const, related: ["Customer", "Tag"] };
+  const day = (store: TaskStore) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store, onopen: () => {}, oncreate: () => {}, pendingIds: new Set() });
+
+  it("have no status button but name the status for screen readers", () => {
+    expect(day(storeWith(false))).not.toContain("tb-status-bar");
+    expect(day(storeWith(false))).toContain("status-on-hold");
+    expect(day(storeWith(false))).toMatch(/tb-sr-only">, status: On hold</i);
+  });
+
+  it("show Related only while the feature is on", () => {
+    expect(day(storeWith(false)).match(/class="tb-related"/g)).toHaveLength(2);
+    const off = { ...storeWith(false), features: { ...DEFAULT_FEATURES, category: false } } as unknown as TaskStore;
+    expect(day(off)).not.toContain("tb-related");
+  });
+
+  it("leave the status button on the cards of the board and the backlog", () => {
+    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {} });
+    expect(card).toContain("tb-status-bar");
+    expect(card).not.toContain("tb-sr-only");
   });
 });
