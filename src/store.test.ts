@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createTask, parseTask, serializeTask, type Task } from "./model/task";
 import type { Backend, Source, SourceKind, StorageAdapter } from "./storage/adapter";
 import { TaskStore } from "./store";
@@ -376,5 +376,31 @@ describe("a user's own related property", () => {
     store.update("t-own", { status: "done" });
     await store.whenIdle();
     expect(serializeTask(mem(backend.local).get("t-own")!)).toContain(`\nvault: privat\n${lines}\ntargetDate:`);
+  });
+});
+
+describe("ids and titles", () => {
+  it("never hands out an id that is already in the store", async () => {
+    const { backend, store } = setup();
+    const random = vi.spyOn(Math, "random").mockReturnValueOnce(0.5).mockReturnValueOnce(0.5).mockReturnValueOnce(0.5).mockReturnValue(0.25);
+    const [a, b] = [store.create({ title: "Same" }), store.create({ title: "Same" })];
+    random.mockRestore();
+    await store.whenIdle();
+    expect(a.id).not.toBe(b.id);
+    expect([...mem(backend.local).keys()]).toEqual([a.id, b.id]);
+  });
+
+  it("writes the title alias with the next save, not on load, and replaces it with the title", async () => {
+    const { backend, store } = setup();
+    const old = { ...createTask({ title: "Old", vault: "privat", order: 1000 }), extra: ["aliases: [Mine]"] };
+    mem(backend.local).set(old.id, old);
+    const save = vi.spyOn(backend.local.adapter, "save");
+    await store.load();
+    expect(save).not.toHaveBeenCalled();
+    store.update(old.id, { status: "done" });
+    expect(store.get(old.id)?.extra).toEqual(['aliases:\n  - "Mine"\n  - "Old"']);
+    store.update(old.id, { title: "New" });
+    await store.whenIdle();
+    expect(mem(backend.local).get(old.id)?.extra).toEqual(['aliases:\n  - "Mine"\n  - "New"']);
   });
 });

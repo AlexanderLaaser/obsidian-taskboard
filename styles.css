@@ -1271,6 +1271,13 @@
 li.tb-task-item { list-style: none; }
 .tb-link-done { text-decoration: line-through; color: var(--text-muted); }
 
+/* A task file opened as a note: its headings show the title. The real text stays the file name, so editing it renames as usual.
+   It is transparent in a row without height; font-size: 0 would also shrink a title sized in em. */
+.view-header-title[data-tb-title]:not(:focus),
+.inline-title[data-tb-title]:not(:focus) { display: grid; grid-template: 0 auto / minmax(0, 1fr); -webkit-text-fill-color: transparent; }
+.view-header-title[data-tb-title]:not(:focus)::after { content: attr(data-tb-title); -webkit-text-fill-color: currentcolor; overflow: hidden; text-overflow: ellipsis; }
+.inline-title[data-tb-title]:not(:focus)::after { content: attr(data-tb-title); -webkit-text-fill-color: currentcolor; }
+
 /* Related chips: one wrapper per entry that adds no box of its own. */
 .tb-item .tb-related, .tb-ht .tb-related { display: contents; }
 .tb-link-cat.tb-related-link { height: auto; }

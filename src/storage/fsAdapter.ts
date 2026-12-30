@@ -141,7 +141,7 @@ export class FsAdapter implements StorageAdapter {
     const fs = await this.fs();
     let rel = this.files.get(task.id);
     if (!rel) {
-      const name = uniqueFileName(fileNameFor(task.title), await this.newNames(fs));
+      const name = uniqueFileName(fileNameFor(task.id), await this.newNames(fs));
       rel = this.byStatus ? `${statusFolder(task.status)}/${name}` : name;
       this.files.set(task.id, rel);
     } else await this.assertTask(fs, rel);

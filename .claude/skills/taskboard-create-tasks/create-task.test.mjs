@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { rmSync, mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
+import { rmSync, readdirSync, mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { parseTask, serializeTask } from "../../../src/model/task";
+import { basename, dirname, join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { createTask, parseTask, serializeTask } from "../../../src/model/task";
 import { createTaskFile, resolveLocation } from "./create-task.mjs";
 
 /** A vault folder called "myvault" with .obsidian and an empty Tasks folder; returns the Task location (= vault root). */
@@ -20,14 +20,17 @@ describe("create-task.mjs", () => {
   it("writes a task that parses and roundtrips byte for byte", () => {
     const r = root();
     const p = createTaskFile({ root: r, title: "Write: report #1", status: "in-progress", priority: "high", related: ["Work"], date: "2026-12-02", time: "9:05", notes: "Line 1\n\nLine 2", ownVault: "work" });
-    expect(p).toBe(join(r, "Tasks/Items/In Progress/Write report 1.md"));
+    expect(dirname(p)).toBe(join(r, "Tasks/Items/In Progress"));
     const text = read(p);
     const t = parseTask(text);
     expect(t).toMatchObject({ title: "Write: report #1", status: "in-progress", priority: "high", vault: "work", related: ["Work"], targetDate: "2026-12-02", targetTime: "09:05", order: 1000, notes: "Line 1\n\nLine 2", tags: [] });
     expect(text.startsWith("---\ntype: task\nid: t-")).toBe(true);
     expect(text).not.toContain("tags");
     expect(t.id).toMatch(/^t-\d{8}-[0-9a-f]{4}$/);
+    expect(basename(p)).toBe(`${t.id}.md`);
     expect(serializeTask(t)).toBe(text);
+    // The same aliases as a task created in the plugin.
+    expect(t.extra).toEqual(createTask({ title: t.title, vault: "work", order: 1000 }).extra);
   });
 
   it("writes a repeatable --related as a list, unchanged in case", () => {
@@ -39,30 +42,35 @@ describe("create-task.mjs", () => {
     expect(serializeTask(parseTask(text))).toBe(text);
   });
 
-  it("handles minimal tasks, collisions and appends order", () => {
+  it("handles minimal tasks, equal titles and appends order", () => {
     const r = root();
     const a = createTaskFile({ root: r, title: "Same" });
     const b = createTaskFile({ root: r, title: "same", status: "done" });
     const c = createTaskFile({ root: r, title: "Same" });
-    expect(b.endsWith("Done/same-2.md")).toBe(true);
-    expect(c.endsWith("Open/Same-3.md")).toBe(true);
+    for (const p of [a, b, c]) expect(basename(p)).toBe(`${parseTask(read(p)).id}.md`);
+    expect(new Set([a, b, c].map((p) => basename(p))).size).toBe(3);
+    expect(readdirSync(join(r, "Tasks/Items/Open"))).toHaveLength(2);
     expect(parseTask(read(c)).order).toBe(parseTask(read(a)).order + 1000);
     for (const p of [a, b, c]) expect(serializeTask(parseTask(read(p)))).toBe(read(p));
   });
 
-  it("never reuses the name of a deleted task", () => {
+  it("takes a fresh id when it is in use, as a file name or in an older file, deleted ones included", () => {
     const r = root();
+    const now = new Date(2026, 11, 30);
     mkdirSync(join(r, "Tasks/Items/Deleted/Outbox"), { recursive: true });
-    writeFileSync(join(r, "Tasks/Items/Deleted/Same.md"), "");
-    writeFileSync(join(r, "Tasks/Items/Deleted/Outbox/Sent.md"), "");
-    expect(createTaskFile({ root: r, title: "Same" })).toBe(join(r, "Tasks/Items/Open/Same-2.md"));
-    expect(createTaskFile({ root: r, title: "Sent" })).toBe(join(r, "Tasks/Items/Open/Sent-2.md"));
+    writeFileSync(join(r, "Tasks/Items/Deleted/t-20261230-8000.md"), "");
+    writeFileSync(join(r, "Tasks/Items/Deleted/Outbox/Sent.md"), "---\nid: t-20261230-4000\n---\n");
+    const random = vi.spyOn(Math, "random").mockReturnValueOnce(0.5).mockReturnValueOnce(0.25).mockReturnValueOnce(0.125);
+    const p = createTaskFile({ root: r, title: "Same", now });
+    random.mockRestore();
+    expect(p).toBe(join(r, "Tasks/Items/Open/t-20261230-2000.md"));
+    expect(parseTask(read(p)).id).toBe("t-20261230-2000");
   });
 
   it("routes tasks for another vault to the outbox", () => {
     const r = root();
     const p = createTaskFile({ root: r, title: "Elsewhere", vault: "private", ownVault: "work" });
-    expect(p).toBe(join(r, "Tasks/Outbox/Elsewhere.md"));
+    expect(dirname(p)).toBe(join(r, "Tasks/Outbox"));
     expect(parseTask(read(p)).vault).toBe("private");
   });
 
@@ -79,7 +87,7 @@ describe("create-task.mjs", () => {
     const sub = join(r, "raw/user");
     mkdirSync(join(sub, "Tasks"), { recursive: true });
     const p = createTaskFile({ location: sub, title: "Nested" });
-    expect(p).toBe(join(sub, "Tasks/Items/Open/Nested.md"));
+    expect(dirname(p)).toBe(join(sub, "Tasks/Items/Open"));
     expect(parseTask(read(p)).vault).toBe("myvault");
   });
 
@@ -90,7 +98,7 @@ describe("create-task.mjs", () => {
     mkdirSync(join(r, ".obsidian/plugins/taskboard"), { recursive: true });
     writeFileSync(join(r, ".obsidian/plugins/taskboard/data.json"), JSON.stringify({ taskFolder: "raw/user" }));
     const p = createTaskFile({ location: r, title: "From settings" });
-    expect(p).toBe(join(r, "raw/user/Tasks/Items/Open/From settings.md"));
+    expect(dirname(p)).toBe(join(r, "raw/user/Tasks/Items/Open"));
     expect(resolveLocation(join(r, "raw"))).toBe(join(r, "raw/user"));
   });
 

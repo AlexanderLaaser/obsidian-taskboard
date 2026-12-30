@@ -43,7 +43,11 @@ Open it with the ribbon icon or the command **Taskboard: Open board**. The comma
 
 Tasks are Markdown files in `Tasks/Items/<Status>/…`, one subfolder per status (`Open`, `In Progress`, `On Hold`, `Done`); a file moves when its status changes, and the frontmatter `status` is the source of truth. Parked tasks for other vaults sit in `Tasks/Outbox`. Files from earlier versions that lie directly in `Tasks/Items` are moved into their status folder on the next load. Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.
 
+A task is identified by its `id`, and its file is named after it (`t-20261129-a1b2.md`), so any number of tasks can have the same title and changing a title never renames a file. The title lives in the frontmatter, and you see it everywhere: on links in notes (reading view and Live Preview, whatever the link text says; put the cursor on the link to edit the Markdown), in Obsidian's file explorer, and in the tab and headings of an opened task file. It is also kept in the standard `aliases` property, so the quick switcher and `[[` find tasks by title; aliases you add yourself stay (a list with comments or in an unusual YAML notation is left exactly as it is, without the title). Files from earlier versions keep their names (`Write report-2.md`), show their title in the same places and get the alias the next time they are saved.
+
 Deleting a task moves its file, unchanged, to `Tasks/Items/Deleted` of the vault it lives in (tasks deleted from the Outbox go to `Tasks/Items/Deleted/Outbox`). Deleted tasks are not shown on the board. The command **Taskboard: Restore deleted task** moves one back to where it was deleted from. Links in the open vault keep pointing to the file. Nothing is removed automatically; delete files in that folder to get rid of them.
+
+`Tasks/Items/In Progress/t-20261129-a1b2.md`:
 
 ```markdown
 ---
@@ -56,6 +60,8 @@ vault: work
 targetDate: 2026-12-01
 targetTime: "14:30"
 timeSpent: 1800
+aliases:
+  - "Write report"
 ---
 Notes go here.
 ```

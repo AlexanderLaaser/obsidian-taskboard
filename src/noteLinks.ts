@@ -61,38 +61,42 @@ function startsItem(el: HTMLElement): boolean {
   return true;
 }
 
-/** Adds a live status badge behind every link that points to a task file (reading view). */
+/** Shows the task's current title and a live status badge on every link that points to a task file (reading view). */
 export function registerTaskLinks(plugin: TaskPlugin): void {
   plugin.registerMarkdownPostProcessor((el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
     for (const a of Array.from(el.querySelectorAll<HTMLAnchorElement>("a.internal-link"))) {
       const href = (a.getAttribute("data-href") ?? a.getAttribute("href") ?? "").split("#")[0];
       const file = href ? plugin.app.metadataCache.getFirstLinkpathDest(href, ctx.sourcePath) : null;
-      const task = file ? plugin.store.taskForPath(file.path) : undefined;
-      if (!task) continue;
+      if (!file || !plugin.backend.isOwnTaskPath(file.path)) continue;
+      // Looked up until found: notes that are open at startup are rendered before the tasks are loaded.
+      let id = plugin.store.taskForPath(file.path)?.id;
       // A plain click opens the task in the plugin; Ctrl/Cmd+click keeps Obsidian's behaviour (open the file).
       a.addEventListener(
         "click",
         (event) => {
-          if (event.metaKey || event.ctrlKey || event.button !== 0) return;
+          if (event.metaKey || event.ctrlKey || event.button !== 0 || !id || !plugin.store.get(id)) return;
           event.preventDefault();
           event.stopImmediatePropagation();
-          new TaskModal(plugin.app, plugin.store, task.id).open();
+          new TaskModal(plugin.app, plugin.store, id).open();
         },
         true,
       );
       const holder = createSpan({ cls: "tb-link-parts" });
       a.before(holder);
       // A list item that starts with the link hides its bullet: the round check takes its place.
-      const li = holder.parentElement?.tagName === "LI" ? holder.parentElement : null;
-      if (li && startsItem(holder)) li.addClass("tb-task-item");
+      const li = holder.parentElement?.tagName === "LI" && startsItem(holder) ? holder.parentElement : null;
       const label = createSpan();
       a.after(label);
+      const linkText = Array.from(a.childNodes);
       const child = new MarkdownRenderChild(holder);
       const update = () => {
-        const current = plugin.store.get(task.id);
+        id ??= plugin.store.taskForPath(file.path)?.id;
+        const current = id ? plugin.store.get(id) : undefined;
         holder.empty();
         label.empty();
         a.classList.toggle("tb-link-done", current?.status === "done");
+        li?.toggleClass("tb-task-item", !!current);
+        a.replaceChildren(...(current?.title ? [current.title] : linkText));
         if (!current) return;
         holder.appendChild(createCheck(plugin.store, current.id, current.status));
         label.appendChild(createLabel(plugin.app, plugin.store, current));
@@ -107,6 +111,7 @@ export function registerTaskLinks(plugin: TaskPlugin): void {
         holder.remove();
         label.remove();
         a.classList.remove("tb-link-done");
+        a.replaceChildren(...linkText);
       };
       ctx.addChild(child);
     }

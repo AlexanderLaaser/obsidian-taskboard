@@ -7,6 +7,7 @@ import { ReminderService } from "./reminderService";
 import { taskLinkExtension } from "./editorLinks";
 import { createTaskFromEditor, registerTaskLinks } from "./noteLinks";
 import { registerAutoConvert } from "./autoConvert";
+import { registerFileTitles } from "./fileTitles";
 import { TaskStore } from "./store";
 import { RestoreModal } from "./view/RestoreModal";
 import { SearchModal } from "./view/SearchModal";
@@ -83,6 +84,7 @@ export default class TaskPlugin extends Plugin {
       this.registerEvent(this.app.vault.on("delete", (f) => onFile(f.path)));
       this.registerEvent(this.app.vault.on("rename", (f, oldPath) => (onFile(f.path), onFile(oldPath))));
       registerAutoConvert(this);
+      registerFileTitles(this);
     });
   }
 
