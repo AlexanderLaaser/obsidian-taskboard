@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - **Target date** and **target time** are now called **Due date** and **Due time**. The properties in the files stay `targetDate` and `targetTime`.
 - **Heads-up (format change):** task files are marked with `type: task` (first property) instead of the tag `task`. Existing files are updated automatically on the next load, in all configured vaults; other tags and properties stay. Files whose `type` is something else are not tasks and are left alone. If you find tasks by the tag (searches, Dataview, own tooling), switch to `type`.
@@ -19,6 +19,7 @@
 - Related in the task dialog works like a list property: Obsidian's suggestion list, plain text or note links; links are underlined and clickable, there and on the board.
 - Claude Code skill: `--related` (repeatable) replaces `--category`; values are no longer capitalised.
 - Deleting a task moves its file to `Tasks/Items/Deleted` (in the vault it came from) instead of the trash; links to it keep working in the open vault.
+- Task dialog: the delete button is a trash icon.
 - Command **Restore deleted task**: puts a deleted task back where it was.
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
 - Command **Search tasks** and a search button next to the plus button: a picker that searches only tasks (title, Related and notes; all statuses and configured vaults) and opens the chosen one. Assign a hotkey under *Settings → Hotkeys*.

@@ -258,7 +258,8 @@ export class TaskModal extends Modal {
     if (entry) this.editor.setCursor(entry.line);
 
     if (this.id) {
-      const del = contentEl.createEl("button", { cls: "tb-page-delete", text: "Delete task" });
+      const del = contentEl.createEl("button", { cls: "tb-page-delete", attr: { "aria-label": "Delete task" } });
+      setIcon(del, "trash-2");
       del.addEventListener("click", () => {
         this.flush(); // edits still waiting for the debounce belong in the deleted file
         if (this.id) this.store.remove(this.id);
