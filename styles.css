@@ -114,8 +114,7 @@
 .tb-tabs .tb-tabs-search { margin-left: auto; }
 
 /* Phones: only the search and plus icons, no tab icons and less padding, so the row does not overflow. */
-@container (max-width: 500px) {
-  .tb-tabs-new-label,
+@container (max-width: 440px) {
   .tb-tabs button:not(.tb-tabs-new, .tb-tabs-search) > span { display: none; }
   .tb-board .tb-tabs button:not(.clickable-icon) { padding-inline: var(--size-4-2); }
 }

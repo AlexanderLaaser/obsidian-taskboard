@@ -66,8 +66,8 @@ describe("Home layout", () => {
     expect(home()).toMatch(/Today \(0\)<\/h3> <button class="tb-link tb-home-side-toggle"/);
   });
 
-  it("points the empty state at New task", () => {
-    expect(home()).toContain("Add one with New task");
+  it("points the empty state at the plus button", () => {
+    expect(home()).toContain("Add one with the plus button");
   });
 });
 
@@ -77,6 +77,14 @@ describe("New task button", () => {
     const tabs = body.slice(body.indexOf("<nav"), body.indexOf("</nav>"));
     expect(tabs).toContain("tb-tabs-new");
     expect(body.match(/aria-label="New task"/g)).toHaveLength(1);
+  });
+
+  it("shows only the plus icon, named by tooltip and aria-label", () => {
+    const body = html(TaskBoard, { store: storeWith(true), onopen: () => {}, oncreate: () => {} });
+    const [, attrs, content] = body.match(/<button class="tb-tabs-new"([^>]*)>(.*?)<\/button>/s)!;
+    expect(attrs).toContain('title="New task" aria-label="New task"');
+    expect(content).toContain("<span");
+    expect(content.replace(/<[^>]*>/g, "").trim()).toBe("");
   });
 
   it("presets today on Home only", () => {
