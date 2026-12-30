@@ -129,7 +129,7 @@ export default class TaskPlugin extends Plugin {
     setTasksDir(this.settings.tasksFolderName);
   }
 
-  /** Creates the Tasks folder with Items and Outbox, so it exists (and is visible) from the start. */
+  /** Creates the Tasks folder with Items (and Outbox once another vault is configured), so it exists (and is visible) from the start. */
   private async ensureFolders(): Promise<void> {
     // Earlier versions called the folder "Quests": rename it once, unless "Tasks" already exists.
     const legacy = `${[this.settings.taskFolder, LEGACY_DIR].filter(Boolean).join("/")}`;
@@ -138,7 +138,8 @@ export default class TaskPlugin extends Plugin {
       await this.app.fileManager.renameFile(legacyFolder, tasksRoot(this.settings.taskFolder));
     }
     const statusFolders = STATUS_FOLDERS.map((name) => `${itemsFolder(this.settings.taskFolder)}/${name}`);
-    for (const folder of [...statusFolders, outboxFolder(this.settings.taskFolder)]) {
+    const outbox = this.backend.vaultNames().length > 1 ? [outboxFolder(this.settings.taskFolder)] : [];
+    for (const folder of [...statusFolders, ...outbox]) {
       let current = "";
       for (const part of folder.split("/")) {
         current = current ? `${current}/${part}` : part;

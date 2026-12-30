@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import TaskPlugin from "./main";
+import { createTask, serializeTask } from "./model/task";
 import { SearchModal } from "./view/SearchModal";
+import { TaskStore } from "./store";
 import { TaskModal } from "./view/TaskModal";
 
 // "obsidian" ships types only, and the views need Svelte and a DOM, so both are stubbed.
@@ -19,7 +21,7 @@ vi.mock("obsidian", () => {
     registerMarkdownPostProcessor() {}
     addSettingTab() {}
   }
-  return { Plugin, Notice: Stub, TFile: Stub, MarkdownRenderChild: Stub, debounce: () => () => {} };
+  return { Plugin, Notice: Stub, TFile: Stub, MarkdownRenderChild: Stub, debounce: () => () => {}, normalizePath: (p: string) => p, Platform: { isDesktopApp: false } };
 });
 vi.mock("./view/TaskModal", () => ({ TaskModal: vi.fn(class { open = vi.fn(); }) }));
 vi.mock("./view/RestoreModal", () => ({ RestoreModal: class {} }));
@@ -62,5 +64,71 @@ describe("Search tasks command", () => {
     command.callback();
     expect(SearchModal).toHaveBeenCalledWith(plugin.app, plugin.store);
     expect(vi.mocked(SearchModal).mock.results[0].value.open).toHaveBeenCalled();
+  });
+});
+
+describe("Outbox folder", () => {
+  /** A loaded plugin with the real backend and store on an in-memory vault; `files` maps paths to contents. */
+  async function setup(otherVaults: string[], files: Record<string, string> = {}, folders: string[] = []) {
+    const { VaultBackend } = await vi.importActual<typeof import("./storage/backend")>("./storage/backend");
+    const plugin = new (TaskPlugin as unknown as new () => TaskPlugin)();
+    plugin.loadData = async () => ({ taskFolder: "", vaultName: "own", otherVaults });
+    await plugin.onload();
+    const list = () => Object.keys(files).map((path) => ({ path, name: path.split("/").pop()!, parent: { path: path.slice(0, path.lastIndexOf("/")) } }));
+    Object.assign(plugin.app.vault, {
+      getFolderByPath: (path: string) => (folders.includes(path) ? { path } : null),
+      getAbstractFileByPath: () => null,
+      createFolder: async (path: string) => void folders.push(path),
+      getMarkdownFiles: list,
+      getAllLoadedFiles: list,
+      cachedRead: async (f: { path: string }) => files[f.path],
+      create: async (path: string, text: string) => ((files[path] = text), { path }),
+    });
+    const onError = vi.fn();
+    plugin.backend = new VaultBackend(plugin.app, () => plugin.settings, () => plugin.vaultName, () => ({}));
+    plugin.store = new TaskStore(plugin.backend, onError);
+    await plugin.reload();
+    return { plugin, files, folders, onError };
+  }
+  const items = ["Tasks", "Tasks/Items", "Tasks/Items/Open", "Tasks/Items/In Progress", "Tasks/Items/On Hold", "Tasks/Items/Done"];
+
+  it("is not created without another vault, the own name does not count", async () => {
+    for (const others of [[], ["own"]]) {
+      const { folders, onError } = await setup(others);
+      expect([...folders].sort()).toEqual([...items].sort());
+      expect(onError).not.toHaveBeenCalled();
+    }
+  });
+
+  it("is created on load with another vault", async () => {
+    expect((await setup(["work"])).folders).toContain("Tasks/Outbox");
+  });
+
+  it("is created by the reload that follows adding the first other vault", async () => {
+    const { plugin, folders } = await setup([]);
+    plugin.settings.otherVaults = ["work"];
+    await plugin.reload();
+    expect(folders).toContain("Tasks/Outbox");
+  });
+
+  it("stays, with its tasks shown, after the last other vault is removed", async () => {
+    const task = createTask({ title: "Parked", vault: "work", order: 1000 });
+    const { plugin, files, folders, onError } = await setup(["work"], { "Tasks/Outbox/Parked.md": serializeTask(task) });
+    plugin.settings.otherVaults = [];
+    await plugin.reload();
+    expect(folders).toContain("Tasks/Outbox");
+    expect(Object.keys(files)).toEqual(["Tasks/Outbox/Parked.md"]);
+    expect(plugin.store.get(task.id)?.title).toBe("Parked");
+    expect(plugin.store.isPending(task.id)).toBe(true);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("is created on demand when a task for an unreachable vault is saved", async () => {
+    const { plugin, files, folders } = await setup([]);
+    expect(folders).not.toContain("Tasks/Outbox");
+    const task = createTask({ title: "Post", vault: "work", order: 1000 });
+    await plugin.backend.route("work").adapter.save(task);
+    expect(folders).toContain("Tasks/Outbox");
+    expect(Object.keys(files)).toEqual([`Tasks/Outbox/${task.id}.md`]);
   });
 });

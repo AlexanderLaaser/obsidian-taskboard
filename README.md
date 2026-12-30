@@ -41,7 +41,7 @@ Open it with the ribbon icon or the command **Taskboard: Open board**. The comma
 
 ## Where tasks live
 
-Tasks are Markdown files in `Tasks/Items/<Status>/…`, one subfolder per status (`Open`, `In Progress`, `On Hold`, `Done`); a file moves when its status changes, and the frontmatter `status` is the source of truth. Parked tasks for other vaults sit in `Tasks/Outbox`. Files from earlier versions that lie directly in `Tasks/Items` are moved into their status folder on the next load. Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.
+Tasks are Markdown files in `Tasks/Items/<Status>/…`, one subfolder per status (`Open`, `In Progress`, `On Hold`, `Done`); a file moves when its status changes, and the frontmatter `status` is the source of truth. Parked tasks for other vaults sit in `Tasks/Outbox`; the plugin creates that folder only once another vault is configured, and never deletes it. Files from earlier versions that lie directly in `Tasks/Items` are moved into their status folder on the next load. Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.
 
 A task is identified by its `id`, and its file is named after it (`t-20261129-a1b2.md`), so any number of tasks can have the same title and changing a title never renames a file. The title lives in the frontmatter, and you see it everywhere: on links in notes (reading view and Live Preview, whatever the link text says; put the cursor on the link to edit the Markdown), in Obsidian's file explorer, and in the tab and headings of an opened task file. It is also kept in the standard `aliases` property, so the quick switcher and `[[` find tasks by title; aliases you add yourself stay (a list with comments or in an unusual YAML notation is left exactly as it is, without the title). Files from earlier versions keep their names (`Write report-2.md`), show their title in the same places and get the alias the next time they are saved.
 
@@ -120,7 +120,7 @@ Without Enter: finished `[] …` lines are converted automatically shortly after
 | --- | --- |
 | Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
 | Convert task lines automatically | Turn finished `[] Title` lines into tasks without Enter (default on). |
-| Tasks folder name | Name of the folder that holds `Items` and `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults can use their own name (see below). |
+| Tasks folder name | Name of the folder that holds `Items` and, once another vault is configured, `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults can use their own name (see below). |
 | Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
 | Other vaults | Names and folder paths of the vaults you also plan for (see below). |
 | Features | Switch **priority**, **related**, **due time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
