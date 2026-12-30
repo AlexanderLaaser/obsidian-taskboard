@@ -56,16 +56,6 @@ describe("buildHome", () => {
     expect(home.overdueAll).toHaveLength(5);
   });
 
-  it("lists in-progress tasks planned elsewhere, but not those already shown", () => {
-    const tasks = [
-      make("later", { status: "in-progress", targetDate: "2026-12-09" }),
-      make("no date", { status: "in-progress" }),
-      make("today", { status: "in-progress", targetDate: today }),
-      make("overdue", { status: "in-progress", targetDate: "2026-11-30" }),
-    ];
-    expect(buildHome(tasks, today, tomorrow).alsoInProgress.map((t) => t.title).sort()).toEqual(["later", "no date"]);
-  });
-
   it("suggests the most important backlog tasks, newest first within a priority", () => {
     const tasks = [
       make("old medium", { created: "2026-11-01T10:00:00" }),

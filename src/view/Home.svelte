@@ -8,7 +8,7 @@
 
   let { store, onopen, sideOpen = false }: { store: TaskStore; onopen: (id: string) => void; sideOpen?: boolean } = $props();
 
-  const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], alsoInProgress: [], tomorrow: [], suggestions: [] };
+  const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], tomorrow: [], suggestions: [] };
   let home: HomeData = $state(empty);
   let todayKey = $state(toKey(new Date()));
   let pendingIds: Set<string> = $state(new Set());
@@ -123,15 +123,6 @@
         <div draggable="true" ondragstart={(e) => startDrag(e, task.id, "tomorrow")} ondragend={endDrag}>
           <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} />
         </div>
-      {/each}
-    </section>
-  {/if}
-
-  {#if home.alsoInProgress.length > 0}
-    <section class="tb-home-section">
-      <div class="tb-home-section-head"><h3>Also in progress ({home.alsoInProgress.length})</h3></div>
-      {#each home.alsoInProgress as task (task.id)}
-        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
       {/each}
     </section>
   {/if}
