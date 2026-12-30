@@ -67,7 +67,8 @@
   font-weight: 600;
 }
 /* Same strength as the status pills. */
-.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.4); }
+.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.5); }
+.tb-column.status-in-progress .tb-column-count { color: inherit; }
 
 .tb-column-count { color: var(--text-muted); font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
 
@@ -426,7 +427,7 @@
 }
 
 .tb-modal .tb-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.4); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.5); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
@@ -1009,7 +1010,8 @@
 .tb-ht-pillwrap > span:first-child { position: absolute; left: 7px; display: flex; pointer-events: none; z-index: 1; }
 .tb-ht-pillwrap .svg-icon { width: 13px; height: 13px; }
 .tb-ht-pillwrap[data-status="open"] { color: rgb(var(--tb-open)); }
-.tb-ht-pillwrap[data-status="in-progress"] { color: rgb(var(--tb-in-progress)); }
+/* Orange on the strong orange would be hard to see. */
+.tb-ht-pillwrap[data-status="in-progress"] { color: var(--text-normal); }
 .tb-ht-pillwrap[data-status="on-hold"] { color: rgb(var(--tb-on-hold)); }
 .tb-ht-pillwrap[data-status="done"] { color: rgb(var(--tb-done)); }
 
@@ -1028,7 +1030,7 @@
 }
 
 .tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.4); color: var(--text-normal); }
+.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.5); color: var(--text-normal); }
 .tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
 .tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 

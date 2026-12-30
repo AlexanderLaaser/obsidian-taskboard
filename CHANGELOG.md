@@ -10,7 +10,7 @@
 - Task files carry their title in the standard `aliases` property, so the quick switcher and `[[` find them by title. Your own aliases stay (a list with comments or in an unusual YAML notation is left untouched); existing files get theirs with their next save.
 - Claude Code skill: same file names, ids and aliases as the plugin.
 - Task links in notes: the round icon in front shows the status in its colour and replaces the status label behind the link; a click offers all statuses. Related has the same font size as the text and the pill shape of the task dialog; the date shows the calendar icon of the Due date property instead of an emoji.
-- "In Progress" is a stronger orange on Home and in the task dialog.
+- "In Progress" is a stronger orange on Home, Planner, Board and in the task dialog.
 - Planner: **Weekends** and **Backlog** look like the side panel button on Home: grey, with icon and text in the accent colour while on.
 - Board: cards and column heads have no status icon, and cards no longer show the vault; drag a card or use the right-click menu to change its status.
 - Board: the column heads are filled with the colour of their status.
