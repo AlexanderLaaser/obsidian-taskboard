@@ -208,26 +208,6 @@
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
 
-/* Month view: the status icon opens the status menu; elsewhere cards have the status pill. */
-.tb-item .tb-status-bar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  flex: none;
-  width: 26px;
-  height: auto;
-  padding: 5px 0 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  color: rgb(var(--tb-color));
-  cursor: pointer;
-}
-
-.tb-item .tb-status-bar:hover { background: var(--background-modifier-hover); }
-.tb-item .tb-status-bar .svg-icon { width: 14px; height: 14px; }
-
 .tb-body {
   flex: 1;
   min-width: 0;
@@ -801,7 +781,7 @@
   gap: var(--size-4-1);
 }
 
-.tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) 0; }
+.tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2); }
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
 /* The days are narrow: less padding on the card and in its status pill. */
 .tb-day .tb-item:not(.is-compact) .tb-body { padding-inline: var(--size-4-2); }

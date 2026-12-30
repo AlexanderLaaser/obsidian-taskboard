@@ -30,7 +30,7 @@
 - Quick add: a time right behind the date sets the due time (`@24.12. 14:30`, `@tomorrow 9:00`). `%time` keeps working.
 - Home and Board: the time in front of a task title is as large as the title.
 - Calmer look on Home, Planner, Board and in the task dialog: colours follow the Obsidian theme, cards are grey and stand out from the page (lighter than it in dark mode, darker in light mode), without a border or coloured strip. Open tasks are grey instead of red; status and priority have their own icon per level.
-- One way to change the status everywhere: click it and choose. Home, the week view and the backlog panel have the status pill, the month view and task links the status icon. The Board has neither, its columns show the status.
+- One way to change the status everywhere: click it and choose. Home, the Planner (week and month) and the backlog panel have the status pill, task links the status icon. The Board has neither, its columns show the status.
 - Planner: the cards no longer show the vault, and those in the backlog panel no Related.
 - Overdue tasks (planned for an earlier day and not done) have a red background on Home, Planner and Board.
 
