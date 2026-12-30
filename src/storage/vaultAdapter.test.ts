@@ -32,6 +32,8 @@ function fakeApp() {
       getFolderByPath: () => null,
       createFolder: async () => {},
       cachedRead: async (f: InstanceType<typeof TFile>) => f.text,
+      read: async (f: InstanceType<typeof TFile>) => f.text,
+      process: vi.fn(async (f: InstanceType<typeof TFile>, fn: (text: string) => string) => (f.text = fn(f.text))),
       create: async (path: string, text: string) => files[files.push(new TFile(path, text)) - 1],
     },
     // renameFile is the call that makes Obsidian update links to the file.
@@ -122,5 +124,56 @@ describe("deleted task files and new names", () => {
     await adapter.save(other);
     await adapter.save({ ...other, title: "Post" });
     expect(adapter.pathOf(other.id)).toBe("Tasks/Items/Open/Post-2.md");
+  });
+});
+
+describe("type migration", () => {
+  const OLD = "---\nid: t-1\ntitle: A\nstatus: waiting\nvault: v\ntags: [task]\n---\n\nNote\n";
+  const NEW = "---\ntype: task\nid: t-1\ntitle: A\nstatus: waiting\nvault: v\n---\n\nNote\n";
+  const load = async (text: string, path = "Tasks/Items/Open/A.md") => {
+    const { app, files, renamed } = fakeApp();
+    files.push(new (TFile as any)(path, text));
+    const adapter = new VaultAdapter(app, () => itemsFolder(""), true);
+    return { adapter, files, renamed, process: vi.mocked(app.vault.process), tasks: await adapter.loadAll() };
+  };
+
+  it("migrates the current content once, keeping an edit made after loading", async () => {
+    const { adapter, files, process } = await load(OLD, "Tasks/Items/A.md");
+    files[0].text = OLD.replace("Note", "Newer");
+    await adapter.migrate(() => {});
+    expect(files[0]).toMatchObject({ path: "Tasks/Items/Open/A.md", text: NEW.replace("Note", "Newer") });
+    await adapter.loadAll();
+    await adapter.migrate(() => {});
+    expect(process).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed write and still returns the task", async () => {
+    const { adapter, files, process, tasks } = await load(OLD);
+    process.mockRejectedValueOnce(new Error("locked"));
+    const onError = vi.fn();
+    await adapter.migrate(onError);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(tasks.map((t) => t.id)).toEqual(["t-1"]);
+    expect(files[0].text).toBe(OLD);
+  });
+
+  it("neither shows, moves nor migrates a file of another type", async () => {
+    const note = OLD.replace("id: t-1", "type: note\nid: t-1");
+    const { adapter, files, renamed, process, tasks } = await load(note, "Tasks/Items/A.md");
+    await adapter.migrate(() => {});
+    expect(tasks).toEqual([]);
+    expect(renamed).toEqual([]);
+    expect(process).not.toHaveBeenCalled();
+    expect(files[0].text).toBe(note);
+  });
+
+  it("does not save, delete or remove a file whose type changed after loading", async () => {
+    const { adapter, files, renamed, tasks } = await load(NEW);
+    files[0].text = NEW.replace("type: task", "type: note");
+    await expect(adapter.save({ ...tasks[0], title: "B", status: "done" })).rejects.toThrow(/no longer a task/);
+    await expect(adapter.delete("t-1")).rejects.toThrow(/no longer a task/);
+    await expect(adapter.remove("t-1")).rejects.toThrow(/no longer a task/);
+    expect(renamed).toEqual([]);
+    expect(files[0].text).toBe(NEW.replace("type: task", "type: note"));
   });
 });

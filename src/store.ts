@@ -66,6 +66,8 @@ export class TaskStore {
     this.notify();
 
     await this.deliver(leftovers);
+    // After delivering, so a file that just left an outbox is not written back.
+    for (const { source } of loaded) this.enqueue(() => source.adapter.migrate(this.onError));
   }
 
   /** Moves tasks out of outboxes to where they belong, and drops stale duplicates. */

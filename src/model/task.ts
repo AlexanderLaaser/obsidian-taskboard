@@ -57,7 +57,7 @@ export function nextStatus(status: Status): Status {
 // ---------- parsing / serializing ----------
 
 const KNOWN_KEYS = new Set([
-  "id", "title", "status", "priority", "vault", "category", "related", "targetDate", "targetTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
+  "type", "id", "title", "status", "priority", "vault", "category", "related", "targetDate", "targetTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
 ]);
 
 interface Entry {
@@ -66,12 +66,23 @@ interface Entry {
   lines: string[];
 }
 
+/**
+ * A top-level property: a quoted or plain key, then a colon. Brackets, commas, quotes and `- ` at the line start
+ * belong to an unindented list of the property above, and a colon after ` #` to a comment.
+ */
+const KEY = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|(?![-?](?:\s|$))[^\s#[\]{},"'](?:(?!\s#).)*?)[ \t]*:(?:[ \t\r\n]|$)/;
+
+function keyOf(line: string): string | undefined {
+  const m = KEY.exec(line);
+  return m ? unquote(m[1]) : undefined;
+}
+
 function splitEntries(frontmatter: string): Entry[] {
   const entries: Entry[] = [];
   for (const line of frontmatter.split(/\r?\n/)) {
-    const m = /^([A-Za-z_][\w-]*):(?:[ \t]+(.*))?$/.exec(line);
+    const m = KEY.exec(line);
     if (m) {
-      entries.push({ key: m[1], value: (m[2] ?? "").trim(), lines: [line] });
+      entries.push({ key: unquote(m[1]), value: line.slice(m[0].length).trim(), lines: [line] });
     } else if (entries.length > 0) {
       entries[entries.length - 1].lines.push(line);
     }
@@ -128,9 +139,22 @@ function parseList(entry: Entry): string[] {
   return tags;
 }
 
+const FILE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
+
+/** True when the file's `type` is set to anything but `task`: such a file is not ours and must never be touched. */
+export function hasOtherType(text: string): boolean {
+  return splitEntries(FILE.exec(text)?.[1] ?? "").some(
+    ({ key, value, lines }) =>
+      key === "type" &&
+      (!/^(?:task|"task"|'task'|""|''|null|~|\[\s*\])?(?:(?:^|\s+)#.*)?$/.test(value) ||
+        // A nested value, e.g. a block list.
+        lines.slice(1).some((l) => /^(?:\s+[^\s#]|-)/.test(l))),
+  );
+}
+
 export function parseTask(text: string): Task | null {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/.exec(text);
-  if (!m) return null;
+  const m = FILE.exec(text);
+  if (!m || hasOtherType(text)) return null;
 
   const task: Task = {
     id: "",
@@ -172,7 +196,7 @@ export function parseTask(text: string): Task | null {
       case "order": task.order = Number.isFinite(Number(value)) ? Number(value) : 0; break;
       case "created": task.created = value; break;
       case "updated": task.updated = value; break;
-      case "tags": task.tags = parseList(entry); break;
+      case "tags": task.tags = parseList(entry).filter((t) => t !== "task"); break;
       case "source": task.source = value; break;
       default:
         if (!KNOWN_KEYS.has(entry.key)) task.extra.push(entry.lines.join("\n"));
@@ -191,13 +215,57 @@ export function parseTask(text: string): Task | null {
   return task;
 }
 
+/** The lines of a `tags` property without the `task` tag; the property goes when no tag remains. */
+function dropTaskTag(lines: string[]): string[] {
+  if (/^tags:\s*(?:#.*)?\s*$/.test(lines[0])) {
+    const kept = lines.filter((l) => !/^\s*-\s+(?:task|"task"|'task')(?:\s+#.*)?\s*$/.test(l));
+    return kept.length === lines.length || kept.some((l) => /^\s*-/.test(l)) ? kept : kept.slice(1);
+  }
+  // Inline list or plain value, the rest of that line, the lines below.
+  const m = /^(tags:[ \t]+)(?:\[((?:"(?:[^"\\]|\\.)*"|'[^']*'|[^\]"'])*)\]|([^[\n]*?))([ \t]*(?:[ \t]#.*)?\r?\n)([\s\S]*)$/.exec(lines.join(""));
+  if (!m) return lines;
+  const items = (m[2] ?? m[3]).match(/(?:"(?:[^"\\]|\\.)*"|'[^']*'|[^,])+/g) ?? [];
+  const kept = items.filter((t) => unquote(t) !== "task");
+  if (kept.length === items.length) return lines;
+  if (kept.every((t) => t.trim() === "")) return [m[5]];
+  const rest = kept.join(",").replace(/^[ \t]+(?!#)/, "");
+  return [m[1], m[2] === undefined ? rest : `[${rest}]`, m[4], m[5]];
+}
+
+/**
+ * The text of a task file with `type: task` as first property and without the `task` tag. Edits only those lines,
+ * because parsing and serializing would normalise other values. Returns anything else (and migrated files) unchanged.
+ */
+export function migrateTask(text: string): string {
+  const m = /^(---\r?\n)([\s\S]*?\n)(---[ \t]*(?:\r?\n|$)[\s\S]*)$/.exec(text);
+  if (!m || !parseTask(text)) return text;
+  const lines: string[] = m[2].match(/[^\n]*\n/g) ?? [];
+
+  const tags = lines.findIndex((l) => keyOf(l) === "tags");
+  if (tags >= 0) {
+    const next = lines.findIndex((l, i) => i > tags && keyOf(l) !== undefined);
+    const count = (next < 0 ? lines.length : next) - tags;
+    lines.splice(tags, count, ...dropTaskTag(lines.slice(tags, tags + count)));
+  }
+
+  const type = lines.findIndex((l) => keyOf(l) === "type");
+  const comment = /\s#.*/.exec(lines[type] ?? "")?.[0] ?? "";
+  const typeLine = `type: task${comment}${m[1].slice(3)}`;
+  if (type >= 0 && type === lines.findIndex((l) => !/^\s*(?:#|$)/.test(l))) lines[type] = typeLine;
+  else {
+    if (type >= 0) lines.splice(type, 1);
+    lines.unshift(typeLine);
+  }
+  return m[1] + lines.join("") + m[3];
+}
+
 function line(key: string, value: string): string {
   return value === "" ? `${key}:` : `${key}: ${value}`;
 }
 
 export function serializeTask(q: Task): string {
-  const tags = q.tags.includes("task") ? q.tags : ["task", ...q.tags];
   const fm = [
+    "type: task",
     line("id", scalar(q.id)),
     line("title", scalar(q.title)),
     line("status", q.status),
@@ -214,7 +282,7 @@ export function serializeTask(q: Task): string {
     line("order", String(q.order)),
     line("created", scalar(q.created)),
     line("updated", scalar(q.updated)),
-    `tags: [${tags.map(scalar).join(", ")}]`,
+    ...(q.tags.length === 0 ? [] : [`tags: [${q.tags.map(scalar).join(", ")}]`]),
     ...(q.source === "" ? [] : [`source: ${JSON.stringify(q.source)}`]),
     ...q.extra,
   ];
@@ -278,7 +346,7 @@ export function createTask(init: NewTask, now: Date = new Date()): Task {
     order: init.order,
     created: ts,
     updated: ts,
-    tags: ["task"],
+    tags: [],
     notes: "",
     extra: [],
     source: init.source ?? "",

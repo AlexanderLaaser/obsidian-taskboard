@@ -8,6 +8,7 @@ class MemAdapter implements StorageAdapter {
   async loadAll() {
     return [...this.data.values()].map((q) => ({ ...q }));
   }
+  async migrate() {}
   async save(q: Task) {
     this.data.set(q.id, { ...q });
   }
@@ -314,7 +315,7 @@ describe("deleting and restoring", () => {
 });
 
 describe("tasks with an old category", () => {
-  const OLD = "---\nid: t-old\ntitle: Old\nstatus: open\npriority: medium\nvault: privat\ncategory: X\ntargetDate:\norder: 1\ncreated:\nupdated:\ntags: [task]\n---\n";
+  const OLD = "---\ntype: task\nid: t-old\ntitle: Old\nstatus: open\npriority: medium\nvault: privat\ncategory: X\ntargetDate:\norder: 1\ncreated:\nupdated:\n---\n";
 
   const load = async () => {
     const env = setup();
@@ -360,8 +361,8 @@ describe("tasks with an old category", () => {
 });
 
 describe("a user's own related property", () => {
-  const head = "---\nid: t-own\ntitle: Own\nstatus: open\npriority: medium\n";
-  const task = (vault: string, lines: string) => `${head}vault:${vault}\n${lines}\ntargetDate:\norder: 1\ncreated:\nupdated:\ntags: [task]\n---\n`;
+  const head = "---\ntype: task\nid: t-own\ntitle: Own\nstatus: open\npriority: medium\n";
+  const task = (vault: string, lines: string) => `${head}vault:${vault}\n${lines}\ntargetDate:\norder: 1\ncreated:\nupdated:\n---\n`;
 
   it.each([
     "related:\n  # people\n  - name: Anna\n    role: lead\n\n  - name: Bo",

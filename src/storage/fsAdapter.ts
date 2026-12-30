@@ -1,4 +1,4 @@
-import { fileNameFor, parseTask, serializeTask, type Task } from "../model/task";
+import { fileNameFor, hasOtherType, migrateTask, parseTask, serializeTask, type Task } from "../model/task";
 import { deletedFolder, STATUS_FOLDERS, statusFolder, uniqueFileName } from "../paths";
 import type { StorageAdapter } from "./adapter";
 
@@ -13,6 +13,7 @@ type Fs = typeof import("node:fs/promises");
  */
 export class FsAdapter implements StorageAdapter {
   private files = new Map<string, string>(); // task id -> path relative to dir
+  private outdated = false; // the last loadAll found files to migrate
 
   constructor(readonly dir: string, private byStatus = false) {}
 
@@ -42,8 +43,8 @@ export class FsAdapter implements StorageAdapter {
   }
 
   /** The task files directly in `path`. */
-  private async read(fs: Fs, path: string): Promise<{ name: string; task: Task }[]> {
-    const found: { name: string; task: Task }[] = [];
+  private async read(fs: Fs, path: string): Promise<{ name: string; task: Task; outdated: boolean }[]> {
+    const found: { name: string; task: Task; outdated: boolean }[] = [];
     for (const name of await this.list(fs, path)) {
       if (!name.endsWith(".md") || name.startsWith(".")) continue;
       let text: string;
@@ -52,8 +53,9 @@ export class FsAdapter implements StorageAdapter {
       } catch {
         continue; // a directory called "x.md", or the file vanished meanwhile
       }
-      const task = parseTask(text);
-      if (task) found.push({ name, task });
+      const migrated = migrateTask(text);
+      const task = parseTask(migrated);
+      if (task) found.push({ name, task, outdated: migrated !== text });
     }
     return found;
   }
@@ -61,11 +63,13 @@ export class FsAdapter implements StorageAdapter {
   async loadAll(): Promise<Task[]> {
     const fs = await this.fs();
     this.files.clear();
+    this.outdated = false;
     const tasks: Task[] = [];
     for (const folder of this.folders()) {
-      for (const { name, task } of await this.read(fs, this.path(folder))) {
+      for (const { name, task, outdated } of await this.read(fs, this.path(folder))) {
         this.files.set(task.id, folder ? `${folder}/${name}` : name);
         tasks.push(task);
+        this.outdated ||= outdated;
       }
     }
     if (this.byStatus) {
@@ -81,6 +85,41 @@ export class FsAdapter implements StorageAdapter {
       }
     }
     return tasks;
+  }
+
+  async migrate(onError: (error: unknown) => void): Promise<void> {
+    if (!this.outdated) return;
+    const fs = await this.fs();
+    for (const folder of this.folders()) {
+      for (const { name, outdated } of await this.read(fs, this.path(folder))) {
+        if (!outdated) continue;
+        const path = `${this.path(folder)}/${name}`;
+        try {
+          const text = await fs.readFile(path, "utf8");
+          await this.write(fs, path, migrateTask(text), text);
+        } catch (error) {
+          onError(error);
+        }
+      }
+    }
+  }
+
+  /**
+   * Writes to a temp file and renames it, so sync tools never see a half-written task.
+   * With `expected` the file is left alone when it no longer has that content.
+   */
+  private async write(fs: Fs, path: string, text: string, expected?: string): Promise<void> {
+    const slash = path.lastIndexOf("/");
+    const tmp = `${path.slice(0, slash)}/.${path.slice(slash + 1)}.tmp`;
+    await fs.writeFile(tmp, text, "utf8");
+    if (expected !== undefined && (await fs.readFile(path, "utf8").catch(() => undefined)) !== expected) return fs.rm(tmp, { force: true });
+    await fs.rename(tmp, path);
+  }
+
+  /** Refuses a file that was given another `type` since it was loaded: it is no longer a task. */
+  private async assertTask(fs: Fs, rel: string): Promise<void> {
+    const text = await fs.readFile(`${this.dir}/${rel}`, "utf8").catch(() => "");
+    if (hasOtherType(text)) throw new Error(`${this.dir}/${rel} is no longer a task (its type changed)`);
   }
 
   /** Moves the file of `task` (currently at `rel`) into the folder of its status. Keeps the name unless taken. */
@@ -105,14 +144,10 @@ export class FsAdapter implements StorageAdapter {
       const name = uniqueFileName(fileNameFor(task.title), await this.newNames(fs));
       rel = this.byStatus ? `${statusFolder(task.status)}/${name}` : name;
       this.files.set(task.id, rel);
-    }
+    } else await this.assertTask(fs, rel);
     const dest = `${this.dir}/${rel}`;
-    const folder = dest.slice(0, dest.lastIndexOf("/"));
-    await fs.mkdir(folder, { recursive: true });
-    // Write to a temp file and rename, so sync tools never see a half-written task.
-    const tmp = `${folder}/.${rel.slice(rel.lastIndexOf("/") + 1)}.tmp`;
-    await fs.writeFile(tmp, serializeTask(task), "utf8");
-    await fs.rename(tmp, dest);
+    await fs.mkdir(dest.slice(0, dest.lastIndexOf("/")), { recursive: true });
+    await this.write(fs, dest, serializeTask(task));
     if (this.byStatus) await this.moveToStatusFolder(fs, task, rel);
   }
 
@@ -120,6 +155,7 @@ export class FsAdapter implements StorageAdapter {
     const rel = this.files.get(id);
     if (!rel) return;
     const fs = await this.fs();
+    await this.assertTask(fs, rel);
     await fs.rm(`${this.dir}/${rel}`, { force: true });
     this.files.delete(id);
   }
@@ -128,6 +164,7 @@ export class FsAdapter implements StorageAdapter {
     const rel = this.files.get(id);
     if (!rel) return;
     const fs = await this.fs();
+    await this.assertTask(fs, rel);
     const folder = this.deletedFolder;
     const taken = new Set((await this.list(fs, folder)).map((n) => n.toLowerCase()));
     await this.move(fs, `${this.dir}/${rel}`, folder, taken);

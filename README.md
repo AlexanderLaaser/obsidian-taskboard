@@ -46,6 +46,7 @@ Deleting a task moves its file, unchanged, to `Tasks/Items/Deleted` of the vault
 
 ```markdown
 ---
+type: task
 id: t-20261129-a1b2
 title: Write report
 status: in-progress
@@ -57,6 +58,8 @@ timeSpent: 1800
 ---
 Notes go here.
 ```
+
+`type: task` marks a file as a task. A file in these folders whose `type` is anything else is not a task: it is not shown and never changed. Files from earlier versions, which had the tag `task` instead, are updated on the next load: `type: task` becomes the first property and the `task` tag is removed, everything else stays as it is. A file with an `id` but no `type` still counts as a task and is updated the same way.
 
 ## Multiple vaults
 

@@ -1,5 +1,5 @@
 import { App, normalizePath, TFile } from "obsidian";
-import { fileNameFor, parseTask, serializeTask, type Task } from "../model/task";
+import { fileNameFor, hasOtherType, migrateTask, parseTask, serializeTask, type Task } from "../model/task";
 import { retitleLinks } from "../model/links";
 import { deletedFolder, statusFolder, uniqueFileName } from "../paths";
 import type { StorageAdapter } from "./adapter";
@@ -7,6 +7,7 @@ import type { StorageAdapter } from "./adapter";
 /** Stores tasks as one Markdown file each in a folder of the open vault. */
 export class VaultAdapter implements StorageAdapter {
   private paths = new Map<string, string>();
+  private outdated: TFile[] = []; // files the last loadAll found to migrate
 
   /** With `byStatus` files sit in one subfolder per status and move when the status changes; the outbox stays flat. */
   constructor(private app: App, private getFolder: () => string, private byStatus = false) {}
@@ -27,10 +28,14 @@ export class VaultAdapter implements StorageAdapter {
   async loadAll(): Promise<Task[]> {
     const tasks: Task[] = [];
     this.paths.clear();
+    this.outdated = [];
     const files = this.app.vault.getMarkdownFiles().filter((f) => this.isItemPath(f.path));
     for (const file of files) {
-      const task = parseTask(await this.app.vault.cachedRead(file));
+      const text = await this.app.vault.cachedRead(file);
+      const migrated = migrateTask(text);
+      const task = parseTask(migrated);
       if (!task) continue;
+      if (migrated !== text) this.outdated.push(file);
       this.paths.set(task.id, file.path);
       tasks.push(task);
       // One-time migration: a file lying directly in the items folder goes to its status folder.
@@ -39,11 +44,30 @@ export class VaultAdapter implements StorageAdapter {
     return tasks;
   }
 
+  async migrate(onError: (error: unknown) => void): Promise<void> {
+    for (const file of this.outdated) {
+      // Delivered or deleted since it was loaded.
+      if (this.app.vault.getAbstractFileByPath(file.path) !== file) continue;
+      try {
+        // process works on the current content, so an edit made since loading is kept.
+        await this.app.vault.process(file, migrateTask);
+      } catch (error) {
+        onError(error);
+      }
+    }
+  }
+
+  /** Refuses a file that was given another `type` since it was loaded: it is no longer a task. */
+  private assertTask(file: TFile, text: string): void {
+    if (hasOtherType(text)) throw new Error(`${file.path} is no longer a task (its type changed)`);
+  }
+
   async save(task: Task): Promise<void> {
     const text = serializeTask(task);
     const existing = this.fileFor(task.id);
     if (existing) {
       const old = await this.app.vault.read(existing);
+      this.assertTask(existing, old);
       if (old !== text) await this.app.vault.modify(existing, text);
       if (this.byStatus) await this.moveToStatusFolder(existing, task);
       const oldTitle = parseTask(old)?.title;
@@ -98,13 +122,17 @@ export class VaultAdapter implements StorageAdapter {
 
   async remove(id: string): Promise<void> {
     const file = this.fileFor(id);
-    if (file) await this.app.fileManager.trashFile(file);
+    if (file) {
+      this.assertTask(file, await this.app.vault.read(file));
+      await this.app.fileManager.trashFile(file);
+    }
     this.paths.delete(id);
   }
 
   async delete(id: string): Promise<void> {
     const file = this.fileFor(id);
     if (file) {
+      this.assertTask(file, await this.app.vault.read(file));
       const folder = this.deletedFolder;
       await this.move(file, folder, this.takenNames(folder));
     }

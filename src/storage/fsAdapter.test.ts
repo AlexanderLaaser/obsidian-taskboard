@@ -1,8 +1,11 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { promises } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTask, parseTask, serializeTask } from "../model/task";
+import type { Source } from "./adapter";
+import { TaskStore } from "../store";
 import { FsAdapter } from "./fsAdapter";
 
 let root: string;
@@ -212,5 +215,115 @@ describe("FsAdapter", () => {
       await new FsAdapter(dir()).save(make('Flach'));
       expect(await readdir(dir())).toEqual(['Flach.md']);
     });
+  });
+});
+
+describe("type migration", () => {
+  const OLD = "---\nid: t-1\ntitle: A\nstatus: waiting\nvault: v\ncategory: X\nupdated: 2026-01-01T00:00:00\ntags: [task, work]\nowner: me\n---\n\nNote\n";
+  const NEW = OLD.replace("id: t-1", "type: task\nid: t-1").replace("[task, work]", "[work]");
+  const at = (...p: string[]) => join(root, ...p);
+  const text = (...p: string[]) => readFile(at(...p), "utf8");
+  const put = async (content: string, ...p: string[]) => {
+    await mkdir(at(...p.slice(0, -1)), { recursive: true });
+    await writeFile(at(...p), content);
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  const setup = () => {
+    const errors: unknown[] = [];
+    const source = (kind: Source["kind"], vault: string, dir: string, byStatus: boolean): Source => ({ id: `${kind}:${vault}`, kind, vault, adapter: new FsAdapter(at(dir), byStatus) });
+    const local = source("local", "v", "Items", true);
+    const outbox = source("outbox", "v", "Outbox", false);
+    const external = source("external", "w", "Ext", true);
+    const store = new TaskStore(
+      { thisVault: () => "v", vaultNames: () => ["v", "w"], sources: () => [local, outbox, external], route: (vault) => (vault === "v" ? local : vault === "w" ? external : outbox) },
+      (e) => errors.push(e),
+    );
+    const load = async () => {
+      await store.load();
+      await store.whenIdle();
+    };
+    return { store, errors, load, local };
+  };
+
+  it("migrates every source once and writes nothing on the next load", async () => {
+    const other = (id: string, vault: string, s = OLD) => s.replace("t-1", id).replace("vault: v", `vault: ${vault}`);
+    await put(OLD, "Items", "Open", "A.md");
+    await put(OLD, "Items", "Open", "A copy.md"); // same id, e.g. a sync conflict
+    await put(other("t-2", "z"), "Outbox", "B.md");
+    await put(other("t-3", "w"), "Ext", "C.md"); // old layout: moved and migrated
+    const { store, errors, load } = setup();
+    await load();
+    const migrated = async () => [await text("Items", "Open", "A.md"), await text("Items", "Open", "A copy.md"), await text("Outbox", "B.md"), await text("Ext", "Open", "C.md")];
+    expect(await migrated()).toEqual([NEW, NEW, other("t-2", "z", NEW), other("t-3", "w", NEW)]);
+    expect(store.get("t-1")?.tags).toEqual(["work"]);
+
+    const write = vi.spyOn(promises, "writeFile");
+    const rename = vi.spyOn(promises, "rename");
+    await load();
+    expect(write).not.toHaveBeenCalled();
+    expect(rename).not.toHaveBeenCalled();
+    expect(errors).toEqual([]);
+  });
+
+  it("does not bring back an outbox file that was just delivered", async () => {
+    await put(OLD.replace("vault: v", "vault: w"), "Outbox", "A.md");
+    const { load } = setup();
+    await load();
+    expect(await readdir(at("Outbox"))).toEqual([]);
+    expect(await text("Ext", "Open", "A.md")).toContain("type: task\nid: t-1");
+  });
+
+  it("leaves files of another type alone, also in the old layout", async () => {
+    const note = OLD.replace("id: t-1", "id: t-1\ntype: note");
+    await put(note, "Items", "Note.md");
+    const { store, load } = setup();
+    await load();
+    expect(store.all()).toEqual([]);
+    expect(await text("Items", "Note.md")).toBe(note);
+  });
+
+  it("does not save, move or delete a file whose type changed after loading", async () => {
+    await put(NEW, "Items", "Open", "A.md");
+    const { store, errors, load, local } = setup();
+    await load();
+    const note = NEW.replace("type: task", "type: note");
+    await put(note, "Items", "Open", "A.md");
+    store.update("t-1", { status: "done" });
+    store.remove("t-1");
+    await store.whenIdle();
+    await expect(local.adapter.remove("t-1")).rejects.toThrow(/no longer a task/);
+    expect(errors).toHaveLength(2);
+    expect(await text("Items", "Open", "A.md")).toBe(note);
+  });
+
+  it("reports a failed write and keeps the task", async () => {
+    await put(OLD, "Items", "Open", "A.md");
+    await mkdir(at("Items", "Open", ".A.md.tmp")); // blocks the temp file
+    const { store, errors, load } = setup();
+    await load();
+    expect(errors).toHaveLength(1);
+    expect(store.get("t-1")?.title).toBe("A");
+    expect(await text("Items", "Open", "A.md")).toBe(OLD);
+  });
+
+  it("keeps an edit made after loading, and one made while writing", async () => {
+    await put(OLD, "Items", "A.md");
+    const adapter = new FsAdapter(at("Items"));
+    await adapter.loadAll();
+    await put(OLD.replace("Note", "Newer"), "Items", "A.md");
+    await adapter.migrate(() => {});
+    expect(await text("Items", "A.md")).toBe(NEW.replace("Note", "Newer"));
+
+    await put(OLD, "Items", "A.md");
+    await adapter.loadAll();
+    const write = promises.writeFile;
+    vi.spyOn(promises, "writeFile").mockImplementationOnce(async (...args) => {
+      await write(...args);
+      await write(at("Items", "A.md"), OLD.replace("Note", "Newest"));
+    });
+    await adapter.migrate(() => {});
+    expect(await text("Items", "A.md")).toBe(OLD.replace("Note", "Newest")); // migrated on the next load
+    expect(await readdir(at("Items"))).toEqual(["A.md"]);
   });
 });

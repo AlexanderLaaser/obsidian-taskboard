@@ -3,6 +3,8 @@ import type { Task } from "../model/task";
 /** Where task files live. */
 export interface StorageAdapter {
   loadAll(): Promise<Task[]>;
+  /** Brings the files of the last `loadAll` that are still in an older format up to date; failures go to `onError`. */
+  migrate(onError: (error: unknown) => void): Promise<void>;
   save(task: Task): Promise<void>;
   /** Internal removal after the task was written elsewhere; a deletion by the user is `delete`. */
   remove(id: string): Promise<void>;

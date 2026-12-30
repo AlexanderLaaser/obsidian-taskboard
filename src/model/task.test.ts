@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  createTask, elapsedSeconds, fileNameFor, formatDuration, nextStatus, orderBetween, parseTask, serializeTask,
+  createTask, elapsedSeconds, fileNameFor, formatDuration, migrateTask, nextStatus, orderBetween, parseTask, serializeTask,
 } from "./task";
 
 const SAMPLE = `---
+type: task
 id: q-20261129-a7f3
 title: Angebot Kunde X vorbereiten
 status: in-progress
@@ -14,7 +15,7 @@ targetDate: 2026-12-02
 order: 2000
 created: 2026-11-29T10:12:00
 updated: 2026-11-29T14:03:11
-tags: [task]
+tags: [work]
 ---
 
 Notizen zur Task.
@@ -42,15 +43,15 @@ describe("parse/serialize", () => {
   });
 
   it("keeps unknown frontmatter, including block lists", () => {
-    const text = SAMPLE.replace("tags: [task]", "tags: [task]\nowner: alex\nlinks:\n  - a\n  - b");
+    const text = SAMPLE.replace("tags: [work]", "tags: [work]\nowner: alex\nlinks:\n  - a\n  - b");
     const q = parseTask(text)!;
     expect(q.extra).toEqual(["owner: alex", "links:\n  - a\n  - b"]);
     expect(serializeTask(q)).toBe(text);
   });
 
   it("reads tags written as block list (Obsidian properties UI)", () => {
-    const text = SAMPLE.replace("tags: [task]", "tags:\n  - task\n  - work");
-    expect(parseTask(text)!.tags).toEqual(["task", "work"]);
+    const text = SAMPLE.replace("tags: [work]", "tags:\n  - task\n  - work");
+    expect(parseTask(text)!.tags).toEqual(["work"]);
   });
 
   it("quotes titles with special characters and reads them back", () => {
@@ -180,5 +181,117 @@ describe("related", () => {
     }
     expect(parseTask(withLines("category: 'haefele'"))!.related).toEqual(["haefele"]);
     expect(parseTask(withLines("category:"))!.related).toEqual([]);
+  });
+});
+
+describe("type property", () => {
+  const file = (...lines: string[]) => `---\n${lines.join("\n")}\n---\n`;
+
+  it("writes type first, the other properties in order, and no tags line without tags", () => {
+    const task = createTask({ title: "x", vault: "v", order: 1, related: ["r"], source: "[[N]]" }, new Date(2026, 11, 1));
+    const keys = (text: string) => [...text.matchAll(/^(\w+):/gm)].map((m) => m[1]);
+    const order = ["type", "id", "title", "status", "priority", "vault", "related", "targetDate", "order", "created", "updated"];
+    expect(serializeTask(task).startsWith("---\ntype: task\nid: ")).toBe(true);
+    expect(keys(serializeTask(task))).toEqual([...order, "source"]);
+    expect(keys(serializeTask({ ...task, tags: ["work"], extra: ["owner: a"] }))).toEqual([...order, "tags", "source", "owner"]);
+  });
+
+  it.each(["type: note", "type: Task", "type: task#1", 'type: "a # b"', "type: [task]", "type:\n  - task", "type:\n- note", "type: tasks # task"])(
+    "does not treat %j as a task, nor migrate it", (type) => {
+      const text = file("id: t-1", type, "tags: [task]");
+      expect(parseTask(text)).toBeNull();
+      expect(migrateTask(text)).toBe(text);
+    },
+  );
+
+  it.each(["type:", 'type: ""', "type: null", "type: []", "type: # note", "type: task", 'type: "task"', "type: task # note"])("reads %j as a task", (type) => {
+    const migrated = migrateTask(file("id: t-1", type));
+    expect(parseTask(file("id: t-1", type))?.id).toBe("t-1");
+    expect(migrated).toBe(file(`type: task${type.includes("#") ? " # note" : ""}`, "id: t-1"));
+    expect(migrateTask(migrated)).toBe(migrated);
+  });
+
+  it("loads without type, with or without the task tag, but not without an id", () => {
+    expect(parseTask(file("id: t-1"))?.tags).toEqual([]);
+    expect(parseTask(file("id: t-1", "tags: [task, work]"))?.tags).toEqual(["work"]);
+    expect(migrateTask(file("title: x", "tags: [task]"))).toBe(file("title: x", "tags: [task]"));
+  });
+
+  it.each([
+    ["tags: [task]", []],
+    ["tags: task", []],
+    ["tags: task # c", []],
+    ["tags:\n  - task", []],
+    ["tags:\n- 'task'\n# c", ["# c"]],
+    ["tags: [task, work]", ["tags: [work]"]],
+    ["tags: [work, 'task', \"a, task\"] # c]", ["tags: [work, \"a, task\"] # c]"]],
+    ["tags: [\n  task,\n  work\n]", ["tags: [\n  work\n]"]],
+    ["tags: task, work", ["tags: work"]],
+    ["tags:\n  - task # c\n  - task-list\n  - work", ["tags:\n  - task-list\n  - work"]],
+    ["tags: [tasks, work]", ["tags: [tasks, work]"]],
+    ["tags: []", ["tags: []"]],
+    ["tags: [task]\ngröße: L\nlist:\n  - task", ["größe: L\nlist:\n  - task"]],
+  ])("migrates %j", (tags, kept) => {
+    const migrated = migrateTask(file("id: t-1", tags, "end: 1"));
+    expect(migrated).toBe(file("type: task", "id: t-1", ...kept, "end: 1"));
+    expect(migrateTask(migrated)).toBe(migrated);
+  });
+
+  it("changes nothing else, not even values the parser normalises", () => {
+    const rest = [
+      "# a comment", "id: 't-1'", "title:   Spaced  ", "status: waiting # custom", "priority: urgent", "targetTime: 25 Uhr", "category: 'X'",
+      "timeSpent: -4", "order: abc", "updated: 2026-11-29T14:03:11", "description: |\n  tags: [task]\n  type: note", "größe: L",
+    ];
+    const body = "\n\ntype: note\ntags: [task]\n---\n\n\n";
+    const migrated = migrateTask(file(...rest, "tags: [task]") + body);
+    expect(migrated).toBe(file("type: task", ...rest) + body);
+  });
+
+  describe.each(["Betroffene Kunden:", "Nächste Schritte:", "Größe:", '"my key":', "'it''s: mine':", "2026 plan:", "a:b c :"])("a list property named %j", (key) => {
+    const list = `${key}\n  - A\n  - B`;
+
+    it.each([
+      ["first, without type", [list, "id: t-1", "tags: [task]"], [list, "id: t-1"]],
+      ["first, unindented items", [`${key}\n- A`, "id: t-1"], [`${key}\n- A`, "id: t-1"]],
+      ["directly after type", ["type: task", list, "id: t-1"], [list, "id: t-1"]],
+      ["directly after tags", ["id: t-1", "tags:\n  - task", `${key}\n  - task`], ["id: t-1", `${key}\n  - task`]],
+    ])("stays a task and keeps the property: %s", (_, before, after) => {
+      const migrated = migrateTask(file(...before));
+      expect(migrated).toBe(file("type: task", ...after));
+      expect(migrateTask(migrated)).toBe(migrated);
+      const task = parseTask(migrated);
+      const property = after.find((l) => l.startsWith(key))!;
+      expect(task).toMatchObject({ id: "t-1", tags: [], extra: [property] });
+      expect(serializeTask(task!)).toContain(`\n${property}\n`);
+      expect(parseTask(serializeTask(task!))).toEqual(task);
+    });
+  });
+
+  it("keeps a scalar property with an umlaut directly after a known key", () => {
+    expect(serializeTask(parseTask(file("type: task", "Größe: L", "id: t-1"))!)).toContain("\nGröße: L\n");
+  });
+
+  it("recognises a quoted type key", () => {
+    expect(parseTask(file("id: t-1", '"type": note'))).toBeNull();
+    expect(migrateTask(file("id: t-1", '"type": task'))).toBe(file("type: task", "id: t-1"));
+  });
+
+  it("does not take the lines of a multi-line value for properties", () => {
+    const related = 'related: [\n"[[A: b]]",\n[[C: d]],\nplain, # note: x\n]';
+    const extra = ["list:\n- a b: c\n- d", "text: |\n  Some words: x\n\n  type: note", 'quoted: "one\n  two words: x"', "last: 1\n# a comment: x"];
+    const text = file("type: task", "id: t-1", related, ...extra);
+    expect(migrateTask(text)).toBe(text);
+    expect(parseTask(text)).toMatchObject({ relatedLines: related, extra });
+    expect(migrateTask(file("id: t-1", "tags: [\ntask,\nwork\n]"))).toBe(file("type: task", "id: t-1", "tags: [\nwork\n]"));
+  });
+
+  it("keeps CRLF line endings", () => {
+    const crlf = (text: string) => text.replace(/\n/g, "\r\n");
+    expect(migrateTask(crlf(file("id: t-1", "tags: [task]", "type: task") + "\nNote\n"))).toBe(crlf(file("type: task", "id: t-1") + "\nNote\n"));
+  });
+
+  it("cleans up what an older plugin version wrote", () => {
+    expect(migrateTask(file("type: task", "id: t-1", "tags: [task]"))).toBe(file("type: task", "id: t-1"));
+    expect(migrateTask(file("id: t-1", "tags: [task, work]", "type: task"))).toBe(file("type: task", "id: t-1", "tags: [work]"));
   });
 });

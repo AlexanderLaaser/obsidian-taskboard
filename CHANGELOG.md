@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Heads-up (format change):** task files are marked with `type: task` (first property) instead of the tag `task`. Existing files are updated automatically on the next load, in all configured vaults; other tags and properties stay. Files whose `type` is something else are not tasks and are left alone. If you find tasks by the tag (searches, Dataview, own tooling), switch to `type`.
+- Claude Code skill: writes `type: task` instead of the tag; update your copy if you installed it.
 - **Related** replaces Category: a list of customers, projects, notes (wikilinks, clickable) and tags per task, with suggestions, chips and a multi-select context menu. Quick add takes `#Word`, `#"Two words"` and `#[[Note]]`, several per line. Existing task files are not migrated: `category` is shown as Related and only replaced when you change it. The Category feature setting now controls Related.
 - Related in the task dialog works like a list property: Obsidian's suggestion list, plain text or note links; links are underlined and clickable, there and on the board.
 - Claude Code skill: `--related` (repeatable) replaces `--category`; values are no longer capitalised.
