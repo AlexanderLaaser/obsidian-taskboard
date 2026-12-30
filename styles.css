@@ -441,7 +441,7 @@
 }
 
 .tb-modal .tb-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.4); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
@@ -1053,7 +1053,7 @@
 }
 
 .tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
+.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.4); color: var(--text-normal); }
 .tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
 .tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
@@ -1229,7 +1229,7 @@
   margin-left: var(--size-4-1);
   padding: 0 var(--size-4-2);
   border-radius: var(--radius-s);
-  font-size: var(--font-ui-smaller);
+  font-size: inherit;
   font-weight: var(--font-semibold);
   vertical-align: baseline;
   background: var(--background-modifier-hover);
@@ -1242,9 +1242,9 @@
   margin-left: var(--size-4-2);
   vertical-align: baseline;
 }
-.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; }
+.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; font-size: inherit; }
 .tb-link-badge[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
+.tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.4); color: var(--text-normal); }
 .tb-link-badge[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
 .tb-link-badge[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
