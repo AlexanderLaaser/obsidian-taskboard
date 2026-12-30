@@ -1,4 +1,4 @@
-import { AbstractInputSuggest, App, Modal, setIcon } from "obsidian";
+import { AbstractInputSuggest, App, Modal, Platform, setIcon } from "obsidian";
 import { openRelated } from "../linkParts";
 import { addDayEntry } from "../model/dayLog";
 import { relatedLink, relatedSuggestions } from "../model/related";
@@ -6,6 +6,7 @@ import { dateKey, elapsedSeconds, formatDuration, PRIORITIES, PRIORITY_LABEL, ST
 import type { TaskPatch, TaskStore } from "../store";
 import { openTaskFile } from "./taskMenu";
 import { mountNotesEditor, type NotesEditor } from "./notesEditor";
+import { openWhenPopup, type WhenField, type WhenPopup } from "./whenPopup";
 
 interface Draft {
   title: string;
@@ -51,6 +52,7 @@ export class TaskModal extends Modal {
   private timer: number | null = null;
   private editor: NotesEditor | null = null;
   private spentTick: number | null = null;
+  private whenPopup: WhenPopup | null = null;
   /** Takes over text still sitting in the Related input, so closing does not lose it. */
   private commitRelated: () => void = () => {};
 
@@ -177,15 +179,17 @@ export class TaskModal extends Modal {
 
     // Due date and time share one control; the time stays optional and independent of the date.
     const when = row("calendar-clock", "Due date").createDiv({ cls: "tb-when" });
-    const whenPart = (type: "date" | "time", key: "targetDate" | "targetTime", label: string, clearLabel: string) => {
+    const whenPart = (type: "date" | "time", key: "targetDate" | "targetTime", label: string, clearLabel: string): WhenField => {
       const part = when.createDiv({ cls: "tb-when-part" });
-      const input = part.createEl("input", { cls: "tb-field", type, attr: { "aria-label": label } });
+      const input = part.createEl("input", { cls: "tb-field", type, attr: { "aria-label": label, "aria-haspopup": "dialog" } });
       input.value = this.draft[key];
+      input.readOnly = Platform.isMobile; // there, focusing the input would open the system picker
       const clear = part.createEl("button", { cls: "clickable-icon tb-prop-clear", attr: { "aria-label": clearLabel } });
       setIcon(clear, "x");
       const save = () => {
         clear.toggle(input.value !== "");
         this.set({ [key]: input.value });
+        this.whenPopup?.refresh();
       };
       clear.toggle(input.value !== "");
       input.addEventListener("change", save);
@@ -194,9 +198,22 @@ export class TaskModal extends Modal {
         save();
         input.focus();
       });
+      // preventDefault keeps the browser's own picker closed.
+      const openPopup = (e: Event) => {
+        e.preventDefault();
+        this.whenPopup ??= openWhenPopup(this, when, input, date, time, () => (this.whenPopup = null));
+      };
+      input.addEventListener("click", openPopup);
+      input.addEventListener("keydown", (e) => {
+        // The keys that open the browser's picker
+        if (e.key !== " " && e.key !== "F4" && !(e.altKey && e.key === "ArrowDown")) return;
+        openPopup(e);
+        this.whenPopup?.focus();
+      });
+      return { input, save };
     };
-    whenPart("date", "targetDate", "Due date", "Clear date (back to backlog)");
-    if (features.targetTime) whenPart("time", "targetTime", "Due time", "Clear time");
+    const date = whenPart("date", "targetDate", "Due date", "Clear date (back to backlog)");
+    const time = features.targetTime ? whenPart("time", "targetTime", "Due time", "Clear time") : null;
 
     // Vault
     const vaults = this.store.vaults();
@@ -261,6 +278,7 @@ export class TaskModal extends Modal {
   }
 
   onClose(): void {
+    this.whenPopup?.close();
     if (this.spentTick !== null) window.clearInterval(this.spentTick);
     this.spentTick = null;
     this.commitRelated();

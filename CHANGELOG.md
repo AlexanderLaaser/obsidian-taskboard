@@ -17,6 +17,7 @@
 - Home: removed the greeting, the date and the quick-add row with its shortcut hint.
 - Task dialog: opening a task that is not done shows a `## YYYY-MM-DD` heading for today at the end of the notes, with the cursor below it; it is saved only once you edit the notes.
 - Task dialog: due date and due time share one field; task links show both in one chip (📅 24.12.2026 14:30).
+- Task dialog: a click on the due date or time opens one popup with a month calendar and the time (every minute, 24 h) instead of the browser's two pickers. Typing into the field still works; Space or Alt+↓ moves into the popup, Escape closes it.
 - Quick add: a time right behind the date sets the due time (`@24.12. 14:30`, `@tomorrow 9:00`). `%time` keeps working.
 - Home and Board: the time in front of a task title is as large as the title.
 - Calmer look on Home, Planner, Board and in the task dialog: colours follow the Obsidian theme, cards are light grey with a border in the status colour and a status icon replaces the coloured strip (click = next status). Open tasks are grey instead of red; status and priority have their own icon per level.
