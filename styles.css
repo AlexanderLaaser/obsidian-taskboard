@@ -67,7 +67,7 @@
   font-weight: 600;
 }
 /* Same strength as the status pills; the colours differ in brightness, so equal numbers would not look equal. */
-.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.5); }
+.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.62); }
 .tb-column.status-on-hold .tb-column-head { background: rgba(var(--column-color), 0.45); }
 
 .tb-column-count { font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
@@ -204,7 +204,7 @@
 
 /* A light tint of the status colour; open cards keep the neutral grey. */
 .tb-item.status-in-progress,
-.tb-ht.status-in-progress { background-color: rgba(var(--tb-in-progress), 0.16); }
+.tb-ht.status-in-progress { background-color: rgba(var(--tb-in-progress), 0.22); }
 .tb-item.status-on-hold,
 .tb-ht.status-on-hold { background-color: rgba(var(--tb-on-hold), 0.16); }
 .tb-item.status-done,
@@ -435,7 +435,7 @@
 }
 
 .tb-modal .tb-pill[data-status="open"] { background: rgba(var(--tb-open), 0.35); color: var(--text-normal); }
-.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.5); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.62); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.45); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="done"] { background: rgba(var(--tb-done), 0.35); color: var(--text-normal); }
 
@@ -1035,9 +1035,14 @@
 }
 
 .tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.35); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.5); color: var(--text-normal); }
+.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.62); color: var(--text-normal); }
 .tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.45); color: var(--text-normal); }
 .tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.35); color: var(--text-normal); }
+/* The light grey text of dark themes is too weak on the bright orange. */
+.theme-dark .tb-column.status-in-progress .tb-column-head,
+.theme-dark .tb-modal .tb-pill[data-status="in-progress"],
+.theme-dark .tb-ht-pillwrap[data-status="in-progress"],
+.theme-dark .tb-ht-pill[data-status="in-progress"] { color: #fff; }
 
 /* The move buttons float over the top right corner, so text fields can use the full row width. */
 .tb-ht-actions {
