@@ -203,7 +203,7 @@
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
 
-/* Month view: the status icon opens the status menu; elsewhere cards have the status pill. */
+/* Month view: the status icon opens the status menu; elsewhere cards show icon and text. */
 .tb-item .tb-status-bar {
   display: flex;
   align-items: flex-start;
@@ -798,11 +798,10 @@
 
 .tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) 0; }
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
-/* The days are narrow: less padding on the card and in its status pill. */
+/* The days are narrow: less padding on the card. */
 .tb-day .tb-item:not(.is-compact) .tb-body { padding-inline: var(--size-4-2); }
 .tb-day .tb-ht-pillwrap { max-width: 100%; }
-.tb-board .tb-day .tb-ht-pill { max-width: 100%; padding: 0 5px 0 19px; }
-.tb-day .tb-ht-pillwrap > span:first-child { left: 4px; }
+.tb-day .tb-ht-pill { max-width: 100%; }
 /* Long Related entries are cut off instead of leaving the narrow card. */
 .tb-day .tb-tags,
 .tb-day .tb-cat { max-width: 100%; }
@@ -1030,31 +1029,30 @@
 }
 
 .tb-ht-pillwrap { position: relative; display: inline-flex; align-items: center; }
-.tb-ht-pillwrap > span:first-child { position: absolute; left: 7px; display: flex; pointer-events: none; z-index: 1; }
+.tb-ht-pillwrap > span:first-child { position: absolute; left: 0; display: flex; pointer-events: none; z-index: 1; }
 .tb-ht-pillwrap .svg-icon { width: 13px; height: 13px; }
 .tb-ht-pillwrap[data-status="open"] { color: rgb(var(--tb-open)); }
 .tb-ht-pillwrap[data-status="in-progress"] { color: rgb(var(--tb-in-progress)); }
 .tb-ht-pillwrap[data-status="on-hold"] { color: rgb(var(--tb-on-hold)); }
 .tb-ht-pillwrap[data-status="done"] { color: rgb(var(--tb-done)); }
 
+/* Plain text next to the icon, no pill shape. */
 .tb-board .tb-ht-pill {
   height: 24px;
   width: auto;
-  padding: 0 var(--size-4-3) 0 24px;
+  padding: 0 var(--size-4-1) 0 18px;
   border: none;
-  border-radius: 999px;
   box-shadow: none;
+  background: transparent;
+  color: var(--text-normal);
   font-size: var(--font-ui-smaller);
   font-weight: 500;
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
 }
-
-.tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.4); color: var(--text-normal); }
-.tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
-.tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
+.tb-board .tb-ht-pill:hover { text-decoration: underline; }
+.tb-board .tb-ht-pill:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); }
 
 /* The move buttons float over the top right corner, so text fields can use the full row width. */
 .tb-ht-actions {
