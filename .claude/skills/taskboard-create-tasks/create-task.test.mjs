@@ -23,7 +23,9 @@ describe("create-task.mjs", () => {
     expect(p).toBe(join(r, "Tasks/Items/In Progress/Write report 1.md"));
     const text = read(p);
     const t = parseTask(text);
-    expect(t).toMatchObject({ title: "Write: report #1", status: "in-progress", priority: "high", vault: "work", related: ["Work"], targetDate: "2026-12-02", targetTime: "09:05", order: 1000, notes: "Line 1\n\nLine 2", tags: ["task"] });
+    expect(t).toMatchObject({ title: "Write: report #1", status: "in-progress", priority: "high", vault: "work", related: ["Work"], targetDate: "2026-12-02", targetTime: "09:05", order: 1000, notes: "Line 1\n\nLine 2", tags: [] });
+    expect(text.startsWith("---\ntype: task\nid: t-")).toBe(true);
+    expect(text).not.toContain("tags");
     expect(t.id).toMatch(/^t-\d{8}-[0-9a-f]{4}$/);
     expect(serializeTask(t)).toBe(text);
   });

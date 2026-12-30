@@ -16,7 +16,7 @@ export interface TaskSettings {
   otherVaults: string[];
   /** Which optional parts of a task are shown and used. */
   features: Features;
-  /** Minutes before a task's target time at which the reminder fires (0 = at the time). */
+  /** Minutes before a task's due time at which the reminder fires (0 = at the time). */
   reminderLeadMinutes: number;
   /** Turn finished "[] Title" lines in notes into tasks without Enter (e.g. text from a voice tool). */
   autoConvertTaskLines: boolean;
@@ -151,7 +151,7 @@ export class TaskSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Reminder lead time (minutes)")
       .setDesc(
-        "Notify this many minutes before a task's target time (0 = at the time). " +
+        "Notify this many minutes before a task's due time (0 = at the time). " +
           "Reminders only work while Obsidian is open; on mobile they appear as in-app notices.",
       )
       .addSlider((slider) =>

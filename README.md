@@ -7,9 +7,9 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 - **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow, Also in progress and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel hides itself when nothing is planned there and can be toggled.
 - **Planner:** weekly and monthly view, drag tasks onto days, backlog panel, weekends can be hidden.
 - **Board:** Open, In progress, On hold, Done; drag between columns.
-- **Tasks:** priority, related entries (customers, projects, notes, tags), target date, optional target time (days sort by time, then priority), notes with the native Obsidian editor.
+- **Tasks:** priority, related entries (customers, projects, notes, tags), due date, optional due time (days sort by time, then priority), notes with the native Obsidian editor.
 - **Search:** the magnifier button next to the plus button, or the command **Taskboard: Search tasks** from any view (assign a hotkey under *Settings → Hotkeys*), searches only your tasks: title, related entries and notes, in all statuses and configured vaults. Several words must all match; title matches come first. Enter or a click opens the task.
-- **Reminders:** tasks with a target time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
+- **Reminders:** tasks with a due time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
 - **Tasks from notes:** the command **Taskboard: Create task from selection** (assign a hotkey under *Settings → Hotkeys*), or type `-[] Call Anna` and press Enter (a checkbox without the space is not Markdown, so no existing checklist is touched) turns the selected text, or the current line, into a task and replaces it with a link to the task file. In front of the link sits a neutral round checkbox, behind it a coloured status label, both live (reading view and Live Preview); each click on the label moves the task to the next status (Open, In Progress, On Hold, Done), a click on the checkbox marks the task done or reopens it, and done tasks are struck through. Clicking the link opens the task in Taskboard; Ctrl/Cmd+click opens the task file as a note instead. The task remembers its source note (`source:` in the frontmatter; *Open source note* in the right-click menu).
 - **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter. With time tracking off, Home rows show a round done check instead.
 
@@ -47,6 +47,7 @@ Deleting a task moves its file, unchanged, to `Tasks/Items/Deleted` of the vault
 
 ```markdown
 ---
+type: task
 id: t-20261129-a1b2
 title: Write report
 status: in-progress
@@ -58,6 +59,8 @@ timeSpent: 1800
 ---
 Notes go here.
 ```
+
+`type: task` marks a file as a task. A file in these folders whose `type` is anything else is not a task: it is not shown and never changed. Files from earlier versions, which had the tag `task` instead, are updated on the next load: `type: task` becomes the first property and the `task` tag is removed, everything else stays as it is. A file with an `id` but no `type` still counts as a task and is updated the same way.
 
 ## Multiple vaults
 
@@ -114,8 +117,8 @@ Without Enter: finished `[] …` lines are converted automatically shortly after
 | Tasks folder name | Name of the folder that holds `Items` and `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults can use their own name (see below). |
 | Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
 | Other vaults | Names and folder paths of the vaults you also plan for (see below). |
-| Features | Switch **priority**, **related**, **target time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
-| Reminder lead time | Minutes before the target time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and target time are on. |
+| Features | Switch **priority**, **related**, **due time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
+| Reminder lead time | Minutes before the due time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and due time are on. |
 
 The vault is only shown on tasks once more than one vault is configured.
 

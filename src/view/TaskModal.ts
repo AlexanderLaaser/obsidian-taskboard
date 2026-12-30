@@ -175,8 +175,8 @@ export class TaskModal extends Modal {
       }
     });
 
-    // Target date and time share one control; the time stays optional and independent of the date.
-    const when = row("calendar-clock", "Target date").createDiv({ cls: "tb-when" });
+    // Due date and time share one control; the time stays optional and independent of the date.
+    const when = row("calendar-clock", "Due date").createDiv({ cls: "tb-when" });
     const whenPart = (type: "date" | "time", key: "targetDate" | "targetTime", label: string, clearLabel: string) => {
       const part = when.createDiv({ cls: "tb-when-part" });
       const input = part.createEl("input", { cls: "tb-field", type, attr: { "aria-label": label } });
@@ -195,8 +195,8 @@ export class TaskModal extends Modal {
         input.focus();
       });
     };
-    whenPart("date", "targetDate", "Target date", "Clear date (back to backlog)");
-    if (features.targetTime) whenPart("time", "targetTime", "Target time", "Clear time");
+    whenPart("date", "targetDate", "Due date", "Clear date (back to backlog)");
+    if (features.targetTime) whenPart("time", "targetTime", "Due time", "Clear time");
 
     // Vault
     const vaults = this.store.vaults();

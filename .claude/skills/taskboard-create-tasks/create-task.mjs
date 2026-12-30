@@ -43,6 +43,7 @@ const line = (key, value) => (value === "" ? `${key}:` : `${key}: ${value}`);
 
 export function serialize(t) {
   const fm = [
+    "type: task",
     line("id", scalar(t.id)),
     line("title", scalar(t.title)),
     line("status", t.status),
@@ -54,7 +55,6 @@ export function serialize(t) {
     line("order", String(t.order)),
     line("created", scalar(t.created)),
     line("updated", scalar(t.updated)),
-    "tags: [task]",
   ];
   return `---\n${fm.join("\n")}\n---\n${t.notes === "" ? "" : `\n${t.notes}\n`}`;
 }

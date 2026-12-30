@@ -87,7 +87,7 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
     });
   }
 
-  submenu(menu, "Target date", "calendar", (sub) => {
+  submenu(menu, "Due date", "calendar", (sub) => {
     const today = new Date();
     const mondayOffset = (8 - today.getDay()) % 7 || 7;
     const options: [string, string][] = [
