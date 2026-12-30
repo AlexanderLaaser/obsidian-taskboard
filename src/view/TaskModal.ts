@@ -166,18 +166,15 @@ export class TaskModal extends Modal {
     }
 
     contentEl.createDiv({ cls: "tb-page-divider" });
-    const today = contentEl.createEl("button", { cls: "tb-page-today", text: "Add today's entry" });
-    today.addEventListener("click", () => {
-      const entry = addDayEntry(this.draft.notes, dateKey(new Date()));
-      if (entry.notes !== this.draft.notes) this.set({ notes: entry.notes });
-      this.editor?.focusLine(entry.notes, entry.line);
-    });
     const notesEl = contentEl.createDiv({ cls: "tb-notes-editor" });
     // Clicking the empty part below the text still puts the cursor into the editor.
     notesEl.addEventListener("click", (e) => {
       if (e.target === notesEl) this.editor?.focus();
     });
-    this.editor = mountNotesEditor(this.app, notesEl, this.draft.notes, (value) => this.set({ notes: value }));
+    // Today's heading is only shown: draft and file get it with the first edit of the notes.
+    const entry = existing && existing.status !== "done" ? addDayEntry(this.draft.notes, dateKey(new Date())) : null;
+    this.editor = mountNotesEditor(this.app, notesEl, entry?.notes ?? this.draft.notes, (value) => this.set({ notes: value }));
+    if (entry) this.editor.setCursor(entry.line);
 
     if (this.id) {
       const del = contentEl.createEl("button", { cls: "tb-page-delete", text: "Delete task" });
