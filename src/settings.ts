@@ -74,7 +74,7 @@ export class TaskSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Task location")
       .setDesc(
-        'Folder in this vault that contains the "Tasks" folder (with Items and Outbox). ' +
+        'Folder in this vault that contains the "Tasks" folder (with Items and, once another vault is configured, Outbox). ' +
           "Empty = vault root, e.g. Work gives Work/Tasks. Changing it moves an existing Tasks folder.",
       )
       .addText((text) => {
@@ -89,7 +89,7 @@ export class TaskSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Tasks folder name")
-      .setDesc('Name of the folder inside the task location that holds Items and Outbox (default "Tasks"). Changing it renames an existing folder.')
+      .setDesc('Name of the folder inside the task location that holds Items and, once another vault is configured, Outbox (default "Tasks"). Changing it renames an existing folder.')
       .addText((text) => {
         text.setPlaceholder(DEFAULT_TASKS_DIR).setValue(s.tasksFolderName);
         text.inputEl.addEventListener("change", async () => {
@@ -188,8 +188,8 @@ export class TaskSettingTab extends PluginSettingTab {
     containerEl.createEl("p", {
       cls: "setting-item-description",
       text: Platform.isDesktopApp
-        ? "Names apply to all devices. The folder paths and folder names below are stored on this device only (an empty folder name uses the name of this vault). Without a path (or on the iPhone), tasks for that vault go to the outbox."
-        : "On iPhone/iPad other vaults are not directly reachable: tasks for them go to the outbox and are delivered by the desktop version.",
+        ? "Adding the first vault creates the Outbox folder. Names apply to all devices. The folder paths and folder names below are stored on this device only (an empty folder name uses the name of this vault). Without a path (or on the iPhone), tasks for that vault go to the outbox."
+        : "Adding the first vault creates the Outbox folder. On iPhone/iPad other vaults are not directly reachable: tasks for them go to the outbox and are delivered by the desktop version.",
     });
 
     const external = loadExternal(this.app);

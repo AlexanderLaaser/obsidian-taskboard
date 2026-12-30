@@ -22,6 +22,7 @@
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
 - Command **Search tasks** and a search button next to the plus button: a picker that searches only tasks (title, Related and notes; all statuses and configured vaults) and opens the chosen one. Assign a hotkey under *Settings → Hotkeys*.
 - Plus button (tooltip **New task**) next to the Home / Planner / Board tabs, on all three views (Home presets today).
+- The `Outbox` folder is only created once another vault is configured in the settings. An existing one stays, with its tasks.
 - Home: removed the greeting, the date and the quick-add row with its shortcut hint.
 - Task dialog: opening a task that is not done shows a `## YYYY-MM-DD` heading for today at the end of the notes, with the cursor below it; it is saved only once you edit the notes.
 - Task dialog: due date and due time share one field; task links show both in one chip (📅 24.12.2026 14:30).
