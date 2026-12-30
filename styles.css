@@ -202,6 +202,14 @@
 .tb-item.status-on-hold { --tb-color: var(--tb-on-hold); }
 .tb-item.status-done { --tb-color: var(--tb-done); }
 
+/* A light tint of the status colour; open cards keep the neutral grey. */
+.tb-item.status-in-progress,
+.tb-ht.status-in-progress { background-color: rgba(var(--tb-in-progress), 0.16); }
+.tb-item.status-on-hold,
+.tb-ht.status-on-hold { background-color: rgba(var(--tb-on-hold), 0.12); }
+.tb-item.status-done,
+.tb-ht.status-done { background-color: rgba(var(--tb-done), 0.12); }
+
 /* Overdue: the whole card turns red, on every view. */
 .tb-item.is-overdue,
 .tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.12); }
