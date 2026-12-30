@@ -499,6 +499,18 @@
   }
 }
 
+/* Only for screen readers; aria-label would show a tooltip. */
+.tb-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tb-when-day,
+.tb-title:has(> .tb-sr-only) { position: relative; }
+
 /* Popup of the due field; it sits in the body, above the dialog. */
 .tb-when-popup {
   position: fixed;
@@ -582,7 +594,7 @@
   outline: 2px solid var(--interactive-accent);
   outline-offset: 1px;
 }
-.tb-when-times option { padding: 2px var(--size-4-1); border-radius: var(--radius-s); text-align: center; }
+.tb-when-times option { padding: 4px var(--size-4-1); border-radius: var(--radius-s); text-align: center; }
 
 .tb-page-divider {
   height: 1px;
@@ -788,8 +800,12 @@
 
 .tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) 0; }
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
-.tb-item.is-compact .tb-status-bar { width: 24px; padding-top: 5px; }
-.tb-item.is-compact .tb-status-bar .svg-icon { width: 14px; height: 14px; }
+/* No status button in the days, so the text needs its own distance to the border. */
+.tb-day .tb-item .tb-body { padding-left: var(--size-4-2); }
+/* Long Related entries are cut off instead of leaving the narrow card. */
+.tb-day .tb-tags,
+.tb-day .tb-cat { max-width: 100%; }
+.tb-day .tb-cat > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tb-day .tb-item .tb-title {
   font-size: var(--font-ui-small);
@@ -1276,8 +1292,8 @@ button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: hsl(245 70%
 
 .tb-search-details { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 
-/* The planner columns are narrow: no Related chips and no vault there. */
-.tb-plan .tb-item .tb-related,
+/* The planner is narrow: no vault there, and no Related chips in the backlog panel. */
+.tb-plan-side .tb-item .tb-related,
 .tb-plan .tb-item .tb-vault { display: none; }
 
 @media (prefers-reduced-motion: reduce) {

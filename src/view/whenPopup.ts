@@ -16,6 +16,12 @@ export interface WhenPopup {
 }
 
 const MARGIN = 8;
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+/** Every ten minutes plus the quarters; other minutes are typed into the field. */
+const MINUTES = ["00", "10", "15", "20", "30", "40", "45", "50"];
+/** Rows of the time lists; the hours start at 08, so 08 to 17 are in view. */
+const ROWS = 10;
+const FIRST_HOUR = 8;
 const DAY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 /** Below the anchor, above it when there is no room, and always inside the window. */
@@ -80,15 +86,16 @@ export function openWhenPopup(modal: Modal, anchor: HTMLElement, opener: HTMLEle
       const key = toKey(day);
       const button = grid.createEl("button", {
         cls: "tb-when-day",
-        text: String(day.getDate()),
         attr: {
           type: "button",
-          "aria-label": day.toLocaleDateString("en-GB", { dateStyle: "full" }),
           "aria-pressed": String(key === date.input.value),
           "aria-current": isSameDay(day, today) ? "date" : "false",
           tabindex: isSameDay(day, cursor) ? "0" : "-1",
         },
       });
+      // No aria-label: Obsidian would show it as a tooltip over the days below.
+      button.createSpan({ text: String(day.getDate()), attr: { "aria-hidden": "true" } });
+      button.createSpan({ cls: "tb-sr-only", text: day.toLocaleDateString("en-GB", { dateStyle: "full" }) });
       if (day.getMonth() !== cursor.getMonth()) button.addClass("is-muted");
       if (isSameDay(day, cursor)) cursorEl = button;
       button.addEventListener("click", () => {
@@ -108,27 +115,35 @@ export function openWhenPopup(modal: Modal, anchor: HTMLElement, opener: HTMLEle
   });
 
   let showTime = () => {};
+  let scrollToHour = () => {};
   if (time) {
     const times = popup.createDiv({ cls: "tb-when-times" });
-    const list = (label: string, count: number) => {
-      const select = times.createEl("select", { attr: { size: "8", "aria-label": label } });
-      for (let i = 0; i < count; i++) {
-        const value = String(i).padStart(2, "0");
-        select.createEl("option", { value, text: value });
-      }
+    const fill = (select: HTMLSelectElement, values: string[]) => {
+      select.empty();
+      for (const value of values) select.createEl("option", { value, text: value });
+    };
+    const list = (label: string) => {
+      const select = times.createEl("select", { attr: { size: String(ROWS), "aria-label": label } });
       select.addEventListener("change", () => {
         time.input.value = `${hour.value}:${minute.value || "00"}`;
         time.save();
       });
       return select;
     };
-    const hour = list("Hour", 24);
-    const minute = list("Minute", 60);
+    const hour = list("Hour");
+    fill(hour, HOURS);
+    const minute = list("Minute");
     showTime = () => {
       const [h, m = ""] = time.input.value.split(":");
       hour.value = h;
+      fill(minute, m === "" || MINUTES.includes(m) ? MINUTES : [...MINUTES, m].sort());
       minute.value = m;
       minute.disabled = h === ""; // minutes alone are no time
+    };
+    scrollToHour = () => {
+      const h = Number(hour.value || FIRST_HOUR);
+      const first = h < FIRST_HOUR || h >= FIRST_HOUR + ROWS ? h : FIRST_HOUR;
+      hour.scrollTop = hour.options[first].offsetTop - hour.options[0].offsetTop;
     };
   }
 
@@ -169,5 +184,6 @@ export function openWhenPopup(modal: Modal, anchor: HTMLElement, opener: HTMLEle
   win.addEventListener("resize", place);
   modal.app.keymap.pushScope(scope);
   refresh();
+  scrollToHour();
   return { focus: () => cursorEl?.focus(), refresh, close };
 }

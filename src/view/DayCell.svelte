@@ -76,7 +76,7 @@
         ondragstart={(e) => startDrag(e, task.id)}
         ondragend={endDrag}
       >
-        <TaskCard {task} {store} {onopen} {compact} pending={pendingIds.has(task.id)} />
+        <TaskCard {task} {store} {onopen} {compact} statusButton={false} pending={pendingIds.has(task.id)} />
       </div>
     {/each}
   </div>

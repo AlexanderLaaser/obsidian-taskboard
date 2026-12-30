@@ -10,10 +10,12 @@ const { elements, element, doc, keymap } = vi.hoisted(() => {
     const el: any = { tag, value: opts.value ?? "", cls: opts.cls, text: opts.text, attr: opts.attr ?? {}, children: [], style: {}, dataset: {}, listeners: {} as Record<string, () => void> };
     const add = (t: string, o?: any) => {
       const child = element(t, o);
+      child.offsetTop = el.children.length * 20;
       child.remove = () => el.children.splice(el.children.indexOf(child), 1);
       el.children.push(child);
       return child;
     };
+    el.options = el.children;
     el.addEventListener = (type: string, listener: () => void) => (el.listeners[type] = listener);
     el.createDiv = (o?: any) => add("div", o);
     el.createSpan = (o?: any) => add("span", o);
@@ -153,7 +155,7 @@ function openWhen(task: { targetDate?: string; targetTime?: string }, features =
   const { modal, store } = open(task, features);
   const all = (el: any): any[] => [el, ...el.children.flatMap(all)];
   // Some ICU versions put a comma behind the weekday.
-  const name = (el: any) => el.attr["aria-label"]?.replace(",", "");
+  const name = (el: any) => (el.attr["aria-label"] ?? el.children.find((c: any) => c.cls === "tb-sr-only")?.text)?.replace(",", "");
   const labelled = (root: any, label: string) => all(root).find((el) => name(el) === label);
   const field = (label: string) => labelled((modal as any).contentEl, label);
   const popup = () => doc.body.children[0];
@@ -193,7 +195,6 @@ it("opens one popup with calendar and time from the date and the time part, not 
     expect(doc.body.children).toHaveLength(1);
     expect(w.inPopup("Tuesday 29 December 2026")).toBeDefined();
     expect(w.inPopup("Hour").children).toHaveLength(24);
-    expect(w.inPopup("Minute").children).toHaveLength(60);
     w.modal.onClose();
   }
 });
@@ -218,7 +219,7 @@ it("shows the current values and today, and changes months", () => {
   empty.modal.onClose();
 });
 
-it("sets date and time to the minute in the same popup", () => {
+it("sets date and time in the same popup", () => {
   const w = openWhen({});
   w.click("Due date");
   w.inPopup("Thursday 31 December 2026").listeners.click();
@@ -226,10 +227,10 @@ it("sets date and time to the minute in the same popup", () => {
   expect(w.marked("aria-pressed", "true")).toEqual(["Thursday 31 December 2026"]);
   w.pickTime("Hour", "14");
   expect(w.field("Due time").value).toBe("14:00");
-  w.pickTime("Minute", "37");
-  expect(w.field("Due time").value).toBe("14:37");
+  w.pickTime("Minute", "45");
+  expect(w.field("Due time").value).toBe("14:45");
   vi.advanceTimersByTime(400);
-  expect(w.store.update.mock.calls).toEqual([["t", { targetDate: "2026-12-31", targetTime: "14:37" }]]);
+  expect(w.store.update.mock.calls).toEqual([["t", { targetDate: "2026-12-31", targetTime: "14:45" }]]);
   expect(w.popup()).toBeDefined();
   w.modal.onClose();
 });
@@ -305,4 +306,38 @@ it("keeps the popup inside the window", () => {
   expect(popupPosition({ left: 100, top: 100, bottom: 128 }, size, view)).toEqual({ left: 100, top: 132 });
   expect(popupPosition({ left: 700, top: 500, bottom: 528 }, size, view)).toEqual({ left: 492, top: 246 });
   expect(popupPosition({ left: 100, top: 100, bottom: 128 }, size, { width: 300, height: 300 })).toEqual({ left: 8, top: 42 });
+});
+
+it("opens the hours at 08 with ten rows, or at a selected hour outside of them", () => {
+  for (const [targetTime, first] of [["", 8], ["14:30", 8], ["17:00", 8], ["06:00", 6], ["18:00", 18]] as const) {
+    const w = openWhen({ targetTime });
+    w.click("Due time");
+    expect(w.inPopup("Hour").attr.size).toBe("10");
+    expect(w.inPopup("Hour").scrollTop).toBe(first * 20);
+    w.modal.onClose();
+  }
+});
+
+it("offers ten-minute steps and quarters, plus the current minute while it is another one", () => {
+  const w = openWhen({ targetTime: "14:37" });
+  w.click("Due time");
+  const minutes = () => w.inPopup("Minute").children.map((o: any) => o.value).join(" ");
+  expect(minutes()).toBe("00 10 15 20 30 37 40 45 50");
+  expect(w.inPopup("Minute").value).toBe("37");
+  w.pickTime("Hour", "09");
+  expect(w.field("Due time").value).toBe("09:37");
+  expect(minutes()).toContain("37");
+  w.pickTime("Minute", "15");
+  expect(w.field("Due time").value).toBe("09:15");
+  expect(minutes()).toBe("00 10 15 20 30 40 45 50");
+  w.modal.onClose();
+});
+
+it("gives the days their full date as hidden text, not as an aria-label that Obsidian shows as a tooltip", () => {
+  const w = openWhen({});
+  w.click("Due date");
+  const day = w.inPopup("Tuesday 29 December 2026");
+  expect(day.attr["aria-label"]).toBeUndefined();
+  expect(day.children[0]).toMatchObject({ text: "29", attr: { "aria-hidden": "true" } });
+  w.modal.onClose();
 });

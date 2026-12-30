@@ -16,12 +16,15 @@
     onopen,
     pending = false,
     compact = false,
+    statusButton = true,
   }: {
     task: Task;
     store: TaskStore;
     onopen: (id: string) => void;
     pending?: boolean;
     compact?: boolean;
+    /** Off in the narrow planner days: there the context menu and the dialog change the status. */
+    statusButton?: boolean;
   } = $props();
 
   const features = $derived(store.features);
@@ -33,12 +36,14 @@
 </script>
 
 <div class="tb-item status-{task.status}" class:is-compact={compact} class:is-overdue={overdue} title={overdue ? "Overdue" : undefined}>
-  <button
-    class="tb-status-bar"
-    title="Status: {STATUS_LABEL[task.status]} – click to change"
-    aria-label="Change status, currently {STATUS_LABEL[task.status]}"
-    onclick={() => store.update(task.id, { status: nextStatus(task.status) })}
-  ><span use:icon={STATUS_ICON[task.status]}></span></button>
+  {#if statusButton}
+    <button
+      class="tb-status-bar"
+      title="Status: {STATUS_LABEL[task.status]} – click to change"
+      aria-label="Change status, currently {STATUS_LABEL[task.status]}"
+      onclick={() => store.update(task.id, { status: nextStatus(task.status) })}
+    ><span use:icon={STATUS_ICON[task.status]}></span></button>
+  {/if}
   <div
     class="tb-body"
     role="button"
@@ -52,7 +57,7 @@
       }
     }}
   >
-    <div class="tb-title">{#if features.targetTime && task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}</div>
+    <div class="tb-title">{#if features.targetTime && task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}{#if !statusButton}<span class="tb-sr-only">, status: {STATUS_LABEL[task.status]}</span>{/if}</div>
     <div class="tb-tags">
       {#each features.category ? task.related : [] as entry, i (i + entry)}<span class="tb-related" use:related={entry}></span>{/each}
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON[task.priority]}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
