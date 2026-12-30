@@ -8,7 +8,11 @@
   --tb-in-progress: var(--color-orange-rgb);
   --tb-on-hold: var(--color-blue-rgb);
   --tb-done: var(--color-green-rgb);
+  /* Cards are filled with the grey of the tab bar. */
+  --tb-card: var(--background-modifier-hover);
 }
+/* On white the full grey is too heavy for whole cards. */
+.theme-light .tb-board { --tb-card: color-mix(in srgb, var(--background-modifier-hover) 55%, transparent); }
 
 .tb-board {
   padding: var(--size-4-2);
@@ -39,8 +43,8 @@
   flex-direction: column;
   min-height: 0;
   padding: var(--size-4-2);
+  border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m);
-  background: var(--background-secondary);
 }
 
 .tb-column.status-open { --column-color: var(--tb-open); }
@@ -181,7 +185,7 @@
   border-radius: var(--radius-m);
   overflow: hidden;
   border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
+  background: var(--tb-card);
 }
 
 .tb-item:hover { border-color: var(--background-modifier-border-hover); }
@@ -649,9 +653,8 @@
   gap: var(--size-4-1);
   min-height: 0;
   padding: var(--size-4-2);
-  border: 1px solid transparent;
+  border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m);
-  background: var(--background-secondary);
 }
 
 .tb-day:hover .tb-day-add,
@@ -665,7 +668,7 @@
 }
 
 .tb-day.is-muted { opacity: 0.55; }
-.tb-day.is-weekend { border-color: var(--background-modifier-border); background: transparent; }
+.tb-day.is-weekend { background: var(--background-secondary); }
 .tb-day.is-today { border-color: var(--interactive-accent); }
 .tb-day.is-over { background: var(--background-modifier-hover); }
 
@@ -831,7 +834,7 @@
   margin-bottom: var(--size-4-2);
   border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m);
-  background: var(--background-primary);
+  background: var(--tb-card);
 }
 
 .tb-ht.status-open { --tb-color: var(--tb-open); }
