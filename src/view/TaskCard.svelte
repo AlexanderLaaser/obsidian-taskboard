@@ -23,13 +23,12 @@
     onopen: (id: string) => void;
     pending?: boolean;
     compact?: boolean;
-    /** Off in the narrow planner days: there the context menu and the dialog change the status. */
+    /** Off on the board and in the planner days: there the context menu and the dialog change the status. */
     statusButton?: boolean;
   } = $props();
 
   const features = $derived(store.features);
   const overdue = $derived(isOverdue(task, toKey(new Date())));
-  const showVault = $derived(store.showVault());
 
   const app = getContext<App>("app");
   const related = (el: HTMLElement, entry: string) => void el.replaceChildren(createRelatedChip(app, store, task, entry));
@@ -62,7 +61,6 @@
       {#each features.category ? task.related : [] as entry, i (i + entry)}<span class="tb-related" use:related={entry}></span>{/each}
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON[task.priority]}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
       {#if features.timeTracking}<Timer {task} {store} control={false} />{/if}
-      {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>
   </div>

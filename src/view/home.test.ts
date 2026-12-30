@@ -135,9 +135,10 @@ describe("Planner cards", () => {
     expect(day(off)).not.toContain("tb-related");
   });
 
-  it("leave the status button on the cards of the board and the backlog", () => {
-    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {} });
+  it("leave the status button on the cards of the backlog, which show no vault either", () => {
+    const card = html(TaskCard, { task, store: { ...storeWith(false), showVault: () => true } as unknown as TaskStore, onopen: () => {} });
     expect(card).toContain("tb-status-bar");
     expect(card).not.toContain("tb-sr-only");
+    expect(card).not.toContain("tb-vault");
   });
 });

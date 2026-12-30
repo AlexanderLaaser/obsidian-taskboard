@@ -23,7 +23,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ![Planner](docs/images/planner.png)
 
-**Board:** Kanban columns by status; drag cards between them.
+**Board:** Kanban columns by status; drag cards between them, or change the status in the right-click menu.
 
 ![Board](docs/images/board.png)
 
@@ -126,7 +126,7 @@ Without Enter: finished `[] …` lines are converted automatically shortly after
 | Features | Switch **priority**, **related**, **due time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
 | Reminder lead time | Minutes before the due time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and due time are on. |
 
-The vault is only shown on tasks once more than one vault is configured.
+The vault is only shown once more than one vault is configured, and never on the cards of the Board and Planner.
 
 ## Privacy and security
 

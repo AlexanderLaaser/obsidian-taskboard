@@ -256,6 +256,7 @@
   align-items: center;
   gap: var(--size-4-1) var(--size-4-2);
 }
+.tb-tags:not(:has(*)) { display: none; }
 
 .tb-tag {
   font-size: var(--font-ui-smaller);
@@ -803,6 +804,7 @@
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
 /* No status button in the days, so the text needs its own distance to the border. */
 .tb-day .tb-item .tb-body { padding-left: var(--size-4-2); }
+.tb-column .tb-item .tb-body { padding-left: var(--size-4-3); }
 /* Long Related entries are cut off instead of leaving the narrow card. */
 .tb-day .tb-tags,
 .tb-day .tb-cat { max-width: 100%; }
@@ -1288,9 +1290,8 @@ button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: hsl(245 70%
 
 .tb-search-details { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 
-/* The planner is narrow: no vault there, and no Related chips in the backlog panel. */
-.tb-plan-side .tb-item .tb-related,
-.tb-plan .tb-item .tb-vault { display: none; }
+/* The backlog panel is narrow: no Related chips there. */
+.tb-plan-side .tb-item .tb-related { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .tb-board * { transition: none !important; }
