@@ -23,7 +23,13 @@ export interface Task {
   status: Status;
   priority: Priority;
   vault: string;
-  category: string;
+  /** Customers, projects, notes, tags: plain text or `[[wikilinks]]`. */
+  related: string[];
+  /**
+   * The file's own `related` lines (and the `category` line of a task written before Related existed),
+   * written back verbatim until Related is changed.
+   */
+  relatedLines?: string;
   /** YYYY-MM-DD, empty string = backlog */
   targetDate: string;
   /** "HH:MM", or empty when no time is set. */
@@ -51,7 +57,7 @@ export function nextStatus(status: Status): Status {
 // ---------- parsing / serializing ----------
 
 const KNOWN_KEYS = new Set([
-  "id", "title", "status", "priority", "vault", "category", "targetDate", "targetTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
+  "id", "title", "status", "priority", "vault", "category", "related", "targetDate", "targetTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
 ]);
 
 interface Entry {
@@ -103,13 +109,15 @@ function scalar(v: string): string {
   return needsQuote(v) ? JSON.stringify(v) : v;
 }
 
-function parseTags(entry: Entry): string[] {
-  if (entry.value.startsWith("[")) {
-    return entry.value
-      .replace(/^\[|\]$/g, "")
-      .split(",")
-      .map((t) => unquote(t))
-      .filter((t) => t !== "");
+/** Items of an inline list; commas inside quotes or an unquoted [[wikilink]] do not split. */
+const FLOW_ITEM = /"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|(?:\[\[[^[\]]*\]\]|[^,\s"'])(?:\[\[[^[\]]*\]\]|[^,])*/g;
+
+/** A frontmatter list: inline, block or a single scalar. */
+function parseList(entry: Entry): string[] {
+  // A bare [[x]] is a wikilink, not a nested list.
+  if (entry.value.startsWith("[") && !/^\[\[[^[\]]*\]\]$/.test(entry.value)) {
+    const inline = [entry.value, ...entry.lines.slice(1)].join(" ").trim().replace(/^\[|\]$/g, "");
+    return (inline.match(FLOW_ITEM) ?? []).map((t) => unquote(t)).filter((t) => t !== "");
   }
   const tags: string[] = [];
   for (const line of entry.lines.slice(1)) {
@@ -130,7 +138,7 @@ export function parseTask(text: string): Task | null {
     status: "open",
     priority: "medium",
     vault: "",
-    category: "",
+    related: [],
     targetDate: "",
     targetTime: "",
     timeSpent: 0,
@@ -144,6 +152,9 @@ export function parseTask(text: string): Task | null {
     source: "",
   };
 
+  let related: string[] | undefined;
+  let category: string[] | undefined;
+  const relatedLines: string[] = [];
   for (const entry of splitEntries(m[1])) {
     const value = unquote(entry.value);
     switch (entry.key) {
@@ -152,7 +163,8 @@ export function parseTask(text: string): Task | null {
       case "status": task.status = (STATUSES as readonly string[]).includes(value) ? (value as Status) : "open"; break;
       case "priority": task.priority = (PRIORITIES as readonly string[]).includes(value) ? (value as Priority) : "medium"; break;
       case "vault": task.vault = value; break;
-      case "category": task.category = value; break;
+      case "category": category = parseList(entry); relatedLines.push(...entry.lines); break;
+      case "related": related = parseList(entry); relatedLines.push(...entry.lines); break;
       case "targetDate": task.targetDate = value; break;
       case "targetTime": task.targetTime = /^\d{1,2}:\d{2}$/.test(value) ? value.padStart(5, "0") : ""; break;
       case "timeSpent": task.timeSpent = Number.isFinite(Number(value)) && Number(value) > 0 ? Math.round(Number(value)) : 0; break;
@@ -160,13 +172,15 @@ export function parseTask(text: string): Task | null {
       case "order": task.order = Number.isFinite(Number(value)) ? Number(value) : 0; break;
       case "created": task.created = value; break;
       case "updated": task.updated = value; break;
-      case "tags": task.tags = parseTags(entry); break;
+      case "tags": task.tags = parseList(entry); break;
       case "source": task.source = value; break;
       default:
         if (!KNOWN_KEYS.has(entry.key)) task.extra.push(entry.lines.join("\n"));
     }
   }
   if (task.id === "") return null;
+  if (relatedLines.length > 0) task.relatedLines = relatedLines.join("\n");
+  task.related = related ?? category ?? [];
 
   let body = m[2];
   if (body.startsWith("\r\n")) body = body.slice(2);
@@ -189,7 +203,7 @@ export function serializeTask(q: Task): string {
     line("status", q.status),
     line("priority", q.priority),
     line("vault", scalar(q.vault)),
-    line("category", scalar(q.category)),
+    ...(q.relatedLines !== undefined ? [q.relatedLines] : q.related.length === 0 ? [] : ["related:", ...q.related.map((r) => `  - ${scalar(r)}`)]),
     line("targetDate", scalar(q.targetDate)),
     // Only written when set, so tasks without a time stay byte-identical. Always quoted: an unquoted
     // 14:30 would be read as a number by YAML 1.1 parsers.
@@ -240,7 +254,7 @@ export interface NewTask {
   title: string;
   vault: string;
   order: number;
-  category?: string;
+  related?: string[];
   status?: Status;
   priority?: Priority;
   targetDate?: string;
@@ -256,7 +270,7 @@ export function createTask(init: NewTask, now: Date = new Date()): Task {
     status: init.status ?? "open",
     priority: init.priority ?? "medium",
     vault: init.vault,
-    category: init.category ?? "",
+    related: [...(init.related ?? [])],
     targetDate: init.targetDate ?? "",
     targetTime: init.targetTime ?? "",
     timeSpent: 0,

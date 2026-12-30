@@ -241,6 +241,12 @@
   height: 12px;
 }
 
+/* The icon's wrapper must not add a text line, or the icon sits too high. */
+.tb-time > span:has(> .svg-icon) { display: flex; }
+/* As high as the status pill on Home. */
+.tb-ht .tb-tag,
+.tb-item .tb-tag { display: inline-flex; align-items: center; height: 22px; }
+
 .tb-pending { border-style: dashed; color: var(--text-faint); }
 
 .tb-notes {
@@ -411,6 +417,10 @@
 .tb-modal .tb-pill.is-plain {
   background: var(--background-modifier-hover);
 }
+
+/* The vault is plain text, as in the views; the background only shows on hover. */
+.tb-modal .tb-pill.is-vault { padding: 0 var(--size-4-2); font-style: italic; font-weight: normal; color: var(--text-muted); }
+.tb-modal .tb-pill.is-vault:not(:hover) { background: transparent; }
 
 .tb-modal .tb-pill[data-priority="high"] {
   background: rgba(var(--tb-open), 0.2);
@@ -1107,3 +1117,22 @@
 .tb-task-item > .list-bullet { display: none; }
 li.tb-task-item { list-style: none; }
 .tb-link-done { text-decoration: line-through; color: var(--text-muted); }
+
+/* Related chips: one wrapper per entry that adds no box of its own. */
+.tb-item .tb-related, .tb-ht .tb-related { display: contents; }
+.tb-link-cat.tb-related-link { height: auto; }
+button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: hsl(245 70% 60% / 0.13); box-shadow: none; cursor: pointer; text-decoration: underline; }
+/* In the dialog: one field like a list property, with chips as high as the status pill. */
+.tb-prop-value.tb-related-field { flex-wrap: wrap; border-radius: 14px; cursor: text; }
+.tb-related-field:hover { background: var(--background-modifier-hover); }
+.tb-related-field:focus-within { background: var(--background-modifier-form-field); }
+.tb-related-field:has(.tb-field:focus) { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); }
+.tb-related-field .tb-related { display: contents; }
+.tb-related-field .tb-cat { display: inline-flex; align-items: center; gap: var(--size-4-1); height: 28px; max-width: 100%; padding: 0 var(--size-4-3); border-radius: 999px; font-size: var(--font-ui-small); cursor: default; }
+.tb-modal .tb-related-field .tb-field { min-width: 6em; background: transparent; box-shadow: none; outline: none; }
+.tb-modal .tb-related-open { min-width: 0; font: inherit; text-decoration: underline; }
+.tb-related-suggestion { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4-2); }
+.tb-related-suggestion .svg-icon { width: 14px; height: 14px; color: var(--text-faint); }
+.tb-modal .tb-related-open,
+.tb-modal .tb-related-remove { width: auto; height: auto; padding: 0; border: none; background: transparent; box-shadow: none; color: inherit; cursor: pointer; }
+.tb-related-remove .svg-icon { width: 12px; height: 12px; }

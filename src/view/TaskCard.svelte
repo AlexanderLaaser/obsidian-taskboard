@@ -1,4 +1,7 @@
 <script lang="ts">
+  import type { App } from "obsidian";
+  import { getContext } from "svelte";
+  import { createRelatedChip } from "../linkParts";
   import { nextStatus, PRIORITY_LABEL, STATUS_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon } from "./icons";
@@ -24,6 +27,9 @@
 
   const features = $derived(store.features);
   const showVault = $derived(store.showVault());
+
+  const app = getContext<App>("app");
+  const related = (el: HTMLElement, entry: string) => void el.replaceChildren(createRelatedChip(app, store, task, entry));
 </script>
 
 <div class="tb-item status-{task.status}" class:is-compact={compact} class:is-neutral={neutral}>
@@ -48,7 +54,7 @@
   >
     <div class="tb-title">{#if features.targetTime && task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}</div>
     <div class="tb-tags">
-      {#if features.category && task.category}<span class="tb-tag tb-time tb-cat" title="Category"><span use:icon={"tag"}></span>{task.category}</span>{/if}
+      {#each features.category ? task.related : [] as entry, i (i + entry)}<span class="tb-related" use:related={entry}></span>{/each}
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={"signal"}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
       {#if features.timeTracking}<Timer {task} {store} control={false} />{/if}
       {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}

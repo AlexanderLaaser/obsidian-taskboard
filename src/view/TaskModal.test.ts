@@ -18,10 +18,12 @@ const { elements, element } = vi.hoisted(() => {
   return { elements, element };
 });
 vi.mock("obsidian", () => ({
+  AbstractInputSuggest: class {},
   Modal: class {
     modalEl = element();
     titleEl = element();
     contentEl = element();
+    app = { vault: { getMarkdownFiles: () => [] }, metadataCache: {} };
     close() {}
   },
   setIcon: () => {},
@@ -43,7 +45,7 @@ afterEach(() => {
 });
 
 function open(task: { status?: string; notes?: string } | null) {
-  const stored = task && { id: "t", title: "T", status: "open", priority: "medium", vault: "V", category: "", targetDate: "", targetTime: "", notes: "Intro", created: "", timeSpent: 0, timerStart: "", ...task };
+  const stored = task && { id: "t", title: "T", status: "open", priority: "medium", vault: "V", related: [], targetDate: "", targetTime: "", notes: "Intro", created: "", timeSpent: 0, timerStart: "", ...task };
   const store = {
     get: () => stored ?? undefined,
     update: vi.fn(),
@@ -53,7 +55,8 @@ function open(task: { status?: string; notes?: string } | null) {
     vaults: () => ["V"],
     defaultVault: () => "V",
     showVault: () => false,
-    categories: () => [],
+    all: () => [],
+    related: () => [],
   };
   const modal = new TaskModal({} as never, store as never, stored ? "t" : null);
   modal.onOpen();

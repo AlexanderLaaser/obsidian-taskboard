@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Related** replaces Category: a list of customers, projects, notes (wikilinks, clickable) and tags per task, with suggestions, chips and a multi-select context menu. Quick add takes `#Word`, `#"Two words"` and `#[[Note]]`, several per line. Existing task files are not migrated: `category` is shown as Related and only replaced when you change it. The Category feature setting now controls Related.
+- Related in the task dialog works like a list property: Obsidian's suggestion list, plain text or note links; links are underlined and clickable, there and on the board.
+- Claude Code skill: `--related` (repeatable) replaces `--category`; values are no longer capitalised.
 - Deleting a task moves its file to `Tasks/Items/Deleted` (in the vault it came from) instead of the trash; links to it keep working in the open vault.
 - Command **Restore deleted task**: puts a deleted task back where it was.
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
