@@ -978,6 +978,11 @@
 }
 .tb-ht-check { display: flex; justify-content: center; padding-top: 2px; font-size: var(--font-ui-medium); }
 .tb-ht-check .tb-link-check { margin: 0; }
+/* On Home the check carries the status colour; in notes it stays neutral. */
+.tb-ht-check .tb-link-check[data-status] { border-color: rgb(var(--tb-color)); color: rgb(var(--tb-color)); }
+.tb-ht-check .tb-link-check[data-status="done"] { background: rgb(var(--tb-color)); color: var(--background-primary); }
+.tb-ht-check .tb-link-check:hover { background: rgba(var(--tb-color), 0.2); }
+.tb-ht-check .tb-link-check[data-status="done"]:hover { background: rgba(var(--tb-color), 0.8); }
 .tb-ht-timer .tb-timer { flex-direction: column; align-items: center; gap: 2px; font-size: var(--font-ui-xsmall); }
 .tb-ht-timer .tb-timer-btn {
   width: 32px;
