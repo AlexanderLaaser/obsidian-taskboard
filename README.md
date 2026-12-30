@@ -5,27 +5,44 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 ## Features
 
 - **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel on the right is hidden at first; the panel button next to the search button shows and hides it.
-- **Planner:** weekly and monthly view, drag tasks onto days, change the status on the card, backlog panel, weekends can be hidden.
-- **Board:** Open, In progress, On hold, Done; drag between columns.
+- **Planner:** weekly and monthly view, drag tasks onto days, change the status with the pill on the card, backlog panel, weekends can be hidden.
+- **Board:** Open, In Progress, On Hold, Done, each column in the colour of its status; drag between columns.
+- **Overdue at a glance:** tasks planned for an earlier day and not done have a red background on Home, Planner and Board.
 - **Tasks:** priority, related entries (customers, projects, notes, tags), due date, optional due time (both picked in one popup; days sort by time, then priority), notes with the native Obsidian editor.
 - **Search:** the magnifier button next to the plus button, or the command **Taskboard: Search tasks** from any view (assign a hotkey under *Settings → Hotkeys*), searches only your tasks: title, related entries and notes, in all statuses and configured vaults. Several words must all match; title matches come first. Enter or a click opens the task.
 - **Reminders:** tasks with a due time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
 - **Tasks from notes:** the command **Taskboard: Create task from selection** (assign a hotkey under *Settings → Hotkeys*), or type `-[] Call Anna` and press Enter (a checkbox without the space is not Markdown, so no existing checklist is touched) turns the selected text, or the current line, into a task and replaces it with a link to the task file. In front of the link sits a round icon in the colour of the status, live in reading view and Live Preview; a click on it offers all statuses (Open, In Progress, On Hold, Done), and done tasks are struck through. Clicking the link opens the task in Taskboard; Ctrl/Cmd+click opens the task file as a note instead. The task remembers its source note (`source:` in the frontmatter; *Open source note* in the right-click menu).
+- **Restore:** deleted tasks go to a `Deleted` folder; the command **Taskboard: Restore deleted task** brings them back.
+- **Fits your theme:** colours follow the active Obsidian theme, dark and light.
 - **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
 
 ## Views
 
-**Home:** your daily overview: today's tasks (sorted by time, then priority) next to overdue and tomorrow's items, backlog suggestions and a progress bar for what you finished today.
+**Home:** your daily overview: today's tasks (sorted by time, then priority) with a progress bar for what you finished; the side panel (here switched on) shows overdue and tomorrow's tasks and backlog suggestions.
 
 ![Home](docs/images/home.png)
 
 **Planner:** weekly or monthly, drag tasks onto days; the backlog panel holds undated tasks.
 
-![Planner](docs/images/planner.png)
+![Planner, weekly view with the backlog panel](docs/images/planner.png)
+
+![Planner, monthly view](docs/images/planner-month.png)
 
 **Board:** Kanban columns by status; drag cards between them, or change the status in the right-click menu.
 
 ![Board](docs/images/board.png)
+
+**Task dialog:** click a task to edit it. The due date and time share one popup, Related takes plain text and note links, and the notes use the native Obsidian editor. For a task that is not done, a heading with today's date is ready at the end of the notes; it is saved only once you edit them.
+
+![Task dialog with the due date popup](docs/images/dialog.png)
+
+**Task links in notes:** a link to a task shows its status, due date, priority and related entries. Click the round icon to change the status.
+
+![Task links in a note](docs/images/note-links.png)
+
+**Search:** finds tasks by title, related entries and notes.
+
+![Task search](docs/images/search.png)
 
 ## Install
 
@@ -120,9 +137,9 @@ Without Enter: finished `[] …` lines are converted automatically shortly after
 | --- | --- |
 | Task location | Folder that contains the `Tasks` folder; changing it moves the folder. |
 | Convert task lines automatically | Turn finished `[] Title` lines into tasks without Enter (default on). |
-| Tasks folder name | Name of the folder that holds `Items` and, once another vault is configured, `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults can use their own name (see below). |
+| Tasks folder name | Name of the folder that holds `Items` and, once another vault is configured, `Outbox` (default `Tasks`); changing it renames an existing folder. Other vaults can use their own name (see [Multiple vaults](#multiple-vaults)). |
 | Vault name | How this vault appears in a task's Vault field (empty = Obsidian vault name). |
-| Other vaults | Names and folder paths of the vaults you also plan for (see below). |
+| Other vaults | Names and folder paths of the vaults you also plan for (see [Multiple vaults](#multiple-vaults)). |
 | Features | Switch **priority**, **related**, **due time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
 | Reminder lead time | Minutes before the due time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and due time are on. |
 
