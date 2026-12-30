@@ -1,7 +1,6 @@
 /* Colours come from the active theme. Open is neutral, so red only means overdue or high priority. */
 .tb-board,
 .modal.tb-modal,
-.tb-link-badge,
 .tb-link-check {
   --tb-open: 128, 128, 128;
   --tb-alert: var(--color-red-rgb);
@@ -64,8 +63,6 @@
   font-weight: 600;
 }
 
-.tb-column-icon { display: flex; color: rgb(var(--column-color)); }
-.tb-column-icon .svg-icon { width: 16px; height: 16px; }
 .tb-column-count { color: var(--text-muted); font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
 
 
@@ -130,11 +127,13 @@
   height: 16px;
 }
 
+.tb-tabs .tb-tabs-side,
 .tb-tabs .tb-tabs-search { margin-left: auto; }
+.tb-tabs .tb-tabs-side + .tb-tabs-search { margin-left: 0; }
 
 /* Phones: only the search and plus icons, no tab icons and less padding, so the row does not overflow. */
 @container (max-width: 440px) {
-  .tb-tabs button:not(.tb-tabs-new, .tb-tabs-search) > span { display: none; }
+  .tb-tabs button:not(.tb-tabs-new, .tb-tabs-search, .tb-tabs-side) > span { display: none; }
   .tb-board .tb-tabs button:not(.clickable-icon) { padding-inline: var(--size-4-2); }
 }
 
@@ -184,11 +183,12 @@
   align-items: stretch;
   border-radius: var(--radius-m);
   overflow: hidden;
-  border: 1px solid rgba(var(--tb-color), 0.5);
   background: var(--tb-card);
 }
 
-.tb-item:hover { border-color: rgba(var(--tb-color), 0.8); }
+/* A layer on top, so overdue cards keep their red. */
+.tb-item:hover,
+.tb-ht:hover { background-image: linear-gradient(var(--background-modifier-hover) 0 0); }
 
 .tb-item.status-open { --tb-color: var(--tb-open); }
 .tb-item.status-in-progress { --tb-color: var(--tb-in-progress); }
@@ -197,22 +197,20 @@
 
 /* Overdue: the whole card turns red, on every view. */
 .tb-item.is-overdue,
-.tb-ht.is-overdue { border-color: rgba(var(--tb-alert), 0.45); background: rgba(var(--tb-alert), 0.12); }
-.tb-item.is-overdue:hover,
-.tb-ht.is-overdue:hover { border-color: rgba(var(--tb-alert), 0.7); background: rgba(var(--tb-alert), 0.12); }
+.tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.12); }
 
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
 
-/* The status icon cycles the status on click. */
+/* Month view: the status icon opens the status menu; elsewhere cards have the status pill. */
 .tb-item .tb-status-bar {
   display: flex;
   align-items: flex-start;
   justify-content: center;
   flex: none;
-  width: 32px;
+  width: 26px;
   height: auto;
-  padding: 10px 0 0;
+  padding: 5px 0 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -222,7 +220,7 @@
 }
 
 .tb-item .tb-status-bar:hover { background: var(--background-modifier-hover); }
-.tb-item .tb-status-bar .svg-icon { width: 16px; height: 16px; }
+.tb-item .tb-status-bar .svg-icon { width: 14px; height: 14px; }
 
 .tb-body {
   flex: 1;
@@ -231,7 +229,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--size-4-1);
-  padding: var(--size-4-2) var(--size-4-3) var(--size-4-2) 0;
+  padding: var(--size-4-2) var(--size-4-3);
   cursor: pointer;
 }
 
@@ -255,6 +253,7 @@
   align-items: center;
   gap: var(--size-4-1) var(--size-4-2);
 }
+.tb-tags:not(:has(*)) { display: none; }
 
 .tb-tag {
   font-size: var(--font-ui-smaller);
@@ -441,7 +440,7 @@
 }
 
 .tb-modal .tb-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.4); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
@@ -658,12 +657,10 @@
   gap: 2px;
 }
 
-.tb-board .tb-nav button,
-.tb-board .tb-plan-backlog-toggle { background: transparent; box-shadow: none; }
-.tb-board .tb-plan-backlog-toggle { color: var(--text-muted); }
-.tb-board .tb-nav button:hover,
-.tb-board .tb-plan-backlog-toggle:hover { background: var(--background-modifier-hover); }
-.tb-board .tb-plan-backlog-toggle.is-active { background: var(--background-modifier-active-hover); color: var(--text-normal); }
+.tb-board .tb-nav button { background: transparent; box-shadow: none; }
+.tb-board .tb-nav button:hover { background: var(--background-modifier-hover); }
+/* Same look as the side panel button on Home: grey, and the accent colour while on. */
+.tb-board .tb-plan-backlog-toggle.is-active { color: var(--text-accent); }
 
 
 .tb-plan-label {
@@ -800,8 +797,11 @@
 
 .tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) 0; }
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
-/* No status button in the days, so the text needs its own distance to the border. */
-.tb-day .tb-item .tb-body { padding-left: var(--size-4-2); }
+/* The days are narrow: less padding on the card and in its status pill. */
+.tb-day .tb-item:not(.is-compact) .tb-body { padding-inline: var(--size-4-2); }
+.tb-day .tb-ht-pillwrap { max-width: 100%; }
+.tb-board .tb-day .tb-ht-pill { max-width: 100%; padding: 0 5px 0 19px; }
+.tb-day .tb-ht-pillwrap > span:first-child { left: 4px; }
 /* Long Related entries are cut off instead of leaving the narrow card. */
 .tb-day .tb-tags,
 .tb-day .tb-cat { max-width: 100%; }
@@ -864,8 +864,6 @@
 
 .tb-home-grid.is-single { grid-template-columns: minmax(0, 1fr); }
 
-.tb-home-side-toggle { display: inline-flex; align-items: center; gap: var(--size-4-1); }
-.tb-home-side-toggle .svg-icon { width: 14px; height: 14px; }
 .tb-home-more .tb-link { display: inline; margin-left: var(--size-4-1); text-decoration: underline; }
 
 .tb-home-side {
@@ -926,23 +924,14 @@
 /* One large task row */
 .tb-ht {
   position: relative;
-  --tb-color: var(--tb-open);
   display: flex;
   align-items: flex-start;
   gap: var(--size-4-3);
   padding: var(--size-4-3) var(--size-4-4);
   margin-bottom: var(--size-4-2);
-  border: 1px solid rgba(var(--tb-color), 0.5);
   border-radius: var(--radius-m);
   background: var(--tb-card);
 }
-
-.tb-ht.status-open { --tb-color: var(--tb-open); }
-.tb-ht.status-in-progress { --tb-color: var(--tb-in-progress); }
-.tb-ht.status-on-hold { --tb-color: var(--tb-on-hold); }
-.tb-ht.status-done { --tb-color: var(--tb-done); }
-
-.tb-ht:hover { border-color: rgba(var(--tb-color), 0.8); }
 
 .tb-ht-main {
   flex: 1;
@@ -1038,7 +1027,7 @@
 .tb-ht-pillwrap[data-status="on-hold"] { color: rgb(var(--tb-on-hold)); }
 .tb-ht-pillwrap[data-status="done"] { color: rgb(var(--tb-done)); }
 
-.tb-ht .tb-ht-pill {
+.tb-board .tb-ht-pill {
   height: 24px;
   width: auto;
   padding: 0 var(--size-4-3) 0 24px;
@@ -1053,7 +1042,7 @@
 }
 
 .tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
+.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.4); color: var(--text-normal); }
 .tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
 .tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
 
@@ -1071,18 +1060,11 @@
   transition: opacity 0.1s;
 }
 
-/* The timer (or done check) is the first element of the row, always visible; without it the title starts at the left edge. */
+/* The timer is the first element of the row, always visible; without it the title starts at the left edge. */
 .tb-ht-timer {
   flex: none;
   min-width: 36px;
 }
-.tb-ht-check { display: flex; justify-content: center; padding-top: 2px; font-size: var(--font-ui-medium); }
-.tb-ht-check .tb-link-check { margin: 0; }
-/* On Home the check carries the status colour; in notes it stays neutral. */
-.tb-ht-check .tb-link-check[data-status] { border-color: rgb(var(--tb-color)); color: rgb(var(--tb-color)); }
-.tb-ht-check .tb-link-check[data-status="done"] { background: rgb(var(--tb-color)); color: var(--background-primary); }
-.tb-ht-check .tb-link-check:hover { background: rgba(var(--tb-color), 0.2); }
-.tb-ht-check .tb-link-check[data-status="done"]:hover { background: rgba(var(--tb-color), 0.8); }
 .tb-ht-timer .tb-timer { flex-direction: column; align-items: center; gap: 2px; font-size: var(--font-ui-xsmall); }
 .tb-ht-timer .tb-timer-btn {
   width: 32px;
@@ -1222,19 +1204,7 @@
   border-radius: var(--radius-m);
 }
 
-/* Status badge behind a link to a task file (reading view). */
-.tb-link-badge {
-  cursor: pointer;
-  display: inline-block;
-  margin-left: var(--size-4-1);
-  padding: 0 var(--size-4-2);
-  border-radius: var(--radius-s);
-  font-size: var(--font-ui-smaller);
-  font-weight: var(--font-semibold);
-  vertical-align: baseline;
-  background: var(--background-modifier-hover);
-  color: var(--text-muted);
-}
+/* Chips behind a link to a task file. */
 .tb-link-chip {
   display: inline-flex;
   align-items: center;
@@ -1242,34 +1212,48 @@
   margin-left: var(--size-4-2);
   vertical-align: baseline;
 }
-.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; }
-.tb-link-badge[data-status="open"] { background: rgba(var(--tb-open), 0.2); color: var(--text-normal); }
-.tb-link-badge[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.2); color: var(--text-normal); }
-.tb-link-badge[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.2); color: var(--text-normal); }
-.tb-link-badge[data-status="done"] { background: rgba(var(--tb-done), 0.2); color: var(--text-normal); }
+.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; font-size: inherit; line-height: 1.5; padding: 0 var(--size-4-3); border-radius: 999px; }
+/* The chip sits on the line by its text, not by its icon, so both are centred on the line. */
+.tb-link-chip > span:last-child,
+.tb-link-cat > span:last-child { align-self: baseline; }
+.tb-link-chip > span:has(> .svg-icon) { display: flex; }
+.tb-link-chip .svg-icon,
+.tb-link-cat .svg-icon { width: 1em; height: 1em; }
+.tb-link-chip .svg-icon { color: var(--text-muted); }
 
-/* Round checkbox in front of a task link; the look follows the status. */
+/* Round status icon in front of a task link, in the colour of the status. */
 .tb-link-check {
+  --tb-color: var(--tb-open);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 1.1em;
   height: 1.1em;
   margin-right: var(--size-4-2);
-  border: 2px solid var(--text-faint);
+  border: 2px solid rgb(var(--tb-color));
   border-radius: 50%;
   vertical-align: text-bottom;
   cursor: pointer;
-  color: var(--text-muted);
+  color: rgb(var(--tb-color));
 }
 .tb-link-check .svg-icon { width: 0.75em; height: 0.75em; stroke-width: 3; }
-.tb-link-check[data-status="done"] { border-color: var(--text-muted); background: var(--text-muted); color: var(--background-primary); }
-.tb-link-check:hover { border-color: var(--text-muted); }
+.tb-link-check:hover { background: rgba(var(--tb-color), 0.2); }
+.tb-link-check[data-status="in-progress"] { --tb-color: var(--tb-in-progress); }
+.tb-link-check[data-status="on-hold"] { --tb-color: var(--tb-on-hold); }
+.tb-link-check[data-status="done"] { --tb-color: var(--tb-done); background: rgb(var(--tb-color)); color: var(--background-primary); }
+.tb-link-check[data-status="done"]:hover { background: rgba(var(--tb-color), 0.8); }
 /* List items that start with a task link: the round check replaces the bullet. */
 .tb-task-line .list-bullet,
 .tb-task-item > .list-bullet { display: none; }
 li.tb-task-item { list-style: none; }
 .tb-link-done { text-decoration: line-through; color: var(--text-muted); }
+
+/* A task file opened as a note: its headings show the title. The real text stays the file name, so editing it renames as usual.
+   It is transparent in a row without height; font-size: 0 would also shrink a title sized in em. */
+.view-header-title[data-tb-title]:not(:focus),
+.inline-title[data-tb-title]:not(:focus) { display: grid; grid-template: 0 auto / minmax(0, 1fr); -webkit-text-fill-color: transparent; }
+.view-header-title[data-tb-title]:not(:focus)::after { content: attr(data-tb-title); -webkit-text-fill-color: currentcolor; overflow: hidden; text-overflow: ellipsis; }
+.inline-title[data-tb-title]:not(:focus)::after { content: attr(data-tb-title); -webkit-text-fill-color: currentcolor; }
 
 /* Related chips: one wrapper per entry that adds no box of its own. */
 .tb-item .tb-related, .tb-ht .tb-related { display: contents; }
@@ -1292,9 +1276,8 @@ button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: hsl(245 70%
 
 .tb-search-details { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 
-/* The planner is narrow: no vault there, and no Related chips in the backlog panel. */
-.tb-plan-side .tb-item .tb-related,
-.tb-plan .tb-item .tb-vault { display: none; }
+/* The backlog panel is narrow: no Related chips there. */
+.tb-plan-side .tb-item .tb-related { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .tb-board * { transition: none !important; }

@@ -4,14 +4,14 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Features
 
-- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow, Also in progress and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel hides itself when nothing is planned there and can be toggled.
-- **Planner:** weekly and monthly view, drag tasks onto days, change the status with a right-click, backlog panel, weekends can be hidden.
+- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel on the right is hidden at first; the panel button next to the search button shows and hides it.
+- **Planner:** weekly and monthly view, drag tasks onto days, change the status on the card, backlog panel, weekends can be hidden.
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, related entries (customers, projects, notes, tags), due date, optional due time (both picked in one popup; days sort by time, then priority), notes with the native Obsidian editor.
 - **Search:** the magnifier button next to the plus button, or the command **Taskboard: Search tasks** from any view (assign a hotkey under *Settings → Hotkeys*), searches only your tasks: title, related entries and notes, in all statuses and configured vaults. Several words must all match; title matches come first. Enter or a click opens the task.
 - **Reminders:** tasks with a due time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
-- **Tasks from notes:** the command **Taskboard: Create task from selection** (assign a hotkey under *Settings → Hotkeys*), or type `-[] Call Anna` and press Enter (a checkbox without the space is not Markdown, so no existing checklist is touched) turns the selected text, or the current line, into a task and replaces it with a link to the task file. In front of the link sits a neutral round checkbox, behind it a coloured status label, both live (reading view and Live Preview); each click on the label moves the task to the next status (Open, In Progress, On Hold, Done), a click on the checkbox marks the task done or reopens it, and done tasks are struck through. Clicking the link opens the task in Taskboard; Ctrl/Cmd+click opens the task file as a note instead. The task remembers its source note (`source:` in the frontmatter; *Open source note* in the right-click menu).
-- **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter. With time tracking off, Home rows show a round done check instead.
+- **Tasks from notes:** the command **Taskboard: Create task from selection** (assign a hotkey under *Settings → Hotkeys*), or type `-[] Call Anna` and press Enter (a checkbox without the space is not Markdown, so no existing checklist is touched) turns the selected text, or the current line, into a task and replaces it with a link to the task file. In front of the link sits a round icon in the colour of the status, live in reading view and Live Preview; a click on it offers all statuses (Open, In Progress, On Hold, Done), and done tasks are struck through. Clicking the link opens the task in Taskboard; Ctrl/Cmd+click opens the task file as a note instead. The task remembers its source note (`source:` in the frontmatter; *Open source note* in the right-click menu).
+- **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
 
 ## Views
 
@@ -23,7 +23,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ![Planner](docs/images/planner.png)
 
-**Board:** Kanban columns by status; drag cards between them.
+**Board:** Kanban columns by status; drag cards between them, or change the status in the right-click menu.
 
 ![Board](docs/images/board.png)
 
@@ -43,7 +43,11 @@ Open it with the ribbon icon or the command **Taskboard: Open board**. The comma
 
 Tasks are Markdown files in `Tasks/Items/<Status>/…`, one subfolder per status (`Open`, `In Progress`, `On Hold`, `Done`); a file moves when its status changes, and the frontmatter `status` is the source of truth. Parked tasks for other vaults sit in `Tasks/Outbox`. Files from earlier versions that lie directly in `Tasks/Items` are moved into their status folder on the next load. Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.
 
+A task is identified by its `id`, and its file is named after it (`t-20261129-a1b2.md`), so any number of tasks can have the same title and changing a title never renames a file. The title lives in the frontmatter, and you see it everywhere: on links in notes (reading view and Live Preview, whatever the link text says; put the cursor on the link to edit the Markdown), in Obsidian's file explorer, and in the tab and headings of an opened task file. It is also kept in the standard `aliases` property, so the quick switcher and `[[` find tasks by title; aliases you add yourself stay (a list with comments or in an unusual YAML notation is left exactly as it is, without the title). Files from earlier versions keep their names (`Write report-2.md`), show their title in the same places and get the alias the next time they are saved.
+
 Deleting a task moves its file, unchanged, to `Tasks/Items/Deleted` of the vault it lives in (tasks deleted from the Outbox go to `Tasks/Items/Deleted/Outbox`). Deleted tasks are not shown on the board. The command **Taskboard: Restore deleted task** moves one back to where it was deleted from. Links in the open vault keep pointing to the file. Nothing is removed automatically; delete files in that folder to get rid of them.
+
+`Tasks/Items/In Progress/t-20261129-a1b2.md`:
 
 ```markdown
 ---
@@ -56,6 +60,8 @@ vault: work
 targetDate: 2026-12-01
 targetTime: "14:30"
 timeSpent: 1800
+aliases:
+  - "Write report"
 ---
 Notes go here.
 ```
@@ -120,7 +126,7 @@ Without Enter: finished `[] …` lines are converted automatically shortly after
 | Features | Switch **priority**, **related**, **due time**, **time tracking** and **reminders** on or off. Switched-off parts disappear from the views, dialog, menus and quick add; existing data stays in the files. |
 | Reminder lead time | Minutes before the due time (0–120, default 15); *Send test notification* checks that the system shows it. Shown when reminders and due time are on. |
 
-The vault is only shown on tasks once more than one vault is configured.
+The vault is only shown once more than one vault is configured, and never on the cards of the Board and Planner.
 
 ## Privacy and security
 

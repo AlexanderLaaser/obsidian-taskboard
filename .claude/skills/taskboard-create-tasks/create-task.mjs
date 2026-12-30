@@ -17,8 +17,8 @@ export function newId(now, rand = Math.random) {
   return `t-${dateKey(now).replace(/-/g, "")}-${suffix}`;
 }
 
-export function fileNameFor(title) {
-  const name = title
+export function fileNameFor(id) {
+  const name = id
     .replace(/[\\/:*?"<>|#^[\]]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
@@ -55,6 +55,9 @@ export function serialize(t) {
     line("order", String(t.order)),
     line("created", scalar(t.created)),
     line("updated", scalar(t.updated)),
+    // Lets Obsidian find the file (named after the id) by its title.
+    "aliases:",
+    `  - ${JSON.stringify(t.title)}`,
   ];
   return `---\n${fm.join("\n")}\n---\n${t.notes === "" ? "" : `\n${t.notes}\n`}`;
 }
@@ -191,24 +194,24 @@ export function createTaskFile(opts) {
   const dir = foreign ? join(tasks, "Outbox") : join(items, STATUS_FOLDER[status]);
   if (!(dir + sep).startsWith(root + sep)) throw new Error("refusing path outside root");
 
-  // File names must be unique (case-insensitive) across every folder the plugin reads.
+  // The file is named after the id; both must be unused in every folder the plugin reads (older files have other names).
   const folders = [join(tasks, "Outbox"), join(items, "Deleted"), join(items, "Deleted", "Outbox"), ...Object.values(STATUS_FOLDER).map((s) => join(items, s))];
-  const taken = new Set(folders.flatMap(listMd).map((f) => f.toLowerCase()));
-  const base = fileNameFor(title).replace(/\.md$/, "");
-  let name = `${base}.md`;
-  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base}-${n}.md`;
-
+  const idOf = (path) => /^id:[ \t]+(\S+)/m.exec(readFileSync(path, "utf8").split(/\r?\n---/)[0])?.[1] ?? "";
+  const taken = new Set(folders.flatMap((d) => listMd(d).flatMap((f) => [f.toLowerCase(), `${idOf(join(d, f))}.md`])));
   const now = opts.now ?? new Date();
+  let id = newId(now);
+  while (taken.has(fileNameFor(id))) id = newId(now);
+
   const ts = localTimestamp(now);
   // Same rule as the plugin when appending: last order in the list + 1000 (1000 for an empty list).
   const order = (maxOrder(dir) ?? 0) + 1000;
   const task = {
-    id: newId(now), title, status, priority, vault, related: [...new Set((opts.related ?? []).map((r) => r.trim()).filter(Boolean))],
+    id, title, status, priority, vault, related: [...new Set((opts.related ?? []).map((r) => r.trim()).filter(Boolean))],
     targetDate: date, targetTime: time, order, created: ts, updated: ts,
     notes: (opts.notes ?? "").replace(/\r\n/g, "\n").replace(/\n+$/, ""),
   };
   mkdirSync(dir, { recursive: true });
-  const path = join(dir, name);
+  const path = join(dir, fileNameFor(id));
   writeFileSync(path, serialize(task), { flag: "wx" }); // wx: never overwrite
   return path;
 }

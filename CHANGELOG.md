@@ -5,6 +5,15 @@
 - **Target date** and **target time** are now called **Due date** and **Due time**. The properties in the files stay `targetDate` and `targetTime`.
 - **Heads-up (format change):** task files are marked with `type: task` (first property) instead of the tag `task`. Existing files are updated automatically on the next load, in all configured vaults; other tags and properties stay. Files whose `type` is something else are not tasks and are left alone. If you find tasks by the tag (searches, Dataview, own tooling), switch to `type`.
 - Claude Code skill: writes `type: task` instead of the tag; update your copy if you installed it.
+- Tasks are identified by their id everywhere, and equal titles are fine: new task files are named after the id (`t-20261230-a1b2.md`) instead of the title, so there are no more `-2` / `-3` files, and changing a title no longer renames the file. Existing files keep their names.
+- The current task title is shown on task links (reading view and Live Preview, whatever the link text says), in Obsidian's file explorer, and in the tab and headings of an opened task file. Display only; rename fields still show the file name.
+- Task files carry their title in the standard `aliases` property, so the quick switcher and `[[` find them by title. Your own aliases stay (a list with comments or in an unusual YAML notation is left untouched); existing files get theirs with their next save.
+- Claude Code skill: same file names, ids and aliases as the plugin.
+- Task links in notes: the round icon in front shows the status in its colour and replaces the status label behind the link; a click offers all statuses. Related has the same font size as the text and the pill shape of the task dialog; the date shows the calendar icon of the Due date property instead of an emoji.
+- "In Progress" is a stronger orange on Home and in the task dialog.
+- Planner: **Weekends** and **Backlog** look like the side panel button on Home: grey, with icon and text in the accent colour while on.
+- Board: cards and column heads have no status icon, and cards no longer show the vault; drag a card or use the right-click menu to change its status.
+- Home: the side panel (Overdue, Tomorrow, backlog) is hidden at first, and its button has a fixed place next to the search button. The section "Also in progress" is gone; the Board shows these tasks.
 - **Related** replaces Category: a list of customers, projects, notes (wikilinks, clickable) and tags per task, with suggestions, chips and a multi-select context menu. Quick add takes `#Word`, `#"Two words"` and `#[[Note]]`, several per line. Existing task files are not migrated: `category` is shown as Related and only replaced when you change it. The Category feature setting now controls Related.
 - Related in the task dialog works like a list property: Obsidian's suggestion list, plain text or note links; links are underlined and clickable, there and on the board.
 - Claude Code skill: `--related` (repeatable) replaces `--category`; values are no longer capitalised.
@@ -13,15 +22,15 @@
 - Command **New task**: opens the dialog for a new task from any view; assign a hotkey under *Settings → Hotkeys*.
 - Command **Search tasks** and a search button next to the plus button: a picker that searches only tasks (title, Related and notes; all statuses and configured vaults) and opens the chosen one. Assign a hotkey under *Settings → Hotkeys*.
 - Plus button (tooltip **New task**) next to the Home / Planner / Board tabs, on all three views (Home presets today).
-- Home: with time tracking off, every task row has a round done check (click = done / reopen) in the colour of its status.
 - Home: removed the greeting, the date and the quick-add row with its shortcut hint.
 - Task dialog: opening a task that is not done shows a `## YYYY-MM-DD` heading for today at the end of the notes, with the cursor below it; it is saved only once you edit the notes.
 - Task dialog: due date and due time share one field; task links show both in one chip (📅 24.12.2026 14:30).
 - Task dialog: a click on the due date or time opens one popup with a month calendar and the time (24 h; minutes in steps of ten plus the quarters) instead of the browser's two pickers. Typing into the field still works, also for times like 14:37; Space or Alt+↓ moves into the popup, Escape closes it.
 - Quick add: a time right behind the date sets the due time (`@24.12. 14:30`, `@tomorrow 9:00`). `%time` keeps working.
 - Home and Board: the time in front of a task title is as large as the title.
-- Calmer look on Home, Planner, Board and in the task dialog: colours follow the Obsidian theme, cards are light grey with a border in the status colour and a status icon replaces the coloured strip (click = next status; not on the days of the Planner). Open tasks are grey instead of red; status and priority have their own icon per level.
-- Planner: cards on the days have no status button, so the title gets more room; change the status in the right-click menu or the dialog. The cards no longer show the vault, and those in the backlog panel no Related.
+- Calmer look on Home, Planner, Board and in the task dialog: colours follow the Obsidian theme, cards are light grey, without a border or coloured strip. Open tasks are grey instead of red; status and priority have their own icon per level.
+- One way to change the status everywhere: click it and choose. Home, the week view and the backlog panel have the status pill, the month view and task links the status icon. The Board has neither, its columns show the status.
+- Planner: the cards no longer show the vault, and those in the backlog panel no Related.
 - Overdue tasks (planned for an earlier day and not done) have a red background on Home, Planner and Board.
 
 ## 1.2.1

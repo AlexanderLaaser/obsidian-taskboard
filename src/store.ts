@@ -1,6 +1,6 @@
 import { DEFAULT_FEATURES, type Features } from "./features";
 import { byPriority } from "./model/home";
-import { createTask, elapsedSeconds, localTimestamp, orderBetween, type NewTask, type Task, type Status } from "./model/task";
+import { createTask, elapsedSeconds, localTimestamp, newId, orderBetween, withTitleAlias, type NewTask, type Task, type Status } from "./model/task";
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
 
 export type TaskPatch = Partial<
@@ -194,6 +194,7 @@ export class TaskStore {
       vault: init.vault ?? this.backend.thisVault(),
       order: init.order ?? orderBetween(list.at(-1)?.order, undefined),
     });
+    while (this.tasks.has(task.id)) task.id = newId(new Date());
     this.tasks.set(task.id, task);
     const target = this.backend.route(task.vault);
     this.owner.set(task.id, target);
@@ -228,6 +229,7 @@ export class TaskStore {
     if (patch.vault !== undefined && patch.vault !== current.vault && patch.related === undefined) next.related = [];
     // Only a changed Related replaces the file's own related / category lines.
     if (JSON.stringify(next.related) !== JSON.stringify(current.related)) delete next.relatedLines;
+    next.extra = withTitleAlias(next.extra, next.title, current.title);
     this.tasks.set(id, next);
 
     const from = this.owner.get(id);

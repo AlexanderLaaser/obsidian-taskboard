@@ -5,11 +5,10 @@
   import type { TaskStore } from "../store";
   import { dragSource, droppedId, endDrag, startDrag } from "./dnd";
   import HomeTask from "./HomeTask.svelte";
-  import { icon } from "./icons";
 
-  let { store, onopen }: { store: TaskStore; onopen: (id: string) => void } = $props();
+  let { store, onopen, sideOpen = false }: { store: TaskStore; onopen: (id: string) => void; sideOpen?: boolean } = $props();
 
-  const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], alsoInProgress: [], tomorrow: [], suggestions: [] };
+  const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], tomorrow: [], suggestions: [] };
   let home: HomeData = $state(empty);
   let todayKey = $state(toKey(new Date()));
   let pendingIds: Set<string> = $state(new Set());
@@ -32,9 +31,6 @@
   const moveToToday = (id: string) => store.setDay(id, todayKey);
   const moveToTomorrow = (id: string) => store.setDay(id, tomorrowKey());
   let showAllOverdue = $state(false);
-  // The side panel opens by itself when it has something planned; the button overrides that.
-  let sideOverride: boolean | null = $state(null);
-  const sideOpen = $derived(sideOverride ?? (home.overdue.length + home.tomorrow.length + home.alsoInProgress.length > 0));
   const overdueShown = $derived(showAllOverdue ? home.overdueAll : home.overdue);
   let overToday = $state(false);
   const canDropOnToday = () => dragSource() === "overdue" || dragSource() === "tomorrow";
@@ -68,9 +64,6 @@
   >
     <div class="tb-home-section-head">
       <h3>Today ({home.today.length})</h3>
-      <button class="tb-link tb-home-side-toggle" onclick={() => (sideOverride = !sideOpen)}>
-        <span use:icon={sideOpen ? "panel-right-close" : "panel-right-open"}></span>{sideOpen ? "Hide side panel" : "Show side panel"}
-      </button>
     </div>
     {#each home.today as task (task.id)}
       <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} postpone={() => moveToTomorrow(task.id)} />
@@ -130,15 +123,6 @@
         <div draggable="true" ondragstart={(e) => startDrag(e, task.id, "tomorrow")} ondragend={endDrag}>
           <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} />
         </div>
-      {/each}
-    </section>
-  {/if}
-
-  {#if home.alsoInProgress.length > 0}
-    <section class="tb-home-section">
-      <div class="tb-home-section-head"><h3>Also in progress ({home.alsoInProgress.length})</h3></div>
-      {#each home.alsoInProgress as task (task.id)}
-        <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} />
       {/each}
     </section>
   {/if}

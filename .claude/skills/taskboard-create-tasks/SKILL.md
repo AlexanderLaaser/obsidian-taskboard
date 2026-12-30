@@ -5,7 +5,7 @@ description: Create tasks, todos or reminders in the user's Obsidian vault for t
 
 # Create Taskboard tasks
 
-Taskboard stores one Markdown file per task. Never hand-write the YAML: always create tasks with the bundled helper `create-task.mjs` (in this skill's folder, Node >= 20, no dependencies). It writes the exact format the plugin expects, picks a unique file name and never overwrites existing files.
+Taskboard stores one Markdown file per task. Never hand-write the YAML: always create tasks with the bundled helper `create-task.mjs` (in this skill's folder, Node >= 20, no dependencies). It writes the exact format the plugin expects, names the file after the task's id (`t-20261230-a1b2.md`; the title is in the frontmatter) and never overwrites existing files.
 
 ## Before the first task
 
@@ -39,7 +39,7 @@ node <skill folder>/create-task.mjs --location "<task location>" --title "Call t
 The helper prints the created path. On a non-zero exit it prints the reason (invalid date, unknown status, missing Tasks folder); fix the input or ask the user, do not work around it.
 
 - For a list of tasks, run the helper once per item in one go, without asking again for each.
-- Do not edit, move or delete existing task files. If a title already exists, the helper adds a `-2` suffix itself.
+- Do not edit, move or delete existing task files. Several tasks may have the same title: each gets its own id and file.
 - Order is handled by the helper (new tasks are appended to the end of their status list).
 
 ## Report back

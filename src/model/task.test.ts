@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  createTask, elapsedSeconds, fileNameFor, formatDuration, migrateTask, nextStatus, orderBetween, parseTask, serializeTask,
+  createTask, elapsedSeconds, fileNameFor, formatDuration, migrateTask, orderBetween, parseTask, serializeTask, withTitleAlias,
 } from "./task";
 
 const SAMPLE = `---
@@ -99,23 +99,72 @@ describe("parse/serialize", () => {
 });
 
 describe("helpers", () => {
-  it("uses the title as file name and strips characters that are invalid in file names", () => {
+  it("uses the id as file name and strips characters that are invalid in file names", () => {
     expect(fileNameFor("Steuererklärung")).toBe("Steuererklärung.md");
     expect(fileNameFor('Plan: A/B [v2]? #1')).toBe("Plan A B v2 1.md");
     expect(fileNameFor("???")).toBe("Task.md");
     expect(fileNameFor("x".repeat(200))).toBe(`${"x".repeat(80)}.md`);
   });
 
-  it("cycles statuses", () => {
-    expect(nextStatus("open")).toBe("in-progress");
-    expect(nextStatus("done")).toBe("open");
-  });
 
   it("computes order between neighbours", () => {
     expect(orderBetween(undefined, undefined)).toBe(1000);
     expect(orderBetween(undefined, 1000)).toBe(0);
     expect(orderBetween(3000, undefined)).toBe(4000);
     expect(orderBetween(1000, 2000)).toBe(1500);
+  });
+});
+
+describe("title alias", () => {
+  it("round-trips any title through the aliases list", () => {
+    for (const title of ['a, b', 'say "hi"', "it's: #1", "[x] y", "2026", "1e3", "- dash", "back\\slash"]) {
+      const text = serializeTask(createTask({ title, vault: "v", order: 1000 }));
+      expect(text).toContain(`\naliases:\n  - ${JSON.stringify(title)}\n`);
+      const back = parseTask(text)!;
+      expect(serializeTask(back)).toBe(text);
+      expect(withTitleAlias(back.extra, title)).toBe(back.extra); // recognised, so not added twice
+    }
+  });
+
+  it("replaces the old title and keeps the user's own aliases, in any notation", () => {
+    for (const own of ['aliases: [Old, "x, y"]', "aliases:\n  - Old\n  - x, y", 'aliases:\n- "Old"\n- \'x, y\'']) {
+      expect(withTitleAlias(["a: 1", own], "New", "Old")).toEqual(["a: 1", 'aliases:\n  - "New"\n  - "x, y"']);
+    }
+    expect(withTitleAlias(["aliases: Mine"], "New", "Old")).toEqual(['aliases:\n  - "Mine"\n  - "New"']);
+    expect(withTitleAlias(["aliases: [New, Mine]"], "New", "Old")).toEqual(["aliases: [New, Mine]"]);
+    expect(withTitleAlias([], "")).toEqual([]);
+  });
+
+  it.each([
+    ["literal block scalar", "aliases: |\n  One\n  Two"],
+    ["folded block scalar", "aliases: >-\n  One\n  Two"],
+    ["block scalar in an item", "aliases:\n  - |\n    One"],
+    ["comment after an inline list", "aliases: [A, B] # note"],
+    ["comment after an inline list that ends with a bracket", "aliases: [A, B] # [note]"],
+    ["comment after an item", "aliases:\n  - Foo # note\n  - Old"],
+    ["comment after a quoted item", 'aliases:\n  - "Foo" # note'],
+    ["comment after a scalar", "aliases: Foo # note"],
+    ["comment after the key", "aliases: # note\n  - Foo"],
+    ["comment line", "aliases:\n  - Foo\n  # note\n  - Old"],
+    ["comma scalar", "aliases: One, Two"],
+    ["quoted comma scalar", 'aliases: "One, Two"'],
+    ["multi-line item", "aliases:\n  - Foo\n    bar"],
+    ["multi-line inline list", "aliases: [A,\n  B]"],
+    ["nested list", "aliases: [A, [B, C]]"],
+    ["mapping in an item", "aliases:\n  - a: b"],
+    ["YAML-only escape", 'aliases: ["\\x41"]'],
+    ["another property attached to the block", "aliases:\n  - Foo\n? my key\n: 1"],
+    ["quoted key", '"aliases": [Foo]'],
+    ["space before the colon", "aliases : Foo"],
+  ])("leaves a form it cannot rewrite safely as written: %s", (_, block) => {
+    const text = serializeTask({ ...createTask({ title: "Old", vault: "v", order: 1000 }), extra: [block, "z: 1"] });
+    const { extra } = parseTask(text)!;
+    expect(withTitleAlias(extra, "New", "Old")).toEqual([block, "z: 1"]);
+  });
+
+  it("keeps a property with a space in its name that follows the list", () => {
+    const text = serializeTask({ ...createTask({ title: "Old", vault: "v", order: 1000 }), extra: ["aliases:\n  - Foo\nmy key: 1", "z: 1"] });
+    expect(withTitleAlias(parseTask(text)!.extra, "New", "Old")).toEqual(['aliases:\n  - "Foo"\n  - "New"', "my key: 1", "z: 1"]);
   });
 });
 
@@ -192,7 +241,7 @@ describe("type property", () => {
     const keys = (text: string) => [...text.matchAll(/^(\w+):/gm)].map((m) => m[1]);
     const order = ["type", "id", "title", "status", "priority", "vault", "related", "targetDate", "order", "created", "updated"];
     expect(serializeTask(task).startsWith("---\ntype: task\nid: ")).toBe(true);
-    expect(keys(serializeTask(task))).toEqual([...order, "source"]);
+    expect(keys(serializeTask(task))).toEqual([...order, "source", "aliases"]);
     expect(keys(serializeTask({ ...task, tags: ["work"], extra: ["owner: a"] }))).toEqual([...order, "tags", "source", "owner"]);
   });
 

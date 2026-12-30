@@ -1,6 +1,6 @@
 import { Prec, RangeSetBuilder, StateEffect } from "@codemirror/state";
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
-import { editorInfoField, editorLivePreviewField, type App } from "obsidian";
+import { editorInfoField, editorLivePreviewField, Keymap, type App } from "obsidian";
 import type TaskPlugin from "./main";
 import { createCheck, createLabel, labelKey } from "./linkParts";
 import { parseQuick } from "./model/quickAdd";
@@ -46,8 +46,40 @@ class LabelWidget extends WidgetType {
   }
 }
 
+/** Stands in for the whole `[[…]]` and shows the task's title. Clicks are handled here: Obsidian ignores links inside widgets. */
+class TitleWidget extends WidgetType {
+  constructor(private app: App, private store: TaskStore, private task: Task, private linktext: string, private sourcePath: string) {
+    super();
+  }
+  eq(other: TitleWidget): boolean {
+    const { id, title, status } = this.task;
+    return other.task.id === id && other.task.title === title && other.task.status === status && other.linktext === this.linktext && other.sourcePath === this.sourcePath;
+  }
+  toDOM(): HTMLElement {
+    const link = createSpan({ cls: "tb-link-title cm-hmd-internal-link" });
+    if (this.task.status === "done") link.addClass("tb-link-done");
+    link.createSpan({ cls: "cm-underline", text: this.task.title });
+    const open = (event: MouseEvent) => {
+      if (event.button === 2) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const newLeaf = Keymap.isModEvent(event);
+      if (newLeaf) void this.app.workspace.openLinkText(this.linktext, this.sourcePath, newLeaf);
+      else new TaskModal(this.app, this.store, this.task.id).open();
+    };
+    link.addEventListener("click", open);
+    link.addEventListener("auxclick", open);
+    // Keep the editor from moving its cursor onto the link, which would show the raw Markdown before the click arrives.
+    link.addEventListener("mousedown", (e) => e.preventDefault());
+    return link;
+  }
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
 /**
- * Live Preview: shows the status behind every wikilink that points to a task file, and opens the task
+ * Live Preview: shows the task's title and status on every wikilink that points to a task file, and opens the task
  * dialog instead of the note when such a link is clicked (Ctrl/Cmd+click still opens the note).
  */
 export function taskLinkExtension(plugin: TaskPlugin) {
@@ -59,6 +91,7 @@ export function taskLinkExtension(plugin: TaskPlugin) {
 
   const openTaskFromClick = (event: MouseEvent, view: EditorView): void => {
     if (event.metaKey || event.ctrlKey || event.button !== 0) return;
+    if ((event.target as HTMLElement).closest(".tb-link-title")) return;
     if (!(event.target as HTMLElement).closest(".cm-hmd-internal-link, a.internal-link")) return;
     const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
     if (pos === null) return;
@@ -95,7 +128,8 @@ export function taskLinkExtension(plugin: TaskPlugin) {
       }
 
       update(update: ViewUpdate): void {
-        if (update.docChanged || update.viewportChanged || update.transactions.some((t) => t.effects.some((e) => e.is(refresh)))) {
+        const modeChanged = update.startState.field(editorLivePreviewField, false) !== update.state.field(editorLivePreviewField, false);
+        if (modeChanged || update.docChanged || update.selectionSet || update.viewportChanged || update.transactions.some((t) => t.effects.some((e) => e.is(refresh)))) {
           this.decorations = this.build();
         }
       }
@@ -107,22 +141,37 @@ export function taskLinkExtension(plugin: TaskPlugin) {
 
       build(): DecorationSet {
         const builder = new RangeSetBuilder<Decoration>();
-        if (!this.view.state.field(editorLivePreviewField, false)) return builder.finish();
+        const { state } = this.view;
+        if (!state.field(editorLivePreviewField, false)) return builder.finish();
+        const sourcePath = state.field(editorInfoField, false)?.file?.path ?? "";
+        const fences = Array.from(state.doc.toString().matchAll(/^[ \t]*(?:```|~~~)/gm), (m) => m.index);
+        let lastEnd = -1;
         for (const { from, to } of this.view.visibleRanges) {
           const text = this.view.state.doc.sliceString(from, to);
           for (const match of text.matchAll(WIKILINK)) {
             const task = taskAt(this.view, match[1].trim());
-            if (!task) continue;
+            // Embeds stay as they are.
+            if (!task || state.doc.sliceString(from + (match.index ?? 0) - 1, from + (match.index ?? 0)) === "!") continue;
             const end = from + (match.index ?? 0) + match[0].length;
             const start = from + (match.index ?? 0);
-            // Ranges must be added in order: line class, check (start), done-strike over the link, label (end).
+            // Ranges must be added in order: line class, check (start), title or done-strike over the link, label (end).
             // A list item that starts with the link hides its bullet: the round check takes its place.
             const line = this.view.state.doc.lineAt(start);
+            // A link in inline or fenced code is plain text.
+            const inlineCode = state.doc.sliceString(line.from, start).split("`").length % 2 === 0 && state.doc.sliceString(end, line.to).includes("`");
+            if (inlineCode || fences.filter((f) => f < start).length % 2 === 1) continue;
             if (/^\s*[-*+]\s+$/.test(this.view.state.doc.sliceString(line.from, start))) {
               builder.add(line.from, line.from, Decoration.line({ class: "tb-task-line" }));
             }
-            builder.add(start, start, Decoration.widget({ widget: new CheckWidget(plugin.store, task.id, task.status), side: -1 }));
-            if (task.status === "done") builder.add(start, end, Decoration.mark({ class: "tb-link-done" }));
+            // Right behind another task link the check follows that link's label (side 1).
+            const side = start === lastEnd ? 2 : -1;
+            lastEnd = end;
+            builder.add(start, start, Decoration.widget({ widget: new CheckWidget(plugin.store, task.id, task.status), side }));
+            const touched = state.selection.ranges.some((r) => r.from <= end && r.to >= start);
+            if (task.title && !touched) {
+              const widget = new TitleWidget(plugin.app, plugin.store, task, match[0].slice(2, -2).split("|")[0], sourcePath);
+              builder.add(start, end, Decoration.replace({ widget }));
+            } else if (task.status === "done") builder.add(start, end, Decoration.mark({ class: "tb-link-done" }));
             builder.add(end, end, Decoration.widget({ widget: new LabelWidget(plugin.app, plugin.store, task), side: 1 }));
           }
         }
@@ -174,5 +223,6 @@ export function taskLinkExtension(plugin: TaskPlugin) {
     }
   }
 
-  return [plugin_, trigger];
+  // Obsidian hides the "[[" from the same position on: with a lower precedence our title would be dropped on a redraw.
+  return [Prec.highest(plugin_), trigger];
 }

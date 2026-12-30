@@ -14,8 +14,6 @@ export interface HomeData {
   /** Planned for today and not done. */
   today: Task[];
   doneToday: Task[];
-  /** In progress, but planned for another day (or none): easy to lose sight of. */
-  alsoInProgress: Task[];
   /** All tasks planned for tomorrow. */
   tomorrow: Task[];
   /** Best backlog candidates to pull into today. */
@@ -37,7 +35,6 @@ export function buildHome(tasks: Task[], todayKey: string, tomorrowKey: string, 
     overdueAll,
     today: tasks.filter((t) => t.targetDate === todayKey && open(t)).sort(byPriority),
     doneToday: tasks.filter((t) => t.targetDate === todayKey && !open(t)).sort(byPriority),
-    alsoInProgress: tasks.filter((t) => t.status === "in-progress" && t.targetDate !== todayKey && !isOverdue(t, todayKey)).sort(byPriority),
     tomorrow: tasks.filter((t) => t.targetDate === tomorrowKey).sort(byPriority),
     suggestions: tasks
       .filter((t) => t.targetDate === "" && open(t))

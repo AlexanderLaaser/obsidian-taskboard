@@ -1,12 +1,13 @@
 <script lang="ts">
   import { Component, MarkdownRenderer, type App } from "obsidian";
   import { getContext, untrack } from "svelte";
-  import { createCheck, createRelatedChip } from "../linkParts";
+  import { createRelatedChip } from "../linkParts";
   import { toKey } from "../model/dates";
   import { isOverdue } from "../model/home";
-  import { PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Status, type Task } from "../model/task";
+  import { PRIORITY_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
-  import { icon, PRIORITY_ICON, STATUS_ICON } from "./icons";
+  import { icon, PRIORITY_ICON } from "./icons";
+  import StatusPill from "./StatusPill.svelte";
   import Timer from "./Timer.svelte";
   import { mountNotesEditor, type NotesEditor } from "./notesEditor";
   import { showTaskMenu } from "./taskMenu";
@@ -43,19 +44,6 @@
   let editing = $state(false);
   let expanded = $state(false);
   let overflowing = $state(false);
-
-  /** The done check of the task links, shown in the timer's place while time tracking is off. */
-  function doneCheck(el: HTMLElement) {
-    $effect(() => {
-      const check = createCheck(store, task.id, task.status);
-      // The link check is mouse only; a row control also needs the keyboard.
-      check.tabIndex = 0;
-      check.setAttribute("role", "checkbox");
-      check.setAttribute("aria-checked", String(task.status === "done"));
-      check.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), check.click()));
-      el.replaceChildren(check);
-    });
-  }
 
   /** Detects whether the rendered description is taller than its collapsed limit. */
   function clip(el: HTMLElement) {
@@ -152,9 +140,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="tb-ht status-{task.status}" class:is-overdue={isOverdue(task, toKey(new Date()))} class:has-actions={!!action || !!postpone} oncontextmenu={(e) => showTaskMenu(task, e)}>
-  {#if !features.timeTracking}
-    <div class="tb-ht-timer tb-ht-check" use:doneCheck></div>
-  {:else if canTrack}
+  {#if features.timeTracking && canTrack}
     <div class="tb-ht-timer"><Timer {task} {store} /></div>
   {/if}
 
@@ -164,10 +150,7 @@
     </div>
 
     <div class="tb-ht-meta">
-      <span class="tb-ht-pillwrap" data-status={task.status}><span use:icon={STATUS_ICON[task.status]}></span>
-      <select class="tb-ht-pill" data-status={task.status} value={task.status} aria-label="Status" onchange={(e) => store.update(task.id, { status: e.currentTarget.value as Status })}>
-        {#each STATUSES as s (s)}<option value={s}>{STATUS_LABEL[s]}</option>{/each}
-      </select></span>
+      <StatusPill {task} {store} />
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON[task.priority]}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
       {#each features.category ? task.related : [] as entry, i (i + entry)}<span class="tb-related" use:related={entry}></span>{/each}
       {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}

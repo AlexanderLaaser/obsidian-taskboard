@@ -11,7 +11,21 @@ import HomeTask from "./HomeTask.svelte";
 import TaskBoard from "./TaskBoard.svelte";
 import TaskCard from "./TaskCard.svelte";
 
-vi.mock("obsidian", () => ({ setIcon: () => {}, Component: class {}, MarkdownRenderer: {} }));
+const menu = vi.hoisted(() => ({ items: [] as { title: string; click: () => void }[] }));
+vi.mock("obsidian", () => ({
+  setIcon: () => {},
+  Component: class {},
+  MarkdownRenderer: {},
+  Menu: class {
+    addItem(build: (item: unknown) => void) {
+      const entry = { title: "", click: () => {} };
+      const item = { setTitle: (t: string) => ((entry.title = t), item), setChecked: () => item, onClick: (f: () => void) => ((entry.click = f), item) };
+      build(item);
+      menu.items.push(entry);
+    }
+    showAtPosition() {}
+  },
+}));
 vi.mock("./notesEditor", () => ({ mountNotesEditor: () => {} }));
 vi.mock("./taskMenu", () => ({ showTaskMenu: () => {} }));
 
@@ -25,30 +39,27 @@ const row = (timeTracking: boolean, status: (typeof STATUSES)[number]) => {
   return html(HomeTask, { task, store: storeWith(timeTracking), onopen: () => {} });
 };
 
-describe("Home done check", () => {
-  it("takes the timer's place on every row when time tracking is off", () => {
+describe("Status control", () => {
+  it("is only the pill on Home, with and without time tracking", () => {
     for (const status of STATUSES) {
-      expect(row(false, status)).toContain("tb-ht-check");
-      expect(row(false, status)).not.toContain("tb-timer-btn");
+      expect(row(false, status).match(/tb-ht-pillwrap/g)).toHaveLength(1);
+      expect(row(false, status)).not.toMatch(/tb-link-check|tb-timer-btn/);
     }
-  });
-
-  it("toggles done / open without the click reaching the row", () => {
-    for (const [status, next] of [["open", "done"], ["done", "open"]] as const) {
-      const listeners: Record<string, (e: unknown) => void> = {};
-      vi.stubGlobal("createSpan", () => ({ dataset: {}, addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] = f) }));
-      const store = storeWith(false);
-      createCheck(store, "id", status);
-      const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
-      listeners.click(event);
-      expect(store.update).toHaveBeenCalledWith("id", { status: next });
-      expect(event.stopPropagation).toHaveBeenCalled();
-    }
-  });
-
-  it("is absent with time tracking on, where the timer stays", () => {
     expect(row(true, "open")).toContain("tb-timer-btn");
-    expect(row(true, "open")).not.toContain("tb-ht-check");
+  });
+
+  it("opens a menu with every status from the icon, without the click reaching the row", () => {
+    const listeners: Record<string, (e: unknown) => void> = {};
+    vi.stubGlobal("createSpan", () => ({ dataset: {}, addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] = f), getBoundingClientRect: () => ({ left: 1, bottom: 2 }) }));
+    const store = storeWith(false);
+    createCheck(store, "id", "open");
+    const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    listeners.click(event);
+    expect(event.stopPropagation).toHaveBeenCalled();
+    expect(store.update).not.toHaveBeenCalled();
+    expect(menu.items.map((i) => i.title)).toEqual(["Open", "In Progress", "On Hold", "Done"]);
+    menu.items[1].click();
+    expect(store.update).toHaveBeenCalledWith("id", { status: "in-progress" });
   });
 });
 
@@ -63,9 +74,13 @@ describe("Home layout", () => {
     expect(home()).not.toMatch(/<input|Shortcuts|tb-home-add|tb-home-new|Add a task/);
   });
 
-  it("keeps the side panel toggle in the Today head, without a page header", () => {
+  it("hides the side panel at first and toggles it from the tab row, without a page header", () => {
     expect(home()).not.toContain("<header");
-    expect(home()).toMatch(/Today \(0\)<\/h3> <button class="tb-link tb-home-side-toggle"/);
+    expect(home()).not.toContain("tb-home-side");
+    expect(html(Home, { store: storeWith(true), onopen: () => {}, sideOpen: true })).toContain("tb-home-side");
+    const board = html(TaskBoard, { store: storeWith(true), onopen: () => {}, oncreate: () => {}, onsearch: () => {} });
+    expect(board).not.toContain("tb-home-side");
+    expect(board.slice(board.indexOf("<nav"), board.indexOf("</nav>"))).toMatch(/tb-tabs-side[^>]*title="Show side panel"[^>]*aria-expanded="false"/);
   });
 
   it("points the empty state at the plus button", () => {
@@ -110,10 +125,12 @@ describe("Planner cards", () => {
   const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "on-hold" as const, related: ["Customer", "Tag"] };
   const day = (store: TaskStore) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store, onopen: () => {}, oncreate: () => {}, pendingIds: new Set() });
 
-  it("have no status button but name the status for screen readers", () => {
-    expect(day(storeWith(false))).not.toContain("tb-status-bar");
-    expect(day(storeWith(false))).toContain("status-on-hold");
-    expect(day(storeWith(false))).toMatch(/tb-sr-only">, status: On hold</i);
+  it("have the status pill in the week and the icon button in the month", () => {
+    const [week, month] = [false, true].map((compact) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact }));
+    expect(week).toContain("tb-ht-pillwrap");
+    expect(week).not.toContain("tb-status-bar");
+    expect(month).not.toContain("tb-ht-pillwrap");
+    expect(month).toMatch(/tb-status-bar[^>]*aria-label="Change status, currently On hold"/i);
   });
 
   it("show Related only while the feature is on", () => {
@@ -122,9 +139,16 @@ describe("Planner cards", () => {
     expect(day(off)).not.toContain("tb-related");
   });
 
-  it("leave the status button on the cards of the board and the backlog", () => {
-    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {} });
-    expect(card).toContain("tb-status-bar");
+  it("show the status as text for screen readers where the control is off (board)", () => {
+    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {}, showStatus: false });
+    expect(card).not.toContain("tb-status-bar");
+    expect(card).toMatch(/tb-sr-only">, status: On hold</i);
+  });
+
+  it("show the status pill in the backlog, but no vault", () => {
+    const card = html(TaskCard, { task, store: { ...storeWith(false), showVault: () => true } as unknown as TaskStore, onopen: () => {} });
+    expect(card).toContain("tb-ht-pillwrap");
     expect(card).not.toContain("tb-sr-only");
+    expect(card).not.toContain("tb-vault");
   });
 });

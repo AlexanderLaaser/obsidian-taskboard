@@ -16,14 +16,15 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const make = (title: string) => createTask({ title, vault: "glueckkanja", order: 1000 });
+/** Files are named after the id: a hand-written one here, so names are readable and can collide. */
+const make = (title: string, id = title) => ({ ...createTask({ title, vault: "glueckkanja", order: 1000 }), id });
 
 describe("FsAdapter", () => {
   it("returns an empty list for a missing folder", async () => {
     expect(await new FsAdapter(join(root, "nope")).loadAll()).toEqual([]);
   });
 
-  it("numbers files whose titles collide, ignoring case", async () => {
+  it("numbers files whose ids collide, ignoring case", async () => {
     const dir = join(root, "Items");
     const adapter = new FsAdapter(dir);
     await adapter.save(make("Same"));
@@ -56,11 +57,26 @@ describe("FsAdapter", () => {
     expect((await adapter.loadAll())[0]).toMatchObject({ status: "done", notes: "fertig" });
   });
 
-  it("does not clash on equal titles", async () => {
+  it("names files after the id, so equal titles give two files without a suffix", async () => {
     const adapter = new FsAdapter(root);
-    await adapter.save(make("Gleich"));
-    await adapter.save(make("Gleich"));
-    expect(await readdir(root)).toHaveLength(2);
+    await adapter.save(make("Gleich", "t-20261230-a1b2"));
+    await adapter.save(make("Gleich", "t-20261230-c3d4"));
+    await adapter.save(make("Gleich", "by/hand: 1"));
+    expect((await readdir(root)).sort()).toEqual(["by hand 1.md", "t-20261230-a1b2.md", "t-20261230-c3d4.md"]);
+  });
+
+  it("keeps the file name when the title changes, for new and older files", async () => {
+    const old = make("Same", "t-1");
+    await mkdir(join(root, "Open"), { recursive: true });
+    await writeFile(join(root, "Open", "Same-2.md"), serializeTask(old));
+    const adapter = new FsAdapter(root, true);
+    await adapter.loadAll();
+    const fresh = make("Same", "t-2");
+    await adapter.save(fresh);
+    await adapter.save({ ...old, title: "Renamed" });
+    await adapter.save({ ...fresh, title: "Renamed", status: "done" });
+    expect(await readdir(join(root, "Open"))).toEqual(["Same-2.md"]);
+    expect(await readdir(join(root, "Done"))).toEqual(["t-2.md"]);
   });
 
   it("removes tasks and ignores unrelated files", async () => {
@@ -201,8 +217,8 @@ describe("FsAdapter", () => {
     });
 
     it('does not overwrite a same-named file when migrating', async () => {
-      const a = make('Dup');
-      const b = make('Dup');
+      const a = make('Dup', 'a');
+      const b = make('Dup', 'b');
       await mkdir(join(dir(), 'Open'), { recursive: true });
       await writeFile(join(dir(), 'Open', 'Dup.md'), serializeTask(a));
       await writeFile(join(dir(), 'Dup.md'), serializeTask(b));
@@ -271,7 +287,7 @@ describe("type migration", () => {
     const { load } = setup();
     await load();
     expect(await readdir(at("Outbox"))).toEqual([]);
-    expect(await text("Ext", "Open", "A.md")).toContain("type: task\nid: t-1");
+    expect(await text("Ext", "Open", "t-1.md")).toContain("type: task\nid: t-1");
   });
 
   it("leaves files of another type alone, also in the old layout", async () => {

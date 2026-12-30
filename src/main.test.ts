@@ -29,6 +29,7 @@ vi.mock("./settings", () => ({ DEFAULT_SETTINGS: { tasksFolderName: "Tasks" }, T
 vi.mock("./storage/backend", () => ({ VaultBackend: class {} }));
 vi.mock("./reminderService", () => ({ ReminderService: class { start() {} } }));
 vi.mock("./editorLinks", () => ({ taskLinkExtension: () => [] }));
+vi.mock("./fileTitles", () => ({ registerFileTitles: () => {} }));
 vi.mock("./autoConvert", () => ({ registerAutoConvert: () => {} }));
 
 describe("New task command", () => {

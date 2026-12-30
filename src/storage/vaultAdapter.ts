@@ -8,6 +8,8 @@ import type { StorageAdapter } from "./adapter";
 export class VaultAdapter implements StorageAdapter {
   private paths = new Map<string, string>();
   private outdated: TFile[] = []; // files the last loadAll found to migrate
+  /** Ids the latest load has not found (yet); it forgets them when it ends. */
+  private stale = new Set<string>();
 
   /** With `byStatus` files sit in one subfolder per status and move when the status changes; the outbox stays flat. */
   constructor(private app: App, private getFolder: () => string, private byStatus = false) {}
@@ -27,8 +29,8 @@ export class VaultAdapter implements StorageAdapter {
 
   async loadAll(): Promise<Task[]> {
     const tasks: Task[] = [];
-    this.paths.clear();
     this.outdated = [];
+    const stale = (this.stale = new Set(this.paths.keys()));
     const files = this.app.vault.getMarkdownFiles().filter((f) => this.isItemPath(f.path));
     for (const file of files) {
       const text = await this.app.vault.cachedRead(file);
@@ -37,10 +39,14 @@ export class VaultAdapter implements StorageAdapter {
       if (!task) continue;
       if (migrated !== text) this.outdated.push(file);
       this.paths.set(task.id, file.path);
+      stale.delete(task.id);
       tasks.push(task);
       // One-time migration: a file lying directly in the items folder goes to its status folder.
       if (this.byStatus && file.parent?.path === this.itemsFolder) await this.moveToStatusFolder(file, task).catch(() => {});
     }
+    // Dropped only now: links and the file explorer look titles up by path while the files are read.
+    // An older load that ends late forgets nothing: its file list is outdated.
+    if (stale === this.stale) for (const id of stale) this.paths.delete(id);
     return tasks;
   }
 
@@ -62,6 +68,12 @@ export class VaultAdapter implements StorageAdapter {
     if (hasOtherType(text)) throw new Error(`${file.path} is no longer a task (its type changed)`);
   }
 
+  /** Remembers where a file was just written or moved to; a load running meanwhile must not forget it. */
+  private setPath(id: string, path: string): void {
+    this.paths.set(id, path);
+    this.stale.delete(id);
+  }
+
   async save(task: Task): Promise<void> {
     const text = serializeTask(task);
     const existing = this.fileFor(task.id);
@@ -71,14 +83,14 @@ export class VaultAdapter implements StorageAdapter {
       if (old !== text) await this.app.vault.modify(existing, text);
       if (this.byStatus) await this.moveToStatusFolder(existing, task);
       const oldTitle = parseTask(old)?.title;
-      if (oldTitle !== undefined && oldTitle !== task.title) await this.renameForTitle(existing, oldTitle, task);
+      if (oldTitle !== undefined && oldTitle !== task.title) await this.retitleBacklinks(existing, oldTitle, task.title);
       return;
     }
     const folder = this.targetFolder(task);
     await this.ensureFolder(folder);
-    const path = normalizePath(`${folder}/${uniqueFileName(fileNameFor(task.title), this.newNames())}`);
+    const path = normalizePath(`${folder}/${uniqueFileName(fileNameFor(task.id), this.newNames())}`);
     const file = await this.app.vault.create(path, text);
-    this.paths.set(task.id, file.path);
+    this.setPath(task.id, file.path);
   }
 
   private targetFolder(task: Task): string {
@@ -94,29 +106,15 @@ export class VaultAdapter implements StorageAdapter {
     const name = inTarget ? uniqueFileName(file.name, this.newNames()) : file.name;
     const path = normalizePath(`${folder}/${name}`);
     await this.app.fileManager.renameFile(file, path);
-    this.paths.set(task.id, path);
+    this.setPath(task.id, path);
   }
 
-  /**
-   * The title changed: the file follows it (renameFile updates the links), and links that show the old title
-   * as their text show the new one. The task's id in the frontmatter stays, so equal titles are fine ("-2").
-   */
-  private async renameForTitle(file: TFile, oldTitle: string, task: Task): Promise<void> {
-    const backlinks = Object.entries(this.app.metadataCache.resolvedLinks)
-      .filter(([source, targets]) => source !== file.path && targets[file.path])
-      .map(([source]) => source);
-    const wanted = fileNameFor(task.title);
-    if (file.name !== wanted && file.basename.replace(/-\d+$/, "") !== wanted.slice(0, -3)) {
-      const taken = this.takenNames();
-      taken.delete(file.name.toLowerCase());
-      for (const name of this.deletedNames()) taken.add(name);
-      const path = normalizePath(`${file.parent?.path ?? this.itemsFolder}/${uniqueFileName(wanted, taken)}`);
-      await this.app.fileManager.renameFile(file, path);
-      this.paths.set(task.id, path);
-    }
-    for (const source of backlinks) {
+  /** The title changed: links that show the old title as their text show the new one. The file keeps its name. */
+  private async retitleBacklinks(file: TFile, oldTitle: string, title: string): Promise<void> {
+    for (const [source, targets] of Object.entries(this.app.metadataCache.resolvedLinks)) {
+      if (source === file.path || !targets[file.path]) continue;
       const note = this.app.vault.getFileByPath(source);
-      if (note) await this.app.vault.process(note, (text) => retitleLinks(text, oldTitle, task.title, (target) => this.app.metadataCache.getFirstLinkpathDest(target, source) === file));
+      if (note) await this.app.vault.process(note, (text) => retitleLinks(text, oldTitle, title, (target) => this.app.metadataCache.getFirstLinkpathDest(target, source) === file));
     }
   }
 
@@ -149,7 +147,7 @@ export class VaultAdapter implements StorageAdapter {
     // The file keeps its own name when that is free; only a suffixed one also has to avoid Deleted.
     const live = this.takenNames();
     const taken = live.has(found.file.name.toLowerCase()) ? this.newNames() : live;
-    this.paths.set(id, await this.move(found.file, this.targetFolder(found.task), taken));
+    this.setPath(id, await this.move(found.file, this.targetFolder(found.task), taken));
   }
 
   private get deletedFolder(): string {

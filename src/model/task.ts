@@ -50,10 +50,6 @@ export interface Task {
   source: string;
 }
 
-export function nextStatus(status: Status): Status {
-  return STATUSES[(STATUSES.indexOf(status) + 1) % STATUSES.length];
-}
-
 // ---------- parsing / serializing ----------
 
 const KNOWN_KEYS = new Set([
@@ -306,9 +302,9 @@ export function newId(now: Date, rand: () => number = Math.random): string {
   return `t-${dateKey(now).replace(/-/g, "")}-${suffix}`;
 }
 
-/** File name for a task: its title, with characters removed that are invalid in file names or break links. */
-export function fileNameFor(title: string): string {
-  const name = title
+/** File name for a task: its id, with characters removed that are invalid in file names or break links (ids can be written by hand). */
+export function fileNameFor(id: string): string {
+  const name = id
     .replace(/[\\/:*?"<>|#^[\]]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
@@ -316,6 +312,61 @@ export function fileNameFor(title: string): string {
     .trim()
     .replace(/^\.+/, "");
   return `${name === "" ? "Task" : name}.md`;
+}
+
+/** The entries of an `aliases` block, or null when it is not one of the plain forms that can be rewritten without loss. */
+function parseAliases(block: string): string[] | null {
+  if (!/^aliases:/i.test(block)) return null; // a quoted key, or a space before the colon
+  const [first, ...rest] = block.split("\n");
+  const value = first.slice("aliases:".length).trim();
+  let items: string[] = [];
+  if (value === "") {
+    const indent = /^ */.exec(rest[0] ?? "")![0];
+    if (!rest.every((l) => l.startsWith(`${indent}- `))) return null;
+    items = rest.map((l) => l.slice(indent.length + 2).trim());
+  } else if (rest.length > 0) {
+    return null;
+  } else if (value.startsWith("[") && value.endsWith("]")) {
+    const left = value.slice(1, -1).replace(/\s*("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s,[\]{}"'][^,[\]{}]*)\s*(?:,|$)/g, (_, item: string) => {
+      items.push(item.trim());
+      return "";
+    });
+    if (left.trim() !== "") return null;
+  } else {
+    // One alias in Obsidian 1.16, but probably meant as several: left to the user.
+    if (value.includes(",")) return null;
+    items = [value];
+  }
+  const aliases: string[] = [];
+  for (const item of items) {
+    if (item.startsWith('"')) {
+      try {
+        aliases.push(JSON.parse(item) as string);
+      } catch {
+        return null;
+      }
+    } else if (/^'(?:[^']|'')*'$/.test(item)) aliases.push(unquote(item));
+    // Comments, block scalars, nested values, numbers: not plain text.
+    else if (item === "" || needsQuote(item)) return null;
+    else aliases.push(item);
+  }
+  return aliases;
+}
+
+/**
+ * `extra` with the title in the standard `aliases` list, so Obsidian finds the file (named after the id) by its title.
+ * The alias of `oldTitle` is replaced, all others stay; a list that needs no change, or is written in a
+ * form parseAliases does not know, is kept as written.
+ */
+export function withTitleAlias(extra: string[], title: string, oldTitle = title): string[] {
+  const at = extra.findIndex((block) => keyOf(block)?.toLowerCase() === "aliases");
+  const current = at < 0 ? [] : parseAliases(extra[at]);
+  if (!current) return extra;
+  const next = [...new Set([...current.map((a) => (a === oldTitle ? title : a)), title])].filter((a) => a !== "");
+  if (JSON.stringify(next) === JSON.stringify(current)) return extra;
+  // Always quoted: Obsidian ignores aliases that YAML reads as a number or date.
+  const block = ["aliases:", ...next.map((a) => `  - ${JSON.stringify(a)}`)].join("\n");
+  return at < 0 ? [...extra, block] : extra.map((b, i) => (i === at ? block : b));
 }
 
 export interface NewTask {
@@ -348,7 +399,7 @@ export function createTask(init: NewTask, now: Date = new Date()): Task {
     updated: ts,
     tags: [],
     notes: "",
-    extra: [],
+    extra: withTitleAlias([], init.title),
     source: init.source ?? "",
   };
 }
