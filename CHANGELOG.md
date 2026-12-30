@@ -4,6 +4,7 @@
 
 - Home, Planner and Board: cards have a light background in the colour of their status (In Progress orange, On Hold blue, Done green); open cards stay grey, overdue ones red.
 - The status colours of pills and column heads are stronger, with a brighter orange for In Progress.
+- Related pills have a stronger fill, so they stand out on the coloured cards.
 
 ## 1.3.0
 

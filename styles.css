@@ -1163,11 +1163,13 @@
 .tb-cat {
   --tb-cat-fg: hsl(245 45% 42%);
   color: var(--tb-cat-fg);
-  background: hsl(245 70% 60% / 0.13);
-  border-color: hsl(245 70% 60% / 0.35);
+  /* Opaque, so the purple is the same on every card colour. */
+  --tb-cat-bg: color-mix(in srgb, hsl(245 70% 60%) 32%, var(--background-primary));
+  background: var(--tb-cat-bg);
+  border-color: hsl(245 70% 60% / 0.6);
   font-weight: var(--font-semibold);
 }
-.theme-dark .tb-cat { --tb-cat-fg: hsl(245 85% 78%); }
+.theme-dark .tb-cat { --tb-cat-fg: hsl(245 90% 84%); }
 
 /* Long descriptions are clipped with a soft fade and can be expanded. */
 .tb-ht-clip.is-collapsed { max-height: 9em; overflow: hidden; }
@@ -1256,7 +1258,7 @@ li.tb-task-item { list-style: none; }
 /* Related chips: one wrapper per entry that adds no box of its own. */
 .tb-item .tb-related, .tb-ht .tb-related { display: contents; }
 .tb-link-cat.tb-related-link { height: auto; }
-button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: hsl(245 70% 60% / 0.13); box-shadow: none; cursor: pointer; text-decoration: underline; }
+button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: var(--tb-cat-bg); box-shadow: none; cursor: pointer; text-decoration: underline; }
 /* In the dialog: one field like a list property, with chips as high as the status pill. */
 .tb-prop-value.tb-related-field { flex-wrap: wrap; border-radius: 14px; cursor: text; }
 .tb-related-field:hover { background: var(--background-modifier-hover); }
