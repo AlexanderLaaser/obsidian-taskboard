@@ -798,8 +798,11 @@
 
 .tb-item.is-compact .tb-body { padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) 0; }
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
-/* No status button in the days, so the text needs its own distance to the border. */
-.tb-day .tb-item .tb-body { padding-left: var(--size-4-2); }
+/* The days are narrow, so the status icon takes less room there. */
+.tb-day .tb-item .tb-status-bar { width: 26px; }
+.tb-day .tb-item .tb-status-bar .svg-icon { width: 14px; height: 14px; }
+.tb-day .tb-item.is-compact .tb-status-bar { padding-top: 5px; }
+/* No status button on the board, so the text needs its own distance to the border. */
 .tb-column .tb-item .tb-body { padding-left: var(--size-4-3); }
 /* Long Related entries are cut off instead of leaving the narrow card. */
 .tb-day .tb-tags,

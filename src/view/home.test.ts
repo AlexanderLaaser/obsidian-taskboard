@@ -123,16 +123,21 @@ describe("Planner cards", () => {
   const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "on-hold" as const, related: ["Customer", "Tag"] };
   const day = (store: TaskStore) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store, onopen: () => {}, oncreate: () => {}, pendingIds: new Set() });
 
-  it("have no status button but name the status for screen readers", () => {
-    expect(day(storeWith(false))).not.toContain("tb-status-bar");
-    expect(day(storeWith(false))).toContain("status-on-hold");
-    expect(day(storeWith(false))).toMatch(/tb-sr-only">, status: On hold</i);
+  it("have the status button", () => {
+    expect(day(storeWith(false))).toMatch(/tb-status-bar[^>]*aria-label="Change status, currently On hold"/i);
+    expect(day(storeWith(false))).not.toContain("tb-sr-only");
   });
 
   it("show Related only while the feature is on", () => {
     expect(day(storeWith(false)).match(/class="tb-related"/g)).toHaveLength(2);
     const off = { ...storeWith(false), features: { ...DEFAULT_FEATURES, category: false } } as unknown as TaskStore;
     expect(day(off)).not.toContain("tb-related");
+  });
+
+  it("show the status as text for screen readers where the button is off (board)", () => {
+    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {}, statusButton: false });
+    expect(card).not.toContain("tb-status-bar");
+    expect(card).toMatch(/tb-sr-only">, status: On hold</i);
   });
 
   it("leave the status button on the cards of the backlog, which show no vault either", () => {

@@ -29,8 +29,8 @@
 - Task dialog: a click on the due date or time opens one popup with a month calendar and the time (24 h; minutes in steps of ten plus the quarters) instead of the browser's two pickers. Typing into the field still works, also for times like 14:37; Space or Alt+↓ moves into the popup, Escape closes it.
 - Quick add: a time right behind the date sets the due time (`@24.12. 14:30`, `@tomorrow 9:00`). `%time` keeps working.
 - Home and Board: the time in front of a task title is as large as the title.
-- Calmer look on Home, Planner, Board and in the task dialog: colours follow the Obsidian theme, cards are light grey with a border in the status colour and a status icon replaces the coloured strip (click = next status; not on the days of the Planner). Open tasks are grey instead of red; status and priority have their own icon per level.
-- Planner: cards on the days have no status button, so the title gets more room; change the status in the right-click menu or the dialog. The cards no longer show the vault, and those in the backlog panel no Related.
+- Calmer look on Home, Planner, Board and in the task dialog: colours follow the Obsidian theme, cards are light grey with a border in the status colour and a status icon replaces the coloured strip (click = next status; not on the Board). Open tasks are grey instead of red; status and priority have their own icon per level.
+- Planner: the status icon on the days is smaller, so the title gets more room. The cards no longer show the vault, and those in the backlog panel no Related.
 - Overdue tasks (planned for an earlier day and not done) have a red background on Home, Planner and Board.
 
 ## 1.2.1

@@ -23,7 +23,7 @@
     onopen: (id: string) => void;
     pending?: boolean;
     compact?: boolean;
-    /** Off on the board and in the planner days: there the context menu and the dialog change the status. */
+    /** Off on the board: there the column shows the status, and dragging or the context menu changes it. */
     statusButton?: boolean;
   } = $props();
 
