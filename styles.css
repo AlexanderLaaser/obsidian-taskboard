@@ -204,7 +204,7 @@
 
 /* A light tint of the status colour; open cards keep the neutral grey. */
 .tb-item.status-in-progress,
-.tb-ht.status-in-progress { background-color: rgba(var(--tb-in-progress), 0.16); }
+.tb-ht.status-in-progress { background-color: rgba(232, 125, 60, 0.4); } /* more yellow than the pill, to stay apart from overdue */
 .tb-item.status-on-hold,
 .tb-ht.status-on-hold { background-color: rgba(var(--tb-on-hold), 0.16); }
 .tb-item.status-done,
@@ -212,7 +212,7 @@
 
 /* Overdue: the whole card turns red, on every view; stronger than the status tints, as terracotta is close to red. */
 .tb-item.is-overdue,
-.tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.28); }
+.tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.36); }
 
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
