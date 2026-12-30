@@ -1018,12 +1018,10 @@
 .tb-at {
   display: inline-block;
   margin-right: 0.45em;
-  font-size: 0.8em;
   font-weight: var(--font-semibold);
   font-variant-numeric: tabular-nums;
   color: var(--text-accent);
   text-decoration: none;
-  vertical-align: 0.08em;
 }
 
 /* Time tracking */
