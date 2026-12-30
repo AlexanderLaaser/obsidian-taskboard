@@ -3,6 +3,7 @@
   import { STATUSES, STATUS_LABEL, type Task, type Status } from "../model/task";
   import type { TaskStore } from "../store";
   import { droppedId, endDrag, startDrag, type NewTaskInit } from "./dnd";
+  import { icon, STATUS_ICON } from "./icons";
   import TaskCard from "./TaskCard.svelte";
 
   let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
@@ -65,8 +66,9 @@
       ondrop={(e) => dropOnColumn(e, status)}
     >
       <header class="tb-column-head">
-        <span class="tb-column-dot"></span>
-        <span class="tb-column-title">{STATUS_LABEL[status]} ({columns[status].length})</span>
+        <span class="tb-column-icon" use:icon={STATUS_ICON[status]}></span>
+        <span class="tb-column-title">{STATUS_LABEL[status]}</span>
+        <span class="tb-column-count">{columns[status].length}</span>
         <button class="clickable-icon tb-column-add" title="Add task" aria-label="Add task to {STATUS_LABEL[status]}" onclick={() => oncreate({ status })}>+</button>
       </header>
       <ul class="tb-list tb-column-list">
@@ -90,7 +92,7 @@
             }}
             ondrop={(e) => dropOnItem(e, status, task)}
           >
-            <TaskCard {task} {store} {onopen} neutral pending={pendingIds.has(task.id)} />
+            <TaskCard {task} {store} {onopen} pending={pendingIds.has(task.id)} />
           </li>
         {/each}
       </ul>

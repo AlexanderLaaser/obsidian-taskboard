@@ -12,9 +12,11 @@
 
 <div class="tb-board">
   <nav class="tb-tabs">
-    <button class:is-active={tab === "home"} onclick={() => (tab = "home")}><span use:icon={"house"}></span>Home</button>
-    <button class:is-active={tab === "plan"} onclick={() => (tab = "plan")}><span use:icon={"calendar-days"}></span>Planner</button>
-    <button class:is-active={tab === "board"} onclick={() => (tab = "board")}><span use:icon={"square-kanban"}></span>Board</button>
+    <div class="tb-seg">
+      <button class:is-active={tab === "home"} aria-current={tab === "home" ? "page" : undefined} onclick={() => (tab = "home")}><span use:icon={"house"}></span>Home</button>
+      <button class:is-active={tab === "plan"} aria-current={tab === "plan" ? "page" : undefined} onclick={() => (tab = "plan")}><span use:icon={"calendar-days"}></span>Planner</button>
+      <button class:is-active={tab === "board"} aria-current={tab === "board" ? "page" : undefined} onclick={() => (tab = "board")}><span use:icon={"square-kanban"}></span>Board</button>
+    </div>
     <button class="tb-tabs-search" title="Search tasks" aria-label="Search tasks" onclick={onsearch}><span use:icon={"search"}></span></button>
     <button class="tb-tabs-new" title="New task" aria-label="New task" onclick={() => oncreate(newTaskInit(tab))}><span use:icon={"plus"}></span></button>
   </nav>

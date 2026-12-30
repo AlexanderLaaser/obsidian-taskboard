@@ -16,6 +16,8 @@
 - Task dialog: target date and target time share one field; task links show both in one chip (📅 24.12.2026 14:30).
 - Quick add: a time right behind the date sets the target time (`@24.12. 14:30`, `@tomorrow 9:00`). `%time` keeps working.
 - Home and Board: the time in front of a task title is as large as the title.
+- Calmer look on Home, Planner, Board and in the task dialog: colours follow the Obsidian theme, cards are neutral and a status icon replaces the coloured strip (click = next status). Open tasks are grey instead of red; status and priority have their own icon per level.
+- Overdue tasks (planned for an earlier day and not done) have a red background on Home, Planner and Board.
 
 ## 1.2.1
 
