@@ -72,9 +72,13 @@ describe("Home layout", () => {
     expect(home()).not.toMatch(/<input|Shortcuts|tb-home-add|tb-home-new|Add a task/);
   });
 
-  it("keeps the side panel toggle in the Today head, without a page header", () => {
+  it("hides the side panel at first and toggles it from the tab row, without a page header", () => {
     expect(home()).not.toContain("<header");
-    expect(home()).toMatch(/Today \(0\)<\/h3> <button class="tb-link tb-home-side-toggle"/);
+    expect(home()).not.toContain("tb-home-side");
+    expect(html(Home, { store: storeWith(true), onopen: () => {}, sideOpen: true })).toContain("tb-home-side");
+    const board = html(TaskBoard, { store: storeWith(true), onopen: () => {}, oncreate: () => {}, onsearch: () => {} });
+    expect(board).not.toContain("tb-home-side");
+    expect(board.slice(board.indexOf("<nav"), board.indexOf("</nav>"))).toMatch(/tb-tabs-side[^>]*title="Show side panel"[^>]*aria-expanded="false"/);
   });
 
   it("points the empty state at the plus button", () => {

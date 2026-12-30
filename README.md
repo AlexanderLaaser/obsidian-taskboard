@@ -4,7 +4,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Features
 
-- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow, Also in progress and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel hides itself when nothing is planned there and can be toggled.
+- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow, Also in progress and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel on the right is hidden at first; the panel button next to the search button shows and hides it.
 - **Planner:** weekly and monthly view, drag tasks onto days, change the status with a right-click, backlog panel, weekends can be hidden.
 - **Board:** Open, In progress, On hold, Done; drag between columns.
 - **Tasks:** priority, related entries (customers, projects, notes, tags), due date, optional due time (both picked in one popup; days sort by time, then priority), notes with the native Obsidian editor.

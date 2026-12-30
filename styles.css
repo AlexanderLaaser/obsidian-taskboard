@@ -129,11 +129,13 @@
   height: 16px;
 }
 
+.tb-tabs .tb-tabs-side,
 .tb-tabs .tb-tabs-search { margin-left: auto; }
+.tb-tabs .tb-tabs-side + .tb-tabs-search { margin-left: 0; }
 
 /* Phones: only the search and plus icons, no tab icons and less padding, so the row does not overflow. */
 @container (max-width: 440px) {
-  .tb-tabs button:not(.tb-tabs-new, .tb-tabs-search) > span { display: none; }
+  .tb-tabs button:not(.tb-tabs-new, .tb-tabs-search, .tb-tabs-side) > span { display: none; }
   .tb-board .tb-tabs button:not(.clickable-icon) { padding-inline: var(--size-4-2); }
 }
 
@@ -863,8 +865,6 @@
 
 .tb-home-grid.is-single { grid-template-columns: minmax(0, 1fr); }
 
-.tb-home-side-toggle { display: inline-flex; align-items: center; gap: var(--size-4-1); }
-.tb-home-side-toggle .svg-icon { width: 14px; height: 14px; }
 .tb-home-more .tb-link { display: inline; margin-left: var(--size-4-1); text-decoration: underline; }
 
 .tb-home-side {
