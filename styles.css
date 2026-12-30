@@ -7,11 +7,11 @@
   --tb-in-progress: var(--color-orange-rgb);
   --tb-on-hold: var(--color-blue-rgb);
   --tb-done: var(--color-green-rgb);
-  /* Cards are filled with the grey of the tab bar. */
-  --tb-card: var(--background-modifier-hover);
+  /* A tint of the text colour: lighter than the page in dark themes, darker in light ones. */
+  --tb-card: color-mix(in srgb, var(--text-normal) 12%, transparent);
 }
-/* On white the full grey is too heavy for whole cards. */
-.theme-light .tb-board { --tb-card: color-mix(in srgb, var(--background-modifier-hover) 55%, transparent); }
+/* On white the same tint looks heavier than on black. */
+.theme-light .tb-board { --tb-card: color-mix(in srgb, var(--text-normal) 8%, transparent); }
 
 .tb-board {
   padding: var(--size-4-2);
