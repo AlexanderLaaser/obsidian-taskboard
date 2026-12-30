@@ -63,8 +63,8 @@
     </div>
 
     <span class="tb-plan-label">{label}</span>
-    <button class="tb-plan-backlog-toggle" class:is-active={prefs.weekends} onclick={() => (prefs.weekends = !prefs.weekends)}><span use:icon={"calendar-days"}></span>Weekends</button>
-    <button class="tb-plan-backlog-toggle" class:is-active={showBacklog} onclick={() => (showBacklog = !showBacklog)}><span use:icon={"inbox"}></span>Backlog</button>
+    <button class="tb-plan-backlog-toggle" class:is-active={prefs.weekends} aria-pressed={prefs.weekends} onclick={() => (prefs.weekends = !prefs.weekends)}><span use:icon={"calendar-days"}></span>Weekends</button>
+    <button class="tb-plan-backlog-toggle" class:is-active={showBacklog} aria-pressed={showBacklog} onclick={() => (showBacklog = !showBacklog)}><span use:icon={"inbox"}></span>Backlog</button>
   </div>
 
   <div class="tb-plan-layout">

@@ -658,12 +658,10 @@
   gap: 2px;
 }
 
-.tb-board .tb-nav button,
-.tb-board .tb-plan-backlog-toggle { background: transparent; box-shadow: none; }
-.tb-board .tb-plan-backlog-toggle { color: var(--text-muted); }
-.tb-board .tb-nav button:hover,
-.tb-board .tb-plan-backlog-toggle:hover { background: var(--background-modifier-hover); }
-.tb-board .tb-plan-backlog-toggle.is-active { background: var(--background-modifier-active-hover); color: var(--text-normal); }
+.tb-board .tb-nav button { background: transparent; box-shadow: none; }
+.tb-board .tb-nav button:hover { background: var(--background-modifier-hover); }
+/* Same look as the side panel button on Home: grey, and the accent colour while on. */
+.tb-board .tb-plan-backlog-toggle.is-active { color: var(--text-accent); }
 
 
 .tb-plan-label {
