@@ -4,7 +4,7 @@
 .tb-link-check {
   --tb-open: 128, 128, 128;
   --tb-alert: var(--color-red-rgb);
-  --tb-in-progress: var(--color-orange-rgb);
+  --tb-in-progress: 217, 108, 70; /* terracotta, the one status colour not taken from the theme */
   --tb-on-hold: var(--color-blue-rgb);
   --tb-done: var(--color-green-rgb);
   /* A tint of the text colour: lighter than the page in dark themes, darker in light ones. */
@@ -67,7 +67,7 @@
   font-weight: 600;
 }
 /* Same strength as the status pills; the colours differ in brightness, so equal numbers would not look equal. */
-.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.62); }
+.tb-column.status-in-progress .tb-column-head { background: rgba(var(--column-color), 0.8); }
 .tb-column.status-on-hold .tb-column-head { background: rgba(var(--column-color), 0.45); }
 
 .tb-column-count { font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
@@ -204,15 +204,15 @@
 
 /* A light tint of the status colour; open cards keep the neutral grey. */
 .tb-item.status-in-progress,
-.tb-ht.status-in-progress { background-color: rgba(var(--tb-in-progress), 0.22); }
+.tb-ht.status-in-progress { background-color: rgba(var(--tb-in-progress), 0.16); }
 .tb-item.status-on-hold,
 .tb-ht.status-on-hold { background-color: rgba(var(--tb-on-hold), 0.16); }
 .tb-item.status-done,
 .tb-ht.status-done { background-color: rgba(var(--tb-done), 0.16); }
 
-/* Overdue: the whole card turns red, on every view. */
+/* Overdue: the whole card turns red, on every view; stronger than the status tints, as terracotta is close to red. */
 .tb-item.is-overdue,
-.tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.16); }
+.tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.28); }
 
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
@@ -435,7 +435,7 @@
 }
 
 .tb-modal .tb-pill[data-status="open"] { background: rgba(var(--tb-open), 0.35); color: var(--text-normal); }
-.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.62); color: var(--text-normal); }
+.tb-modal .tb-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.8); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.45); color: var(--text-normal); }
 .tb-modal .tb-pill[data-status="done"] { background: rgba(var(--tb-done), 0.35); color: var(--text-normal); }
 
@@ -1035,7 +1035,7 @@
 }
 
 .tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.35); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.62); color: var(--text-normal); }
+.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.8); color: var(--text-normal); }
 .tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.45); color: var(--text-normal); }
 .tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.35); color: var(--text-normal); }
 /* The light grey text of dark themes is too weak on the bright orange. */
