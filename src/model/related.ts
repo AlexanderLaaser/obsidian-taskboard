@@ -17,8 +17,14 @@ export function relatedLink(entry: string): { target: string; label: string } | 
   return { target: m[1].trim(), label: m[2]?.trim() || m[1].trim().split("/").pop()! };
 }
 
-/** Suggestions for the Related field: values used in the vault, plus notes (only for the open vault). */
-export function relatedSuggestions(used: string[], notes: string[], ownVault: boolean, chosen: string[]): string[] {
-  const all = new Set([...used, ...(ownVault ? notes.map((n) => `[[${n}]]`) : [])]);
-  return [...all].filter((v) => !chosen.includes(v));
+/**
+ * Suggestions for the Related field: the typed text itself first (so Enter can add plain text although a note
+ * matches; not for an unfinished `[[`), then values used in the vault and notes (only for the open vault).
+ */
+export function relatedSuggestions(query: string, used: string[], notes: string[], ownVault: boolean, chosen: string[]): string[] {
+  const text = query.trim();
+  const q = text.replace(/^\[\[|\]\]$/g, "").toLowerCase();
+  const typed = text !== "" && (!text.startsWith("[[") || relatedLink(text)) ? [text] : [];
+  const all = new Set([...typed, ...used, ...(ownVault ? notes.map((n) => `[[${n}]]`) : [])]);
+  return [...all].filter((v) => !chosen.includes(v) && (v === text || v.toLowerCase().includes(q)));
 }

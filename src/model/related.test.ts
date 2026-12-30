@@ -10,8 +10,15 @@ describe("related", () => {
   });
 
   it("suggests used values, and notes only for the open vault", () => {
-    expect(relatedSuggestions(["Acme", "[[Plan]]"], ["Plan", "Other"], true, ["Acme"])).toEqual(["[[Plan]]", "[[Other]]"]);
-    expect(relatedSuggestions(["Acme"], ["Plan"], false, [])).toEqual(["Acme"]);
+    expect(relatedSuggestions("", ["Acme", "[[Plan]]"], ["Plan", "Other"], true, ["Acme"])).toEqual(["[[Plan]]", "[[Other]]"]);
+    expect(relatedSuggestions("", ["Acme"], ["Plan"], false, [])).toEqual(["Acme"]);
+  });
+
+  it("offers the typed text first, then matches; an unfinished link offers notes only", () => {
+    expect(relatedSuggestions("azure", ["Acme"], ["Azure", "Other"], true, [])).toEqual(["azure", "[[Azure]]"]);
+    expect(relatedSuggestions("[[az", [], ["Azure", "Other"], true, [])).toEqual(["[[Azure]]"]);
+    expect(relatedSuggestions("[[New]]", [], ["Azure"], true, [])).toEqual(["[[New]]"]);
+    expect(relatedSuggestions("Acme", ["Acme"], [], true, ["Acme"])).toEqual([]);
   });
 
   it("is controlled by the former category setting", () => {

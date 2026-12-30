@@ -1,4 +1,5 @@
-import { App, Modal, setIcon } from "obsidian";
+import { AbstractInputSuggest, App, Modal, setIcon } from "obsidian";
+import { openRelated } from "../linkParts";
 import { addDayEntry } from "../model/dayLog";
 import { relatedLink, relatedSuggestions } from "../model/related";
 import { dateKey, elapsedSeconds, formatDuration, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Priority, type Status } from "../model/task";
@@ -15,6 +16,29 @@ interface Draft {
   targetDate: string;
   targetTime: string;
   notes: string;
+}
+
+/** Obsidian's own suggestion list for the Related input; notes carry a link icon. */
+class RelatedSuggest extends AbstractInputSuggest<string> {
+  constructor(app: App, input: HTMLInputElement, private find: (query: string) => string[], private pick: (entry: string) => void) {
+    super(app, input);
+  }
+
+  protected getSuggestions(query: string): string[] {
+    return this.find(query);
+  }
+
+  renderSuggestion(entry: string, el: HTMLElement): void {
+    const link = relatedLink(entry);
+    el.addClass("tb-related-suggestion");
+    el.createSpan({ text: link ? entry.slice(2, -2) : entry });
+    if (link) setIcon(el.createSpan(), "link");
+  }
+
+  selectSuggestion(entry: string): void {
+    this.pick(entry);
+    this.close();
+  }
 }
 
 /**
@@ -96,72 +120,59 @@ export class TaskModal extends Modal {
       this.set({ priority: priority.value as Priority });
     });
 
-    // Vault
-    const vaults = this.store.vaults();
-    if (!vaults.includes(this.draft.vault)) vaults.push(this.draft.vault);
-    const vault = row("vault", "Vault", this.store.showVault()).createEl("select", { cls: "tb-pill is-plain" });
-    for (const v of vaults) vault.createEl("option", { value: v, text: v });
-    vault.value = this.draft.vault;
-
-    // Related: removable chips plus a free text input with suggestions
-    const listId = `tb-related-${this.id ?? "new"}`;
+    // Related: works like a list property, chips followed by a text input with suggestions
     const relatedEl = row("tag", "Related", features.category);
     relatedEl.addClass("tb-related-field");
     const chips = relatedEl.createSpan({ cls: "tb-related" });
-    const input = relatedEl.createEl("input", {
-      cls: "tb-field",
-      type: "text",
-      attr: { list: listId, placeholder: "Add …", "aria-label": "Add related" },
+    const input = relatedEl.createEl("input", { cls: "tb-field", type: "text", attr: { placeholder: "Add …", "aria-label": "Add related" } });
+    relatedEl.addEventListener("click", (e) => {
+      if (e.target === relatedEl) input.focus();
     });
-    const datalist = contentEl.createEl("datalist", { attr: { id: listId } });
     const taskFiles = new Set(this.store.all().map((t) => this.store.filePath(t.id)));
     const notes = this.app.vault
       .getMarkdownFiles()
       .filter((f) => !taskFiles.has(f.path))
       .map((f) => this.app.metadataCache.fileToLinktext(f, "", true));
-    const fillSuggestions = () => {
-      datalist.empty();
-      const own = this.draft.vault === this.store.defaultVault();
-      for (const v of relatedSuggestions(this.store.related(this.draft.vault), notes, own, this.draft.related)) datalist.createEl("option", { value: v });
-    };
     const addChip = (entry: string) => {
       const chip = chips.createSpan({ cls: "tb-tag tb-cat", title: entry });
-      const label = relatedLink(entry)?.label ?? entry;
-      chip.createSpan({ text: label });
+      const link = relatedLink(entry);
+      const label = link?.label ?? entry;
+      if (link) {
+        const open = chip.createEl("button", { cls: "tb-related-open", text: label, attr: { type: "button" } });
+        open.addEventListener("click", () => {
+          const path = this.id ? this.store.filePath(this.id) : undefined;
+          if (openRelated(this.app, this.store, this.draft.vault, link.target, path ?? "")) this.close();
+        });
+      } else chip.createSpan({ text: label });
       const remove = chip.createEl("button", { cls: "tb-related-remove", attr: { type: "button", "aria-label": `Remove ${label}` } });
       setIcon(remove, "x");
       remove.addEventListener("click", () => {
         chip.remove();
         this.set({ related: this.draft.related.filter((r) => r !== entry) });
-        fillSuggestions();
         input.focus();
       });
     };
-    this.commitRelated = () => {
-      const entry = input.value.trim();
+    const addRelated = (entry: string) => {
       input.value = "";
       if (entry === "" || this.draft.related.includes(entry)) return;
       this.set({ related: [...this.draft.related, entry] });
       addChip(entry);
-      fillSuggestions();
     };
+    this.commitRelated = () => addRelated(input.value.trim());
     this.draft.related.forEach(addChip);
-    fillSuggestions();
-    // "change" covers leaving the field and picking a suggestion; Enter is handled for unchanged browsers too.
+    new RelatedSuggest(
+      this.app,
+      input,
+      (query) => relatedSuggestions(query, this.store.related(this.draft.vault), notes, this.draft.vault === this.store.defaultVault(), this.draft.related),
+      addRelated,
+    );
+    // "change" covers leaving the field, Enter the case without an open suggestion list.
     input.addEventListener("change", () => this.commitRelated());
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.isComposing) {
         e.preventDefault();
         this.commitRelated();
       }
-    });
-
-    vault.addEventListener("change", () => {
-      // Related entries belong to a vault, so a vault change starts with none.
-      input.value = "";
-      chips.empty();
-      this.set({ vault: vault.value, related: [] });
-      fillSuggestions();
     });
 
     // Target date
@@ -186,6 +197,19 @@ export class TaskModal extends Modal {
     clearTime.addEventListener("click", () => {
       time.value = "";
       this.set({ targetTime: "" });
+    });
+
+    // Vault
+    const vaults = this.store.vaults();
+    if (!vaults.includes(this.draft.vault)) vaults.push(this.draft.vault);
+    const vault = row("vault", "Vault", this.store.showVault()).createEl("select", { cls: "tb-pill is-plain is-vault" });
+    for (const v of vaults) vault.createEl("option", { value: v, text: v });
+    vault.value = this.draft.vault;
+    vault.addEventListener("change", () => {
+      // Related entries belong to a vault, so a vault change starts with none.
+      input.value = "";
+      chips.empty();
+      this.set({ vault: vault.value, related: [] });
     });
 
     if (existing) {

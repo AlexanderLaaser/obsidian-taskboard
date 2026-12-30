@@ -92,6 +92,8 @@ related:
   - "[[Project plan]]"
 ```
 
+In the task dialog, type and press Enter to add plain text, or pick a note from the suggestions to add a link. Links are underlined and open the note on click, in the dialog and in all views.
+
 It replaces the former `category` field. Existing files are not migrated: an old category shows as the Related entry, and its line stays untouched until you change Related on that task. A `related` property you wrote yourself is kept as is too; editing Related replaces its content with a plain list.
 
 ## Quick add

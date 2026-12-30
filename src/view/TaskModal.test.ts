@@ -18,6 +18,7 @@ const { elements, element } = vi.hoisted(() => {
   return { elements, element };
 });
 vi.mock("obsidian", () => ({
+  AbstractInputSuggest: class {},
   Modal: class {
     modalEl = element();
     titleEl = element();

@@ -36,11 +36,21 @@ function chip(parent: HTMLElement, icon: string, text: string, title: string): v
   if (text) el.createSpan({ text });
 }
 
+/** Opens the note of a Related wikilink. False when it is in another vault: opening it here would create an empty note. */
+export function openRelated(app: App, store: TaskStore, vault: string, target: string, sourcePath: string): boolean {
+  if (vault !== store.defaultVault() && store.vaults().includes(vault)) {
+    new Notice(`Taskboard: this note is in vault "${vault}".`);
+    return false;
+  }
+  void app.workspace.openLinkText(target, sourcePath, "tab");
+  return true;
+}
+
 /** One Related entry; a wikilink is a button that opens the note without triggering what surrounds it. */
 export function createRelatedChip(app: App, store: TaskStore, task: Task, entry: string): HTMLElement {
   const link = relatedLink(entry);
   const el: HTMLElement = createEl(link ? "button" : "span", { cls: "tb-tag tb-time tb-cat", title: "Related" });
-  setIcon(el.createSpan(), link ? "file-text" : "tag");
+  setIcon(el.createSpan(), "tag");
   el.createSpan({ text: link?.label ?? entry });
   if (!link) return el;
   el.addClass("tb-related-link");
@@ -48,9 +58,7 @@ export function createRelatedChip(app: App, store: TaskStore, task: Task, entry:
   el.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    // The note of another vault's task is not here; opening the link would create an empty one.
-    if (task.vault !== store.defaultVault() && store.vaults().includes(task.vault)) new Notice(`Taskboard: this note is in vault "${task.vault}".`);
-    else void app.workspace.openLinkText(link.target, store.filePath(task.id) ?? "", "tab");
+    openRelated(app, store, task.vault, link.target, store.filePath(task.id) ?? "");
   });
   el.addEventListener("keydown", (event) => (event.key === "Enter" || event.key === " ") && event.stopPropagation());
   // Draggable itself and cancelled, so dragging the chip does not drag the card around it.
