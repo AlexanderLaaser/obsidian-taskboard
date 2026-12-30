@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - **Target date** and **target time** are now called **Due date** and **Due time**. The properties in the files stay `targetDate` and `targetTime`.
 - **Heads-up (format change):** task files are marked with `type: task` (first property) instead of the tag `task`. Existing files are updated automatically on the next load, in all configured vaults; other tags and properties stay. Files whose `type` is something else are not tasks and are left alone. If you find tasks by the tag (searches, Dataview, own tooling), switch to `type`.
