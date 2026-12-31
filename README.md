@@ -4,7 +4,7 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Features
 
-- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel on the right is hidden at first; the panel button next to the search button shows and hides it.
+- **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today; on the iPhone, Obsidian's own **+** takes its place). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel on the right is hidden at first; the panel button next to the search button shows and hides it.
 - **Planner:** weekly and monthly view, drag tasks onto days, change the status with the pill on the card, backlog panel, weekends can be hidden.
 - **Board:** Open, In Progress, On Hold, Done, each column in the colour of its status; drag between columns.
 - **Status at a glance:** cards are grey with a stripe on the left edge in the colour of their status pill (Open grey, In Progress orange, On Hold blue, Done green); tasks planned for an earlier day and not done are red all over, without a stripe.
@@ -54,9 +54,18 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 2. Put them into `<your vault>/.obsidian/plugins/taskboard/`.
 3. Reload Obsidian and enable **Taskboard** under *Settings → Community plugins*.
 
-Open it with the ribbon icon or the command **Taskboard: Open board**. The command **Taskboard: New task** opens the dialog for a new task from any view (assign a hotkey under *Settings → Hotkeys*). Requires Obsidian 1.6.6 or newer; works on desktop and mobile.
+Open it with the ribbon icon or the command **Taskboard: Open board**. The command **Taskboard: New task** opens the dialog for a new task from any view (assign a hotkey under *Settings → Hotkeys*). Requires Obsidian 1.6.6 or newer; works on desktop and mobile (see [On the iPhone](#on-the-iphone)).
 
-On the iPhone, add **Taskboard: Open board** to the bottom bar under *Settings → Interface → Navigation*. While the board is open, the **+** in that bar creates a task.
+## On the iPhone
+
+Taskboard runs in the Obsidian app for iOS, with the same Home, Planner and Board. Your tasks arrive with whatever syncs your vault; for the plugin itself, the sync has to include community plugins, or install it on the phone with BRAT.
+
+- **Open the board:** current Obsidian versions show no ribbon icons on the iPhone. Add **Taskboard: Open board** to the bottom bar under *Settings → Interface → Navigation*, or run it from the command palette.
+- **Create a task:** while the board is open, tap the **+** in Obsidian's bottom bar (on Home it presets today). The board's own plus button is hidden there. In other tabs the **+** works as usual.
+- **Layout:** the days of the Planner are stacked, and Weekends and Backlog are icon buttons.
+- **Limits:** reminders appear as in-app notices only while Obsidian is open, and tasks for other vaults wait in the outbox until your desktop delivers them (see [Multiple vaults](#multiple-vaults)). Dragging by touch is untested; change the day in the task dialog and the status with the pill.
+
+Obsidian has no official interface for its **+** button. If an update removes what Taskboard relies on, the board shows its own plus button again. On Android the board always keeps its own.
 
 ## Where tasks live
 
