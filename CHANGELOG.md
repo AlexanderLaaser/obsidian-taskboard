@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Home, Planner and Board: cards show their status as a stripe on the left edge, in the colour of the status pill, instead of a coloured background. Overdue cards stay red, with a stronger red stripe, and now also keep their red on hover in every theme.
+
 ## 1.3.1
 
 - Home, Planner and Board: cards have a light background in the colour of their status (In Progress orange, On Hold blue, Done green); open cards stay grey, overdue ones red.

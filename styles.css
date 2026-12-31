@@ -7,6 +7,11 @@
   --tb-in-progress: 217, 108, 70; /* terracotta, the one status colour not taken from the theme */
   --tb-on-hold: var(--color-blue-rgb);
   --tb-done: var(--color-green-rgb);
+  /* Shared by the status pill and the stripe of its card, so both have the same colour. */
+  --tb-open-fill: rgba(var(--tb-open), 0.35);
+  --tb-in-progress-fill: rgba(var(--tb-in-progress), 0.8);
+  --tb-on-hold-fill: rgba(var(--tb-on-hold), 0.45);
+  --tb-done-fill: rgba(var(--tb-done), 0.35);
   /* A tint of the text colour: lighter than the page in dark themes, darker in light ones. */
   --tb-card: color-mix(in srgb, var(--text-normal) 12%, transparent);
 }
@@ -185,34 +190,41 @@
 }
 
 .tb-item {
-  --tb-color: var(--tb-open);
   display: flex;
   align-items: stretch;
   border-radius: var(--radius-m);
   overflow: hidden;
-  background: var(--tb-card);
 }
 
-/* A layer on top, so overdue cards keep their red. */
+/* The status stripe is a background layer: it takes no space and follows the rounded corners. */
+.tb-item,
+.tb-ht {
+  --tb-stripe: linear-gradient(var(--tb-fill) 0 0);
+  background: var(--tb-stripe) 0 0 / 4px 100% no-repeat var(--tb-card);
+}
+
+/* A layer below the stripe, which keeps its colour in step with the pill. */
 .tb-item:hover,
-.tb-ht:hover { background-image: linear-gradient(var(--background-modifier-hover) 0 0); }
+.tb-ht:hover {
+  background-image: var(--tb-stripe), linear-gradient(var(--background-modifier-hover) 0 0);
+  background-size: 4px 100%, auto;
+}
 
-.tb-item.status-open { --tb-color: var(--tb-open); }
-.tb-item.status-in-progress { --tb-color: var(--tb-in-progress); }
-.tb-item.status-on-hold { --tb-color: var(--tb-on-hold); }
-.tb-item.status-done { --tb-color: var(--tb-done); }
-
-/* A light tint of the status colour; open cards keep the neutral grey. */
+.tb-item.status-open,
+.tb-ht.status-open { --tb-fill: var(--tb-open-fill); }
 .tb-item.status-in-progress,
-.tb-ht.status-in-progress { background-color: rgba(232, 125, 60, 0.28); } /* more yellow than the pill, to stay apart from overdue */
+.tb-ht.status-in-progress { --tb-fill: var(--tb-in-progress-fill); }
 .tb-item.status-on-hold,
-.tb-ht.status-on-hold { background-color: rgba(var(--tb-on-hold), 0.16); }
+.tb-ht.status-on-hold { --tb-fill: var(--tb-on-hold-fill); }
 .tb-item.status-done,
-.tb-ht.status-done { background-color: rgba(var(--tb-done), 0.16); }
+.tb-ht.status-done { --tb-fill: var(--tb-done-fill); }
 
-/* Overdue: the whole card turns red, on every view; stronger than the status tints, as terracotta is close to red. */
+/* Overdue: the whole card turns red, with a stronger red stripe, on every view. */
 .tb-item.is-overdue,
-.tb-ht.is-overdue { background-color: rgba(var(--tb-alert), 0.28); }
+.tb-ht.is-overdue { --tb-fill: rgb(var(--tb-alert)); background-color: rgba(var(--tb-alert), 0.28); }
+/* A stronger red instead of the theme's hover colour, which is opaque in some themes and would hide the red. */
+.tb-item.is-overdue:hover,
+.tb-ht.is-overdue:hover { background-image: var(--tb-stripe); background-color: rgba(var(--tb-alert), 0.4); }
 
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }
@@ -925,7 +937,6 @@
   padding: var(--size-4-3) var(--size-4-4);
   margin-bottom: var(--size-4-2);
   border-radius: var(--radius-m);
-  background: var(--tb-card);
 }
 
 .tb-ht-main {
@@ -1034,10 +1045,10 @@
   cursor: pointer;
 }
 
-.tb-ht-pill[data-status="open"] { background: rgba(var(--tb-open), 0.35); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: rgba(var(--tb-in-progress), 0.8); color: var(--text-normal); }
-.tb-ht-pill[data-status="on-hold"] { background: rgba(var(--tb-on-hold), 0.45); color: var(--text-normal); }
-.tb-ht-pill[data-status="done"] { background: rgba(var(--tb-done), 0.35); color: var(--text-normal); }
+.tb-ht-pill[data-status="open"] { background: var(--tb-open-fill); color: var(--text-normal); }
+.tb-ht-pill[data-status="in-progress"] { background: var(--tb-in-progress-fill); color: var(--text-normal); }
+.tb-ht-pill[data-status="on-hold"] { background: var(--tb-on-hold-fill); color: var(--text-normal); }
+.tb-ht-pill[data-status="done"] { background: var(--tb-done-fill); color: var(--text-normal); }
 /* The light grey text of dark themes is too weak on the bright orange. */
 .theme-dark .tb-column.status-in-progress .tb-column-head,
 .theme-dark .tb-modal .tb-pill[data-status="in-progress"],
