@@ -18,31 +18,23 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 ## Views
 
-**Home:** your daily overview: today's tasks (sorted by time, then priority) with a progress bar for what you finished; the side panel (here switched on) shows overdue and tomorrow's tasks and backlog suggestions.
+Taskboard opens as one tab with three views of the same tasks. Click a task to edit it; the search button finds tasks by title, related entries and notes. You can also create and follow tasks right in your notes, and use the board [on the iPhone](#on-the-iphone).
 
-![Home](docs/images/home.png)
+**Home:** what matters today. Today's tasks are sorted by time, then priority, with a progress bar for what you finished; the side panel (here switched on) shows overdue and tomorrow's tasks and backlog suggestions.
 
-**Planner:** weekly or monthly, drag tasks onto days; the backlog panel holds undated tasks.
+![Home with the side panel](docs/images/home.png)
+
+**Planner:** your week or month. Drag tasks onto days; the backlog panel at the bottom holds undated tasks.
 
 ![Planner, weekly view with the backlog panel](docs/images/planner.png)
 
-![Planner, monthly view](docs/images/planner-month.png)
-
-**Board:** Kanban columns by status; drag cards between them, or change the status in the right-click menu.
+**Board:** Kanban columns by status. Drag cards between them, or change the status in the right-click menu.
 
 ![Board](docs/images/board.png)
 
-**Task dialog:** click a task to edit it. The due date and time share one popup, Related takes plain text and note links, and the notes use the native Obsidian editor. For a task that is not done, a heading with today's date is ready at the end of the notes; it is saved only once you edit them.
-
-![Task dialog with the due date popup](docs/images/dialog.png)
-
-**Task links in notes:** a link to a task shows its status, due date, priority and related entries. Click the round icon to change the status.
+**Tasks in notes:** a link to a task shows its status, due date, priority and related entries. Click the round icon to change the status, or the link to open the task.
 
 ![Task links in a note](docs/images/note-links.png)
-
-**Search:** finds tasks by title, related entries and notes.
-
-![Task search](docs/images/search.png)
 
 ## Install
 
@@ -59,6 +51,8 @@ Open it with the ribbon icon or the command **Taskboard: Open board**. The comma
 ## On the iPhone
 
 Taskboard runs in the Obsidian app for iOS, with the same Home, Planner and Board. Your tasks arrive with whatever syncs your vault; for the plugin itself, the sync has to include community plugins, or install it on the phone with BRAT.
+
+<img src="docs/images/iphone.png" alt="Planner on the iPhone" width="300">
 
 - **Open the board:** current Obsidian versions show no ribbon icons on the iPhone. Add **Taskboard: Open board** to the bottom bar under *Settings → Interface → Navigation*, or run it from the command palette.
 - **Create a task:** while the board is open, tap the **+** in Obsidian's bottom bar (on Home it presets today). The board's own plus button is hidden there. In other tabs the **+** works as usual.
