@@ -56,6 +56,8 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 
 Open it with the ribbon icon or the command **Taskboard: Open board**. The command **Taskboard: New task** opens the dialog for a new task from any view (assign a hotkey under *Settings → Hotkeys*). Requires Obsidian 1.6.6 or newer; works on desktop and mobile.
 
+On the iPhone, add **Taskboard: Open board** to the bottom bar under *Settings → Interface → Navigation*. While the board is open, the **+** in that bar creates a task.
+
 ## Where tasks live
 
 Tasks are Markdown files in `Tasks/Items/<Status>/…`, one subfolder per status (`Open`, `In Progress`, `On Hold`, `Done`); a file moves when its status changes, and the frontmatter `status` is the source of truth. Parked tasks for other vaults sit in `Tasks/Outbox`; the plugin creates that folder only once another vault is configured, and never deletes it. Files from earlier versions that lie directly in `Tasks/Items` are moved into their status folder on the next load. Under *Settings → Taskboard → Task location* you can choose the folder that contains `Tasks`; changing it moves the folder.

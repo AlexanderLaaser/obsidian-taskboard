@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Home, Planner and Board: cards show their status as a stripe on the left edge, in the colour of the status pill, instead of a coloured background. Overdue cards stay red all over, without a stripe, and now also keep their red on hover in every theme.
+- iPhone: while the board is open, the **+** in Obsidian's bottom bar creates a task, so the board's own + is hidden there. In other tabs it works as usual.
+- Phones: round icon buttons instead of ovals, and a shorter head in the Planner (Weekends and Backlog are icons).
+- All commands have an icon, for example for Obsidian's bottom bar on phones.
 
 ## 1.3.1
 

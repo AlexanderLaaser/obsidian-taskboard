@@ -59,6 +59,10 @@ export class TaskView extends ItemView {
     });
   }
 
+  newTask(): void {
+    this.component?.newTask();
+  }
+
   async onClose(): Promise<void> {
     this.stopSettings?.();
     this.stopSettings = null;
