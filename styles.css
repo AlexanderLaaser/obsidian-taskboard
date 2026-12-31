@@ -219,12 +219,12 @@
 .tb-item.status-done,
 .tb-ht.status-done { --tb-fill: var(--tb-done-fill); }
 
-/* Overdue: the whole card turns red, with a stronger red stripe, on every view. */
+/* Overdue: the whole card turns red, without a stripe, on every view. */
 .tb-item.is-overdue,
-.tb-ht.is-overdue { --tb-fill: rgb(var(--tb-alert)); background-color: rgba(var(--tb-alert), 0.28); }
+.tb-ht.is-overdue { --tb-stripe: none; background-color: rgba(var(--tb-alert), 0.28); }
 /* A stronger red instead of the theme's hover colour, which is opaque in some themes and would hide the red. */
 .tb-item.is-overdue:hover,
-.tb-ht.is-overdue:hover { background-image: var(--tb-stripe); background-color: rgba(var(--tb-alert), 0.4); }
+.tb-ht.is-overdue:hover { background-image: none; background-color: rgba(var(--tb-alert), 0.4); }
 
 .tb-dnd.drop-above { box-shadow: 0 -2px 0 0 var(--interactive-accent); }
 .tb-dnd.drop-below { box-shadow: 0 2px 0 0 var(--interactive-accent); }

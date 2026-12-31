@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Home, Planner and Board: cards show their status as a stripe on the left edge, in the colour of the status pill, instead of a coloured background. Overdue cards stay red, with a stronger red stripe, and now also keep their red on hover in every theme.
+- Home, Planner and Board: cards show their status as a stripe on the left edge, in the colour of the status pill, instead of a coloured background. Overdue cards stay red all over, without a stripe, and now also keep their red on hover in every theme.
 
 ## 1.3.1
 
