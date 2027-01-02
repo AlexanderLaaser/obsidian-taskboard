@@ -180,6 +180,10 @@ describe("Tasks over several days", () => {
     );
     expect(shown).toEqual(["13:00 Uhr", undefined, "→ 15:00 Uhr"]);
     expect(time(html(TaskCard, { task: trip, store: storeWith(false), onopen: () => {} }))).toBe("13:00 Uhr");
+    for (const card of [TaskCard, HomeTask]) {
+      const text = html(card, { task: trip, store: storeWith(false), onopen: () => {} }).replace(/<[^>]*>/g, "");
+      expect(text).toContain("13:00 Uhr: Trip");
+    }
   });
 
   it("can be tracked on every day of the range, and are red only after it", () => {
