@@ -37,7 +37,7 @@ describe("buildHome", () => {
   it("counts a task as overdue until it is done", () => {
     const overdue = (over: Partial<Task>) => isOverdue(make("t", over), today);
     expect(overdue({ targetDate: "2026-12-01" })).toBe(true);
-    expect(overdue({ targetDate: "2026-12-01", status: "on-hold" })).toBe(true);
+    expect(overdue({ targetDate: "2026-12-01", status: "in-progress" })).toBe(true);
     expect(overdue({ targetDate: "2026-12-01", status: "done" })).toBe(false);
     expect(overdue({ targetDate: today })).toBe(false);
     expect(overdue({ targetDate: "" })).toBe(false);

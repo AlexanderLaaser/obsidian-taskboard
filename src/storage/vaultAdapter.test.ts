@@ -243,6 +243,44 @@ describe("type migration", () => {
     expect(process).toHaveBeenCalledTimes(1);
   });
 
+  it("moves files of the former status On Hold to Open as open, once and without overwriting", async () => {
+    const hold = NEW.replace("status: waiting", "status: on-hold\ntargetDate: 2026-12-02");
+    const open = hold.replace("on-hold", "open");
+    const { app, files, renamed } = fakeApp();
+    files.push(
+      new (TFile as any)("Tasks/Items/On Hold/A.md", hold),
+      new (TFile as any)("Tasks/Items/On Hold/Same.md", hold.replace("t-1", "t-2")),
+      new (TFile as any)("Tasks/Items/Open/same.md", open.replace("t-1", "t-3")),
+    );
+    const adapter = new VaultAdapter(app, () => itemsFolder(""), true);
+    const rename = vi.spyOn(app.fileManager, "renameFile").mockRejectedValueOnce(new Error("locked"));
+    const load = async () => {
+      const tasks = await adapter.loadAll();
+      await adapter.migrate(() => {});
+      return tasks;
+    };
+    // The first move fails: the task is there all the same.
+    expect((await load()).map((t) => [t.id, t.status, t.targetDate])).toEqual(["t-1", "t-2", "t-3"].map((id) => [id, "open", "2026-12-02"]));
+    expect(adapter.pathOf("t-1")).toBe("Tasks/Items/On Hold/A.md");
+    await load();
+    expect(files.map((f) => f.path)).toEqual(["Tasks/Items/Open/A.md", "Tasks/Items/Open/Same-2.md", "Tasks/Items/Open/same.md"]);
+    expect(files.map((f) => f.text)).toEqual(["t-1", "t-2", "t-3"].map((id) => open.replace("t-1", id)));
+    expect(renamed).toHaveLength(2);
+
+    rename.mockClear();
+    vi.mocked(app.vault.process).mockClear();
+    await load();
+    expect(rename).not.toHaveBeenCalled();
+    expect(app.vault.process).not.toHaveBeenCalled();
+  });
+
+  it("restores a deleted task of the former status On Hold into Open", async () => {
+    const { adapter } = await load(NEW.replace("waiting", "on-hold"), "Tasks/Items/Deleted/A.md");
+    await adapter.restore("t-1");
+    expect(adapter.pathOf("t-1")).toBe("Tasks/Items/Open/A.md");
+    expect((await adapter.loadAll())[0].status).toBe("open");
+  });
+
   it("migrates every file when loads overlap, and forgets one whose type changed", async () => {
     const { adapter, files } = await load(OLD);
     files.push(new (TFile as any)("Tasks/Items/Open/B.md", OLD.replace("t-1", "t-2")));

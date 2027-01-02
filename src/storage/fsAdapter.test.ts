@@ -95,9 +95,9 @@ describe("FsAdapter", () => {
 
     it("moves a deleted file unchanged to <Tasks>/Items/Deleted and restores it into its status folder", async () => {
       const adapter = new FsAdapter(tasks("Items"), true);
-      const task = { ...make("Alt"), status: "on-hold" as const, notes: "Notiz", extra: ["custom: 1"] };
+      const task = { ...make("Alt"), status: "in-progress" as const, notes: "Notiz", extra: ["custom: 1"] };
       await adapter.save(task);
-      const text = await readFile(tasks("Items", "On Hold", "Alt.md"), "utf8");
+      const text = await readFile(tasks("Items", "In Progress", "Alt.md"), "utf8");
       await adapter.delete(task.id);
       expect(await readFile(tasks("Items", "Deleted", "Alt.md"), "utf8")).toBe(text);
       expect(await new FsAdapter(tasks("Items"), true).loadAll()).toEqual([]);
@@ -105,7 +105,7 @@ describe("FsAdapter", () => {
       const fresh = new FsAdapter(tasks("Items"), true);
       expect((await fresh.loadDeleted()).map((t) => t.id)).toEqual([task.id]);
       await fresh.restore(task.id);
-      expect(await readFile(tasks("Items", "On Hold", "Alt.md"), "utf8")).toBe(text);
+      expect(await readFile(tasks("Items", "In Progress", "Alt.md"), "utf8")).toBe(text);
       expect(await readdir(tasks("Items", "Deleted"))).toEqual([]);
     });
 
@@ -191,13 +191,13 @@ describe("FsAdapter", () => {
     });
 
     it('moves a file that sits in the wrong folder on the next save', async () => {
-      const task = { ...make('Falsch'), status: 'on-hold' as const };
+      const task = { ...make('Falsch'), status: 'in-progress' as const };
       await mkdir(join(dir(), 'Open'), { recursive: true });
       await writeFile(join(dir(), 'Open', 'Falsch.md'), serializeTask(task));
       const adapter = new FsAdapter(dir(), true);
       expect(await adapter.loadAll()).toHaveLength(1);
       await adapter.save(task);
-      expect(await readdir(join(dir(), 'On Hold'))).toEqual(['Falsch.md']);
+      expect(await readdir(join(dir(), 'In Progress'))).toEqual(['Falsch.md']);
       expect(await readdir(join(dir(), 'Open'))).toEqual([]);
     });
 
@@ -280,6 +280,80 @@ describe("type migration", () => {
     expect(write).not.toHaveBeenCalled();
     expect(rename).not.toHaveBeenCalled();
     expect(errors).toEqual([]);
+  });
+
+  describe("former status On Hold", () => {
+    const HOLD = NEW.replace("status: waiting", "status: on-hold\ntargetDate: 2026-12-02");
+    const OPEN = HOLD.replace("on-hold", "open");
+    const as = (id: string, content: string) => content.replace("t-1", id);
+
+    it("moves the files to Open as open, without overwriting, and is stable afterwards", async () => {
+      await put(as("t-1", HOLD), "Ext", "On Hold", "A.md");
+      await put(as("t-2", HOLD), "Ext", "On Hold", "Same.md");
+      await put(as("t-3", OPEN), "Ext", "Open", "same.md");
+      await put(as("t-4", HOLD), "Ext", "Open", "D.md"); // sits in Open already
+      await put(as("t-5", HOLD), "Outbox", "E.md");
+      const { store, errors, load } = setup();
+      await load();
+      for (const id of ["t-1", "t-2", "t-3", "t-4", "t-5"]) expect(store.get(id)).toMatchObject({ status: "open", targetDate: "2026-12-02", notes: "Note" });
+      expect(await readdir(at("Ext", "On Hold"))).toEqual([]);
+      expect((await readdir(at("Ext", "Open"))).sort()).toEqual(["A.md", "D.md", "Same-2.md", "same.md"]);
+      expect(await text("Ext", "Open", "A.md")).toBe(OPEN);
+      expect(await text("Ext", "Open", "Same-2.md")).toBe(as("t-2", OPEN));
+      expect(await text("Ext", "Open", "same.md")).toBe(as("t-3", OPEN));
+      expect(await text("Ext", "Open", "D.md")).toBe(as("t-4", OPEN));
+
+      const write = vi.spyOn(promises, "writeFile");
+      const rename = vi.spyOn(promises, "rename");
+      await load();
+      expect(write).not.toHaveBeenCalled();
+      expect(rename).not.toHaveBeenCalled();
+      expect(errors).toEqual([]);
+      vi.restoreAllMocks();
+
+      await put(as("t-6", HOLD), "Ext", "On Hold", "Late.md"); // e.g. synced from an older version
+      await load();
+      expect(await text("Ext", "Open", "Late.md")).toBe(as("t-6", OPEN));
+    });
+
+    it("moves a stale copy of a task too, while the current file stays the one in use", async () => {
+      await put(HOLD, "Ext", "On Hold", "A.md");
+      await put(OPEN.replace("status: open", "status: done"), "Ext", "Done", "A.md");
+      const { store, load } = setup();
+      await load();
+      expect(await readdir(at("Ext", "Open"))).toEqual(["A.md"]);
+      expect(store.get("t-1")?.status).toBe("done");
+      await load();
+      expect(store.get("t-1")?.status).toBe("done");
+      store.update("t-1", { title: "B" });
+      await store.whenIdle();
+      expect(await text("Ext", "Done", "A.md")).toContain("title: B");
+      expect(await text("Ext", "Open", "A.md")).toBe(OPEN);
+    });
+
+    it("keeps the task usable when the move fails, and its name taken", async () => {
+      await put(HOLD, "Items", "On Hold", "A.md");
+      const adapter = new FsAdapter(at("Items"), true);
+      vi.spyOn(promises, "rename").mockRejectedValueOnce(new Error("locked"));
+      const [task] = await adapter.loadAll();
+      expect(task).toMatchObject({ id: "t-1", status: "open" });
+      await adapter.save(make("a"));
+      expect(await readdir(at("Items", "Open"))).toEqual(["a-2.md"]);
+      await adapter.save({ ...task, status: "done" });
+      expect(await readdir(at("Items", "On Hold"))).toEqual([]);
+      expect(await text("Items", "Done", "A.md")).toContain("status: done");
+    });
+
+    it("restores a deleted one as open into Open", async () => {
+      await put(HOLD, "Items", "Deleted", "A.md");
+      const { store, load, local } = setup();
+      await load();
+      expect((await store.deleted()).find((d) => d.source === local)?.task.status).toBe("open");
+      await store.restore(local, "t-1");
+      await store.whenIdle();
+      expect(store.get("t-1")?.status).toBe("open");
+      expect(await text("Items", "Open", "A.md")).toBe(OPEN);
+    });
   });
 
   it("does not bring back an outbox file that was just delivered", async () => {

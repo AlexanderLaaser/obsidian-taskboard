@@ -1,7 +1,7 @@
 import { App, normalizePath, TFile } from "obsidian";
 import { fileNameFor, hasOtherType, migrateTask, parseTask, serializeTask, type Task } from "../model/task";
 import { retitleLinks } from "../model/links";
-import { deletedFolder, statusFolder, uniqueFileName } from "../paths";
+import { deletedFolder, LEGACY_STATUS_FOLDER, statusFolder, uniqueFileName } from "../paths";
 import type { StorageAdapter } from "./adapter";
 
 /** Stores tasks as one Markdown file each in a folder of the open vault. */
@@ -41,8 +41,8 @@ export class VaultAdapter implements StorageAdapter {
       this.paths.set(task.id, file.path);
       stale.delete(task.id);
       tasks.push(task);
-      // One-time migration: a file lying directly in the items folder goes to its status folder.
-      if (this.byStatus && file.parent?.path === this.itemsFolder) await this.moveToStatusFolder(file, task).catch(() => {});
+      // Migration: a file lying directly in the items folder or in the former On Hold folder goes to its status folder.
+      if (this.byStatus && [this.itemsFolder, `${this.itemsFolder}/${LEGACY_STATUS_FOLDER}`].includes(file.parent?.path ?? "")) await this.moveToStatusFolder(file, task).catch(() => {});
     }
     // Dropped only now: links and the file explorer look titles up by path while the files are read.
     // An older load that ends late forgets nothing: its file list is outdated.
@@ -102,7 +102,7 @@ export class VaultAdapter implements StorageAdapter {
     const folder = this.targetFolder(task);
     if (file.parent?.path === folder) return;
     await this.ensureFolder(folder);
-    const inTarget = this.app.vault.getAbstractFileByPath(normalizePath(`${folder}/${file.name}`));
+    const inTarget = this.takenNames(folder).has(file.name.toLowerCase());
     const name = inTarget ? uniqueFileName(file.name, this.newNames()) : file.name;
     const path = normalizePath(`${folder}/${name}`);
     await this.app.fileManager.renameFile(file, path);

@@ -22,7 +22,7 @@ Never ask for the vault name. The helper detects it the way the plugin does ("Va
 | Field | Flag | Rule |
 | --- | --- | --- |
 | Title | `--title` | Short, imperative, from the user's words. Required. |
-| Status | `--status` | `open` (default), `in-progress`, `on-hold`, `done`. |
+| Status | `--status` | `open` (default), `in-progress`, `done`. |
 | Priority | `--priority` | `medium` (default), `high`, `low`. Use high/low only when the user signals it ("urgent", "whenever"). |
 | Related | `--related` (repeatable) | Customers, projects, notes or tags the user names, one flag each, written as the user writes them. A note as a quoted wikilink: `--related "[[Project plan]]"`. |
 | Date | `--date YYYY-MM-DD` | Resolve "today", "tomorrow", "next Friday" with today's date (from the environment context). If ambiguous ("next week", "Friday" when unclear), ask. No date means a backlog task; do not invent one. |

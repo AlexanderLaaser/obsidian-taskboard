@@ -90,7 +90,7 @@ describe("Outbox folder", () => {
     await plugin.reload();
     return { plugin, files, folders, onError };
   }
-  const items = ["Tasks", "Tasks/Items", "Tasks/Items/Open", "Tasks/Items/In Progress", "Tasks/Items/On Hold", "Tasks/Items/Done"];
+  const items = ["Tasks", "Tasks/Items", "Tasks/Items/Open", "Tasks/Items/In Progress", "Tasks/Items/Done"];
 
   it("is not created without another vault, the own name does not count", async () => {
     for (const others of [[], ["own"]]) {

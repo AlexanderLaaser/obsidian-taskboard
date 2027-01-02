@@ -334,6 +334,13 @@ describe("type property", () => {
     expect(migrateTask(file("id: t-1", "tags: [\ntask,\nwork\n]"))).toBe(file("type: task", "id: t-1", "tags: [\nwork\n]"));
   });
 
+  it.each([["on-hold", "open"], ['"on-hold"', "open"], ["'on-hold' # later", "open # later"]])("turns the former status %s into open and changes nothing else", (before, after) => {
+    const text = (status: string) => file("type: task", "id: t-1", `status: ${status}`, "targetDate: 2026-12-02", "owner: on-hold", "text: |\n  status: on-hold") + "\nstatus: on-hold\n";
+    expect(migrateTask(text(before))).toBe(text(after));
+    expect(parseTask(text(before))).toMatchObject({ status: "open", targetDate: "2026-12-02" });
+    expect(migrateTask(text(after))).toBe(text(after));
+  });
+
   it("keeps CRLF line endings", () => {
     const crlf = (text: string) => text.replace(/\n/g, "\r\n");
     expect(migrateTask(crlf(file("id: t-1", "tags: [task]", "type: task") + "\nNote\n"))).toBe(crlf(file("type: task", "id: t-1") + "\nNote\n"));
