@@ -4,10 +4,11 @@
   import { createProjectLabel } from "../linkParts";
   import { toKey } from "../model/dates";
   import { isOverdue } from "../model/home";
-  import { timeOn } from "../model/range";
+  import { timeOn, timeState } from "../model/range";
   import { PRIORITY_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon, PRIORITY_ICON } from "./icons";
+  import { now } from "./clock";
   import StatusCircle from "./StatusCircle.svelte";
   import Timer from "./Timer.svelte";
   import { showTaskMenu } from "./taskMenu";
@@ -52,7 +53,7 @@
       }
     }}
   >
-    <div class="tb-title">{#if time}<span class="tb-at">{time}</span>{/if}{task.title}</div>
+    <div class="tb-title">{#if time}<span class="tb-at {timeState(task, $now, day)}">{time}</span>{/if}{task.title}</div>
     <div class="tb-tags">
       {#if features.category && task.project}{#key task.project}<span class="tb-project-wrap" use:project></span>{/key}{/if}
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}

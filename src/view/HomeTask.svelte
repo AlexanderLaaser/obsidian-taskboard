@@ -4,10 +4,11 @@
   import { createProjectLabel } from "../linkParts";
   import { toKey } from "../model/dates";
   import { isOverdue } from "../model/home";
-  import { coversDay, timeOn } from "../model/range";
+  import { coversDay, timeOn, timeState } from "../model/range";
   import { PRIORITY_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon, PRIORITY_ICON } from "./icons";
+  import { now } from "./clock";
   import StatusCircle from "./StatusCircle.svelte";
   import Timer from "./Timer.svelte";
   import { mountNotesEditor, type NotesEditor } from "./notesEditor";
@@ -149,7 +150,7 @@
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
-      {#if time}<span class="tb-at">{time}</span>{/if}{task.title}
+      {#if time}<span class="tb-at {timeState(task, $now, day)}">{time}</span>{/if}{task.title}
     </div>
 
     <div class="tb-ht-meta">

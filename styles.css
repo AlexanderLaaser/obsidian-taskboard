@@ -1384,6 +1384,10 @@
   color: var(--text-muted);
   text-decoration: none;
 }
+/* Still to come or passed; an overdue card is red all over, where red text would not show. */
+.tb-at.ahead { color: var(--text-success); }
+.tb-at.past { color: var(--text-error); }
+.is-overdue .tb-at.past { color: var(--text-normal); }
 
 /* Time tracking */
 .tb-timer {
@@ -1413,7 +1417,7 @@
 }
 .tb-timer.is-running .tb-timer-btn { background: var(--interactive-accent); color: var(--text-on-accent); }
 
-/* Project: "# Name", as quiet as the other meta data. */
+/* Project: "# Name" in the accent colour. */
 .tb-project {
   display: inline-flex;
   align-items: center;
@@ -1421,19 +1425,20 @@
   min-width: 0;
   max-width: 100%;
   font-size: var(--font-ui-small);
-  color: var(--text-muted);
+  color: var(--text-accent);
 }
 .tb-project > span:has(> .svg-icon) { display: flex; flex: none; }
-.tb-project .svg-icon { width: 16px; height: 16px; color: var(--text-normal); }
+.tb-project .svg-icon { width: 16px; height: 16px; color: var(--text-accent); }
 .tb-project > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-board button.tb-project-link,
 .tb-link-label button.tb-project-link,
-.tb-modal button.tb-project-link { height: auto; padding: 0; border: none; border-radius: var(--radius-s); background: none; box-shadow: none; color: var(--text-muted); font-weight: inherit; line-height: inherit; cursor: pointer; }
+.tb-modal button.tb-project-link { height: auto; padding: 0; border: none; border-radius: var(--radius-s); background: none; box-shadow: none; color: var(--text-accent); font-weight: inherit; line-height: inherit; cursor: pointer; }
 .tb-project-link:hover,
 .tb-project-link:focus-visible { text-decoration: underline; }
-/* Muted text and the accent are too weak on the red of overdue cards. */
+/* The accent is too weak on the red of overdue cards. */
 .is-overdue .tb-project,
 .tb-board .is-overdue button.tb-project-link { color: var(--text-normal); }
+.is-overdue .tb-project .svg-icon { color: inherit; }
 .tb-project-wrap { display: contents; }
 
 /* Long descriptions are clipped with a soft fade and can be expanded. */

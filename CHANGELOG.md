@@ -3,9 +3,10 @@
 ## Unreleased
 
 - **Heads-up (format change):** **Project** replaces Related: a task has at most one, a plain name or a link to a note. It is stored as `project`. Existing files are not migrated: without that property, the first entry of `related` (or the older `category`) is shown as the project. Changing or removing the project writes `project` and leaves the old lines as they are. The setting that switched Related off now switches Project off.
-- A project is shown as a `#` in the text colour and its name in muted text, instead of a purple pill. Long names are cut off; the tooltip has the full one.
+- A project is shown as a `#` and its name in the accent colour instead of a purple pill. Long names are cut off; the tooltip has the full one.
 - The status pill is gone: a circle in front of each card shows the status. A click ticks the task off, another reopens it; the right-click menu has every status. The circle in front of a task link works the same way.
 - Writing notes in an open task sets it to In Progress.
+- The time on a card is green while it is still to come and red once it has passed (not on done tasks).
 - Priority on the cards has a larger, clearer icon: a double arrow in the text colour, the same for every level.
 - Quick add: `#Word`, `#"Two words"` and `#[[Note]]` set the project. Only the first one in a line counts, like with `!priority`.
 - Project filter: a button next to the search limits Home, Planner and Board to one or more projects, with search, favourites and the number of tasks that are not done. New tasks get the project while exactly one is chosen.
