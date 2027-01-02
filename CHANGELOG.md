@@ -6,7 +6,7 @@
 - A project is shown as a `#` and its name in the accent colour instead of a purple pill. Long names are cut off; the tooltip has the full one.
 - The status pill is gone: a circle in front of each card shows the status. A click ticks the task off, another reopens it; the right-click menu has every status. The circle in front of a task link works the same way.
 - Writing notes in an open task sets it to In Progress.
-- The time on a card is green while it is still to come and red once it has passed (not on done tasks). It reads `14:30 Uhr - Title`.
+- The time on a card is green while it is still to come and red once it has passed (not on done tasks). It reads `14:30 Uhr: Title`.
 - Priority on the cards has a larger, clearer icon: a double arrow in the text colour, the same for every level.
 - Quick add: `#Word`, `#"Two words"` and `#[[Note]]` set the project. Only the first one in a line counts, like with `!priority`.
 - Project filter: a button next to the search limits Home, Planner and Board to one or more projects, with search, favourites and the number of tasks that are not done. New tasks get the project while exactly one is chosen.

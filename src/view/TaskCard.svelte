@@ -53,7 +53,7 @@
       }
     }}
   >
-    <div class="tb-title">{#if time}<span class="tb-at {timeState(task, $now, day)}">{time} Uhr</span>- {/if}{task.title}</div>
+    <div class="tb-title">{#if time}<span class="tb-at {timeState(task, $now, day)}">{time} Uhr</span>: {/if}{task.title}</div>
     <div class="tb-tags">
       {#if features.category && task.project}{#key task.project}<span class="tb-project-wrap" use:project></span>{/key}{/if}
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}

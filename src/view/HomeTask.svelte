@@ -150,7 +150,7 @@
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
-      {#if time}<span class="tb-at {timeState(task, $now, day)}">{time} Uhr</span>- {/if}{task.title}
+      {#if time}<span class="tb-at {timeState(task, $now, day)}">{time} Uhr</span>: {/if}{task.title}
     </div>
 
     <div class="tb-ht-meta">
