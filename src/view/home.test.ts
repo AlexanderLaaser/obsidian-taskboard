@@ -178,8 +178,8 @@ describe("Tasks over several days", () => {
     const shown = [30, 31, 33].map((d) =>
       time(html(DayCell, { date: new Date(2026, 11, d), tasks: [trip], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set() })),
     );
-    expect(shown).toEqual(["13:00", undefined, "→ 15:00"]);
-    expect(time(html(TaskCard, { task: trip, store: storeWith(false), onopen: () => {} }))).toBe("13:00");
+    expect(shown).toEqual(["13:00 Uhr", undefined, "→ 15:00 Uhr"]);
+    expect(time(html(TaskCard, { task: trip, store: storeWith(false), onopen: () => {} }))).toBe("13:00 Uhr");
   });
 
   it("can be tracked on every day of the range, and are red only after it", () => {
