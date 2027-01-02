@@ -1,9 +1,10 @@
 import { setIcon } from "obsidian";
-import type { Priority, Status } from "../model/task";
+import type { Status } from "../model/task";
 
-/** Status and priority differ by shape, not only by colour. */
+/** Statuses differ by shape, not only by colour. */
 export const STATUS_ICON: Record<Status, string> = { open: "circle", "in-progress": "circle-dot", done: "circle-check" };
-export const PRIORITY_ICON: Record<Priority, string> = { high: "chevrons-up", medium: "equal", low: "chevron-down" };
+/** The same for every level; the text next to it names the level. */
+export const PRIORITY_ICON = "chevrons-up";
 
 /** Svelte action: renders a Lucide icon by name into the element and re-renders when the name changes. */
 export function icon(el: HTMLElement, name: string) {

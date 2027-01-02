@@ -6,6 +6,7 @@ import { endOf, formatRange, isDay, type DueRange } from "../model/range";
 import { projectLink, projectSuggestions } from "../model/project";
 import { dateKey, elapsedSeconds, formatDuration, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Priority, type Status } from "../model/task";
 import type { TaskPatch, TaskStore } from "../store";
+import { PRIORITY_ICON } from "./icons";
 import { openTaskFile } from "./taskMenu";
 import type { NewTaskInit } from "./dnd";
 import { mountNotesEditor, type NotesEditor } from "./notesEditor";
@@ -118,7 +119,7 @@ export class TaskModal extends Modal {
     });
 
     // Priority
-    const priority = row("chevrons-up", "Priority", features.priority).createEl("select", { cls: "tb-pill is-plain" });
+    const priority = row(PRIORITY_ICON, "Priority", features.priority).createEl("select", { cls: "tb-pill is-plain" });
     for (const p of PRIORITIES) priority.createEl("option", { value: p, text: PRIORITY_LABEL[p] });
     priority.value = this.draft.priority;
     priority.dataset.priority = this.draft.priority;
