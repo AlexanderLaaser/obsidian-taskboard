@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Planner: the weekly view shows its days like the monthly view, with a row of weekday names above the columns and only the day number in each cell. On phones and in narrow panes, where the days are stacked, both views show weekday and day number in each day ("Mon 28").
 - Home, Planner and Board: cards show their status as a stripe on the left edge, in the colour of the status pill, instead of a coloured background. Overdue cards stay red all over, without a stripe, and now also keep their red on hover in every theme.
 
 ## 1.3.1
