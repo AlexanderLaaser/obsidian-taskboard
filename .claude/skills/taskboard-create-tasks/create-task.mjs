@@ -4,9 +4,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const STATUSES = ["open", "in-progress", "on-hold", "done"];
+export const STATUSES = ["open", "in-progress", "done"];
 export const PRIORITIES = ["high", "medium", "low"];
-export const STATUS_FOLDER = { open: "Open", "in-progress": "In Progress", "on-hold": "On Hold", done: "Done" };
+export const STATUS_FOLDER = { open: "Open", "in-progress": "In Progress", done: "Done" };
 
 const pad = (n, len = 2) => String(n).padStart(len, "0");
 const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -195,7 +195,8 @@ export function createTaskFile(opts) {
   if (!(dir + sep).startsWith(root + sep)) throw new Error("refusing path outside root");
 
   // The file is named after the id; both must be unused in every folder the plugin reads (older files have other names).
-  const folders = [join(tasks, "Outbox"), join(items, "Deleted"), join(items, "Deleted", "Outbox"), ...Object.values(STATUS_FOLDER).map((s) => join(items, s))];
+  // "On Hold" is the folder of a former status; the plugin empties it on its next load.
+  const folders = [join(items, "On Hold"), join(tasks, "Outbox"), join(items, "Deleted"), join(items, "Deleted", "Outbox"), ...Object.values(STATUS_FOLDER).map((s) => join(items, s))];
   const idOf = (path) => /^id:[ \t]+(\S+)/m.exec(readFileSync(path, "utf8").split(/\r?\n---/)[0])?.[1] ?? "";
   const taken = new Set(folders.flatMap((d) => listMd(d).flatMap((f) => [f.toLowerCase(), `${idOf(join(d, f))}.md`])));
   const now = opts.now ?? new Date();

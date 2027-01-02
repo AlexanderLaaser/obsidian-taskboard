@@ -6,6 +6,7 @@ import { DEFAULT_FEATURES } from "../features";
 import { createTask, STATUSES } from "../model/task";
 import type { TaskStore } from "../store";
 import { newTaskInit } from "./dnd";
+import Board from "./Board.svelte";
 import DayCell from "./DayCell.svelte";
 import Home from "./Home.svelte";
 import HomeTask from "./HomeTask.svelte";
@@ -59,7 +60,7 @@ describe("Status control", () => {
     listeners.click(event);
     expect(event.stopPropagation).toHaveBeenCalled();
     expect(store.update).not.toHaveBeenCalled();
-    expect(menu.items.map((i) => i.title)).toEqual(["Open", "In Progress", "On Hold", "Done"]);
+    expect(menu.items.map((i) => i.title)).toEqual(["Open", "In Progress", "Done"]);
     menu.items[1].click();
     expect(store.update).toHaveBeenCalledWith("id", { status: "in-progress" });
   });
@@ -123,8 +124,16 @@ describe("Search button", () => {
   });
 });
 
+describe("Board", () => {
+  it("has the columns Backlog, Open, In Progress and Done, each with its own add button", () => {
+    const body = html(Board, { store: storeWith(false), onopen: () => {}, oncreate: () => {} });
+    expect([...body.matchAll(/tb-column-title">([^<]+)</g)].map((m) => m[1])).toEqual(["Backlog", "Open", "In Progress", "Done"]);
+    expect([...body.matchAll(/aria-label="Add task to ([^"]+)"/g)].map((m) => m[1])).toEqual(["Backlog", "Open", "In Progress", "Done"]);
+  });
+});
+
 describe("Planner cards", () => {
-  const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "on-hold" as const, related: ["Customer", "Tag"] };
+  const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "in-progress" as const, related: ["Customer", "Tag"] };
   const day = (store: TaskStore) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store, onopen: () => {}, oncreate: () => {}, pendingIds: new Set() });
 
   it("have the status pill in the week and in the month", () => {
@@ -144,7 +153,7 @@ describe("Planner cards", () => {
   it("show the status as text for screen readers where the control is off (board)", () => {
     const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {}, showStatus: false });
     expect(card).not.toContain("tb-ht-pillwrap");
-    expect(card).toMatch(/tb-sr-only">, status: On hold</i);
+    expect(card).toMatch(/tb-sr-only">, status: In progress</i);
   });
 
   it("show the status pill in the backlog, but no vault", () => {

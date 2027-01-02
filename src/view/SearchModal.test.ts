@@ -26,7 +26,7 @@ describe("SearchModal", () => {
     const source = (id: string, kind: string, tasks: Task[]) =>
       ({ id, kind, adapter: { loadAll: async () => tasks, loadDeleted: async () => [make("deleted")], delete: async () => {} } }) as unknown as Source;
     const gone = make("removed");
-    const sources = [source("local", "local", [make("open"), make("done", { status: "done" }), gone]), source("other", "external", [make("elsewhere", { vault: "private", status: "on-hold" })])];
+    const sources = [source("local", "local", [make("open"), make("done", { status: "done" }), gone]), source("other", "external", [make("elsewhere", { vault: "private", status: "in-progress" })])];
     const store = new TaskStore({ sources: () => sources, thisVault: () => "work" } as unknown as Backend);
     await store.load();
     store.remove(gone.id);

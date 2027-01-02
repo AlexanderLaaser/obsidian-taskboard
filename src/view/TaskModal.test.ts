@@ -95,7 +95,7 @@ function open(task: { status?: string; notes?: string; targetDate?: string; targ
 }
 
 it("shows today's heading with the cursor below it for every task that is not done", () => {
-  for (const status of ["open", "in-progress", "on-hold"]) {
+  for (const status of ["open", "in-progress"]) {
     vi.clearAllMocks();
     expect(open({ status }).shown).toBe("Intro\n\n## 2026-12-29\n");
     expect(editor.setCursor).toHaveBeenCalledWith(3);

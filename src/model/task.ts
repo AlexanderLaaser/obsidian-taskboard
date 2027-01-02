@@ -1,10 +1,9 @@
-export const STATUSES = ["open", "in-progress", "on-hold", "done"] as const;
+export const STATUSES = ["open", "in-progress", "done"] as const;
 export type Status = (typeof STATUSES)[number];
 
 export const STATUS_LABEL: Record<Status, string> = {
   open: "Open",
   "in-progress": "In Progress",
-  "on-hold": "On Hold",
   done: "Done",
 };
 
@@ -229,13 +228,19 @@ function dropTaskTag(lines: string[]): string[] {
 }
 
 /**
- * The text of a task file with `type: task` as first property and without the `task` tag. Edits only those lines,
+ * The text of a task file with `type: task` as first property, without the `task` tag and with the former status
+ * `on-hold` as `open`. Edits only those lines,
  * because parsing and serializing would normalise other values. Returns anything else (and migrated files) unchanged.
  */
 export function migrateTask(text: string): string {
   const m = /^(---\r?\n)([\s\S]*?\n)(---[ \t]*(?:\r?\n|$)[\s\S]*)$/.exec(text);
   if (!m || !parseTask(text)) return text;
   const lines: string[] = m[2].match(/[^\n]*\n/g) ?? [];
+
+  // Up to 1.3.1 there was a status On Hold; parseTask reads it as open, like every unknown status.
+  lines.forEach((l, i) => {
+    if (keyOf(l) === "status") lines[i] = l.replace(/(:[ \t]*)(["']?)on-hold\2(?=[ \t]*\r?\n|[ \t]+#)/, "$1open");
+  });
 
   const tags = lines.findIndex((l) => keyOf(l) === "tags");
   if (tags >= 0) {

@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTask, parseTask, serializeTask, type Task } from "./model/task";
 import type { Backend, Source, SourceKind, StorageAdapter } from "./storage/adapter";
-import { TaskStore } from "./store";
+import { COLUMNS, columnPreset, TaskStore } from "./store";
 
 class MemAdapter implements StorageAdapter {
   data = new Map<string, Task>();
@@ -241,6 +241,64 @@ describe("planning", () => {
   });
 });
 
+describe("board columns", () => {
+  const TODAY = "2026-12-26";
+  beforeEach(() => void vi.useFakeTimers({ now: new Date(2026, 11, 26, 0, 30) }));
+  afterEach(() => void vi.useRealTimers());
+  const titles = (store: TaskStore) => Object.fromEntries(COLUMNS.map((c) => [c, store.byColumn(c).map((q) => q.title)]));
+
+  it("split open tasks by date, and the others by status whatever their date", () => {
+    const { store } = setup();
+    for (const status of ["open", "in-progress", "done"] as const) {
+      store.create({ title: `${status} undated`, status });
+      store.create({ title: `${status} dated`, status, targetDate: "2026-12-01" });
+    }
+    expect(COLUMNS).toEqual(["backlog", "open", "in-progress", "done"]);
+    const columns = titles(store);
+    expect(columns).toMatchObject({ backlog: ["open undated"], open: ["open dated"] });
+    expect(columns["in-progress"].sort()).toEqual(["in-progress dated", "in-progress undated"]);
+    expect(columns.done.sort()).toEqual(["done dated", "done undated"]);
+  });
+
+  it("set status and date on a drop", () => {
+    const { store } = setup();
+    const dated = store.create({ title: "Dated", targetDate: "2026-12-01", status: "done" }).id;
+    const undated = store.create({ title: "Undated" }).id;
+    const drop = (id: string, column: (typeof COLUMNS)[number]) => {
+      store.moveToColumn(id, column, null);
+      const { status, targetDate } = store.get(id)!;
+      return [status, targetDate];
+    };
+    expect(drop(dated, "open")).toEqual(["open", "2026-12-01"]);
+    expect(drop(dated, "in-progress")).toEqual(["in-progress", "2026-12-01"]);
+    expect(drop(dated, "backlog")).toEqual(["open", ""]);
+    expect(drop(undated, "done")).toEqual(["done", ""]);
+    expect(drop(undated, "open")).toEqual(["open", TODAY]);
+  });
+
+  it("preset what a new task needs to appear in them", () => {
+    expect(COLUMNS.map(columnPreset)).toEqual([{ status: "open", targetDate: "" }, { status: "open", targetDate: TODAY }, { status: "in-progress" }, { status: "done" }]);
+    const { store } = setup();
+    for (const column of COLUMNS) store.create({ title: column, ...columnPreset(column) });
+    expect(titles(store)).toEqual({ backlog: ["backlog"], open: ["open"], "in-progress": ["in-progress"], done: ["done"] });
+  });
+
+  it.each(COLUMNS)("reorder within %s and take a task from elsewhere at the dropped position", (column) => {
+    const { store } = setup();
+    const [a, b, c] = ["A", "B", "C"].map((title, i) => store.create({ title, ...columnPreset(column), order: (i + 1) * 1000 }));
+    // Not in the column, so it must not count for the order.
+    store.create({ title: "Other", status: column === "done" ? "open" : "done", order: 1500 });
+    store.moveToColumn(c.id, column, b.id);
+    expect(titles(store)[column]).toEqual(["A", "C", "B"]);
+    expect(store.get(c.id)!.order).toBe(1500);
+    store.moveToColumn(a.id, column, null);
+    expect(titles(store)[column]).toEqual(["C", "B", "A"]);
+    const from = store.create({ title: "New", status: column === "done" ? "in-progress" : "done" });
+    store.moveToColumn(from.id, column, b.id);
+    expect(titles(store)[column]).toEqual(["C", "New", "B", "A"]);
+  });
+});
+
 describe("timer", () => {
   it("lets several timers run independently", async () => {
     const { store } = setup();
@@ -271,14 +329,14 @@ describe("deleting and restoring", () => {
 
   it("lists deleted tasks of all sources and restores each to its source and status", async () => {
     const { backend, store } = setup();
-    const own = store.create({ title: "Eigen", status: "on-hold" });
+    const own = store.create({ title: "Eigen", status: "in-progress" });
     const parked = store.create({ title: "Geparkt", vault: "work" });
     store.remove(own.id);
     store.remove(parked.id);
     const deleted = await store.deleted();
     expect(deleted.map((d) => d.source.id).sort()).toEqual(["local", "outbox"]);
     for (const d of deleted) await store.restore(d.source, d.task.id);
-    expect(store.get(own.id)?.status).toBe("on-hold");
+    expect(store.get(own.id)?.status).toBe("in-progress");
     expect(mem(backend.local).has(own.id)).toBe(true);
     expect(store.isPending(parked.id)).toBe(true);
     expect(await store.deleted()).toEqual([]);

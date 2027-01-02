@@ -1,6 +1,6 @@
 import { DEFAULT_FEATURES, type Features } from "./features";
 import { byPriority } from "./model/home";
-import { createTask, elapsedSeconds, localTimestamp, newId, orderBetween, withTitleAlias, type NewTask, type Task, type Status } from "./model/task";
+import { createTask, elapsedSeconds, localTimestamp, newId, dateKey, orderBetween, withTitleAlias, STATUSES, type NewTask, type Task, type Status } from "./model/task";
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
 
 export type TaskPatch = Partial<
@@ -8,6 +8,18 @@ export type TaskPatch = Partial<
 >;
 
 export type NewTaskInput = Omit<NewTask, "vault" | "order"> & { vault?: string; order?: number };
+
+/** The board's columns: open tasks without a date are the backlog, every other task is in the column of its status. */
+export const COLUMNS = ["backlog", ...STATUSES] as const;
+export type Column = (typeof COLUMNS)[number];
+
+const columnOf = (q: Task): Column => (q.status === "open" && q.targetDate === "" ? "backlog" : q.status);
+
+/** What makes a new task appear in `column`: Backlog has no date, Open gets today's. */
+export function columnPreset(column: Column): { status: Status; targetDate?: string } {
+  if (column === "backlog") return { status: "open", targetDate: "" };
+  return column === "open" ? { status: "open", targetDate: dateKey(new Date()) } : { status: column };
+}
 
 /** In-memory index of all tasks across sources; writes go through to the right adapter, in order. */
 export class TaskStore {
@@ -157,9 +169,9 @@ export class TaskStore {
     return list.sort(byPriority);
   }
 
-  /** Tasks with the given status, in order. */
-  byStatus(status: Status): Task[] {
-    return this.sorted([...this.tasks.values()].filter((q) => q.status === status));
+  /** Tasks in the given board column, in order. */
+  byColumn(column: Column): Task[] {
+    return this.sorted([...this.tasks.values()].filter((q) => columnOf(q) === column));
   }
 
   /** Tasks planned for `key` (YYYY-MM-DD). */
@@ -308,12 +320,15 @@ export class TaskStore {
     this.update(id, { targetDate: key, order: orderBetween(list.at(-1)?.order, undefined) });
   }
 
-  /** Moves a task into a board column (= sets its status) in front of `beforeId`, or to the end when null. */
-  moveToColumn(id: string, status: Status, beforeId: string | null): void {
-    const list = this.byStatus(status).filter((q) => q.id !== id);
+  /** Moves a task into a board column (= sets its status, and the date for Backlog and Open) in front of `beforeId`, or to the end when null. */
+  moveToColumn(id: string, column: Column, beforeId: string | null): void {
+    const list = this.byColumn(column).filter((q) => q.id !== id);
     const index = beforeId === null ? list.length : list.findIndex((q) => q.id === beforeId);
     if (index < 0) return;
-    this.update(id, { status, order: orderBetween(list[index - 1]?.order, list[index]?.order) });
+    const preset = columnPreset(column);
+    // A date the task already has is kept.
+    if (column === "open" && this.tasks.get(id)?.targetDate) delete preset.targetDate;
+    this.update(id, { ...preset, order: orderBetween(list[index - 1]?.order, list[index]?.order) });
   }
 
   /** Moves a task into the backlog in front of `beforeId` (or to the end when null). */

@@ -31,6 +31,9 @@ export const statusFolder = (status: Status): string => STATUS_LABEL[status];
 /** All status subfolder names, in status order. */
 export const STATUS_FOLDERS: string[] = STATUSES.map(statusFolder);
 
+/** Folder of the former status On Hold (up to 1.3.1); its files move to the folder of their status on load. */
+export const LEGACY_STATUS_FOLDER = "On Hold";
+
 /** Full folder path for tasks with this status. */
 export const statusFolderPath = (location: string, status: Status) => `${itemsFolder(location)}/${statusFolder(status)}`;
 

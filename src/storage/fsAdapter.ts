@@ -1,5 +1,5 @@
 import { fileNameFor, hasOtherType, migrateTask, parseTask, serializeTask, type Task } from "../model/task";
-import { deletedFolder, STATUS_FOLDERS, statusFolder, uniqueFileName } from "../paths";
+import { deletedFolder, LEGACY_STATUS_FOLDER, STATUS_FOLDERS, statusFolder, uniqueFileName } from "../paths";
 import type { StorageAdapter } from "./adapter";
 
 type Fs = typeof import("node:fs/promises");
@@ -23,9 +23,9 @@ export class FsAdapter implements StorageAdapter {
     return Promise.resolve((require("fs") as typeof import("node:fs")).promises);
   }
 
-  /** Folders below `dir` that hold task files: "" (the root) plus the status folders. */
+  /** Folders below `dir` that hold task files: "" (the root) plus the status folders, the former one first so a current copy wins. */
   private folders(): string[] {
-    return this.byStatus ? ["", ...STATUS_FOLDERS] : [""];
+    return this.byStatus ? ["", LEGACY_STATUS_FOLDER, ...STATUS_FOLDERS] : [""];
   }
 
   private async list(fs: Fs, path: string): Promise<string[]> {
@@ -65,18 +65,19 @@ export class FsAdapter implements StorageAdapter {
     this.files.clear();
     this.outdated = false;
     const tasks: Task[] = [];
+    const misplaced: { task: Task; rel: string }[] = [];
     for (const folder of this.folders()) {
       for (const { name, task, outdated } of await this.read(fs, this.path(folder))) {
-        this.files.set(task.id, folder ? `${folder}/${name}` : name);
+        const rel = folder ? `${folder}/${name}` : name;
+        this.files.set(task.id, rel);
         tasks.push(task);
+        if (folder === "" || folder === LEGACY_STATUS_FOLDER) misplaced.push({ task, rel });
         this.outdated ||= outdated;
       }
     }
     if (this.byStatus) {
-      // One-time migration: a file lying directly in the items folder goes to its status folder.
-      for (const task of tasks) {
-        const rel = this.files.get(task.id);
-        if (!rel || rel.includes("/")) continue;
+      // Migration: a file lying directly in the items folder or in the former On Hold folder goes to its status folder.
+      for (const { task, rel } of misplaced) {
         try {
           await this.moveToStatusFolder(fs, task, rel);
         } catch {
@@ -134,7 +135,8 @@ export class FsAdapter implements StorageAdapter {
     const inTarget = new Set((await this.list(fs, this.path(folder))).map((n) => n.toLowerCase()));
     const target = `${folder}/${inTarget.has(name.toLowerCase()) ? uniqueFileName(name, taken) : name}`;
     await fs.rename(`${this.dir}/${rel}`, `${this.dir}/${target}`);
-    this.files.set(task.id, target);
+    // Another file with the same id (e.g. a sync conflict) may be the one in use.
+    if (this.files.get(task.id) === rel) this.files.set(task.id, target);
   }
 
   async save(task: Task): Promise<void> {

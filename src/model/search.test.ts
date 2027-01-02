@@ -32,7 +32,7 @@ describe("searchTasks", () => {
   });
 
   it("lists all tasks for an empty query, not-done first, latest change first", () => {
-    const tasks = [make("done", { status: "done", updated: "2026-12-09T10:00:00" }), make("old"), make("new", { status: "on-hold", updated: "2026-12-05T10:00:00" })];
+    const tasks = [make("done", { status: "done", updated: "2026-12-09T10:00:00" }), make("old"), make("new", { status: "in-progress", updated: "2026-12-05T10:00:00" })];
     expect(titles(tasks, " ")).toEqual(["new", "old", "done"]);
   });
 });

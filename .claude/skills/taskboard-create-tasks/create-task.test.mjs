@@ -67,6 +67,17 @@ describe("create-task.mjs", () => {
     expect(parseTask(read(p)).id).toBe("t-20261230-2000");
   });
 
+  it("has no status on-hold, but still avoids ids in its former folder", () => {
+    const r = root();
+    expect(() => createTaskFile({ root: r, title: "x", status: "on-hold" })).toThrow(/must be one of open, in-progress, done/);
+    mkdirSync(join(r, "Tasks/Items/On Hold"), { recursive: true });
+    writeFileSync(join(r, "Tasks/Items/On Hold/t-20261230-8000.md"), "");
+    const random = vi.spyOn(Math, "random").mockReturnValueOnce(0.5).mockReturnValueOnce(0.25);
+    const p = createTaskFile({ root: r, title: "Same", now: new Date(2026, 11, 30) });
+    random.mockRestore();
+    expect(basename(p)).toBe("t-20261230-4000.md");
+  });
+
   it("routes tasks for another vault to the outbox", () => {
     const r = root();
     const p = createTaskFile({ root: r, title: "Elsewhere", vault: "private", ownVault: "work" });

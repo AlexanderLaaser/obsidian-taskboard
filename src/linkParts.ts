@@ -7,7 +7,7 @@ import type { TaskStore } from "./store";
 
 const PRIO_ICON: Record<Task["priority"], string> = { high: "⏫", medium: "🔼", low: "🔽" };
 
-const ICON: Record<Status, string> = { open: "", "in-progress": "loader-circle", "on-hold": "pause", done: "check" };
+const ICON: Record<Status, string> = { open: "", "in-progress": "loader-circle", done: "check" };
 
 /** Lets the user choose a status, in a menu below `el`. */
 export function showStatusMenu(store: TaskStore, id: string, status: Status, el: HTMLElement): void {

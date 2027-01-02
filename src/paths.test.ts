@@ -3,9 +3,9 @@ import { STATUS_FOLDERS, cleanDirName, externalLocation, itemsFolder, migrateLoc
 
 describe("status folders", () => {
   it("names one subfolder per status", () => {
-    expect(STATUS_FOLDERS).toEqual(["Open", "In Progress", "On Hold", "Done"]);
+    expect(STATUS_FOLDERS).toEqual(["Open", "In Progress", "Done"]);
     expect(statusFolder("in-progress")).toBe("In Progress");
-    expect(statusFolderPath("raw/x", "on-hold")).toBe("raw/x/Tasks/Items/On Hold");
+    expect(statusFolderPath("raw/x", "in-progress")).toBe("raw/x/Tasks/Items/In Progress");
   });
 
   it("numbers colliding file names, ignoring case", () => {

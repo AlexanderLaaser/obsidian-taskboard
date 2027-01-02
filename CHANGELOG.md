@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Heads-up:** the status On Hold is gone; the statuses are Open, In Progress and Done. Existing On Hold tasks become open on the next load, in all configured vaults: they keep their date and content, and their files move from `On Hold` to `Open`. The empty `On Hold` folder stays; you can delete it.
+- Board: the columns are Backlog, Open, In Progress and Done. Backlog holds the open tasks without a due date, Open those with one. Dropping a task on Backlog clears its date; dropping or creating one in Open plans it for today unless it has a date.
+- Claude Code skill: `on-hold` is no longer a status; update your copy if you installed it.
 - Planner: the weekly view shows its days like the monthly view, with a row of weekday names above the columns and only the day number in each cell. On phones and in narrow panes, where the days are stacked, both views show weekday and day number in each day ("Mon 28").
 - Home, Planner and Board: cards show their status as a stripe on the left edge, in the colour of the status pill, instead of a coloured background. Overdue cards stay red all over, without a stripe, and now also keep their red on hover in every theme.
 - iPhone: while the board is open, the **+** in Obsidian's bottom bar creates a task, so the board's own + is hidden there. In other tabs it works as usual.
