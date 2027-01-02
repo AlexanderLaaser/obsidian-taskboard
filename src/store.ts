@@ -227,7 +227,7 @@ export class TaskStore {
       targetEndTime: source.targetEndTime,
       source: source.source,
     });
-    if (source.notes !== "") this.update(copy.id, { notes: source.notes });
+    if (source.notes !== "") this.update(copy.id, { notes: source.notes, status: source.status });
     return this.tasks.get(copy.id);
   }
 
@@ -240,6 +240,9 @@ export class TaskStore {
     // A task that changes vault leaves its old project behind, unless a new one is given.
     if (patch.vault !== undefined && patch.vault !== current.vault && patch.project === undefined) next.project = "";
     if (next.project !== current.project) next.projectLines = projectLine(next.project);
+    // Writing notes starts an open task, unless the same change chooses a status.
+    const notes = next.notes.trim();
+    if (current.status === "open" && patch.status === undefined && notes !== "" && notes !== current.notes.trim()) next.status = "in-progress";
     next.extra = withTitleAlias(next.extra, next.title, current.title);
     this.tasks.set(id, next);
 

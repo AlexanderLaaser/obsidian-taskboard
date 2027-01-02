@@ -6,7 +6,7 @@
   --tb-alert: var(--color-red-rgb);
   --tb-in-progress: 217, 108, 70; /* terracotta, the one status colour not taken from the theme */
   --tb-done: var(--color-green-rgb);
-  /* Shared by the status pill and the stripe of its card, so both have the same colour. */
+  /* The stripe of a card. */
   --tb-open-fill: rgba(var(--tb-open), 0.35);
   --tb-in-progress-fill: rgba(var(--tb-in-progress), 0.8);
   --tb-done-fill: rgba(var(--tb-done), 0.35);
@@ -1045,9 +1045,6 @@
 .tb-item.is-compact .tb-title { font-size: var(--font-ui-small); }
 /* The days are narrow: less padding on the card and in its status pill. */
 .tb-day .tb-item:not(.is-compact) .tb-body { padding-inline: var(--size-4-2); }
-.tb-day .tb-ht-pillwrap { max-width: 100%; }
-.tb-board .tb-day .tb-ht-pill { max-width: 100%; padding: 0 5px 0 19px; }
-.tb-day .tb-ht-pillwrap > span:first-child { left: 4px; }
 
 .tb-day .tb-item .tb-title {
   font-size: var(--font-ui-small);
@@ -1314,36 +1311,6 @@
   gap: var(--size-4-2);
 }
 
-.tb-ht-pillwrap { position: relative; display: inline-flex; align-items: center; }
-.tb-ht-pillwrap > span:first-child { position: absolute; left: 7px; display: flex; pointer-events: none; z-index: 1; }
-.tb-ht-pillwrap .svg-icon { width: 13px; height: 13px; }
-/* The status colour would be hard to see on its own fill. */
-.tb-ht-pillwrap { color: var(--text-normal); }
-
-.tb-board .tb-ht-pill {
-  height: 24px;
-  width: auto;
-  padding: 0 var(--size-4-3) 0 24px;
-  border: none;
-  border-radius: 999px;
-  box-shadow: none;
-  font-size: var(--font-ui-smaller);
-  font-weight: 500;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-}
-
-.tb-ht-pill[data-status="open"] { background: var(--tb-open-fill); color: var(--text-normal); }
-.tb-ht-pill[data-status="in-progress"] { background: var(--tb-in-progress-fill); color: var(--text-normal); }
-.tb-ht-pill[data-status="done"] { background: var(--tb-done-fill); color: var(--text-normal); }
-/* The light grey text of dark themes is too weak on the bright orange. */
-.theme-dark .tb-column.status-in-progress .tb-column-head,
-.theme-dark .tb-modal .tb-pill[data-status="in-progress"],
-.theme-dark .tb-ht-pillwrap[data-status="in-progress"],
-.theme-dark .tb-ht-pill[data-status="in-progress"] { color: #fff; }
-
-/* The move buttons float over the top right corner, so text fields can use the full row width. */
 .tb-ht-actions {
   position: absolute;
   top: var(--size-4-3);
@@ -1358,21 +1325,6 @@
 }
 
 /* The timer is the first element of the row, always visible; without it the title starts at the left edge. */
-.tb-ht-timer {
-  flex: none;
-  min-width: 36px;
-}
-.tb-ht-timer .tb-timer { flex-direction: column; align-items: center; gap: 2px; font-size: var(--font-ui-xsmall); }
-.tb-ht-timer .tb-timer-btn {
-  width: 32px;
-  height: 32px;
-  background: var(--background-modifier-hover);
-  color: var(--text-muted);
-}
-.tb-ht-timer .tb-timer-btn:hover { background: var(--background-modifier-active-hover); color: var(--text-normal); }
-.tb-ht-timer .tb-timer-btn .svg-icon { width: 16px; height: 16px; }
-.tb-ht-timer .tb-timer.is-running { color: var(--text-accent); }
-.tb-ht-timer .tb-timer.is-running .tb-timer-btn { background: var(--interactive-accent); color: var(--text-on-accent); }
 /* Only rows with move buttons reserve room for them. */
 .tb-ht.has-actions .tb-ht-title { padding-right: 120px; }
 
@@ -1550,8 +1502,23 @@
 .tb-link-check .svg-icon { width: 0.75em; height: 0.75em; stroke-width: 3; }
 .tb-link-check:hover { background: rgba(var(--tb-color), 0.2); }
 .tb-link-check[data-status="in-progress"] { --tb-color: var(--tb-in-progress); }
+/* A filled dot, not a spinner: nothing is loading. */
+.tb-link-check[data-status="in-progress"]::before { content: ""; width: 50%; height: 50%; border-radius: 50%; background: rgb(var(--tb-color)); }
 .tb-link-check[data-status="done"] { --tb-color: var(--tb-done); background: rgb(var(--tb-color)); color: var(--background-primary); }
 .tb-link-check[data-status="done"]:hover { background: rgba(var(--tb-color), 0.8); }
+/* The same circle as the leading control of a card. */
+.tb-board button.tb-check { flex: none; position: relative; width: 18px; height: 18px; margin: 0; padding: 0; background: none; box-shadow: none; }
+.tb-board button.tb-check:hover { background: rgba(var(--tb-color), 0.2); }
+.tb-board button.tb-check[data-status="done"] { background: rgb(var(--tb-color)); }
+.tb-check .svg-icon { width: 12px; height: 12px; }
+.tb-check::after { content: ""; position: absolute; inset: -8px; }
+.tb-item > .tb-check { margin: var(--size-4-2) 0 0 var(--size-4-3); }
+.tb-item > .tb-check + .tb-body { padding-inline-start: var(--size-4-2); }
+.tb-day .tb-item > .tb-check { margin-left: var(--size-4-2); }
+.tb-day .tb-item > .tb-check + .tb-body { padding-inline-start: 5px; }
+.tb-ht > .tb-check { margin-top: 2px; }
+/* Narrow planner columns: the meta data runs under the circle and keeps the full width. */
+.tb-day .tb-item .tb-tags { margin-inline-start: -23px; max-width: calc(100% + 23px); }
 /* List items that start with a task link: the round check replaces the bullet. */
 .tb-task-line .list-bullet,
 .tb-task-item > .list-bullet { display: none; }

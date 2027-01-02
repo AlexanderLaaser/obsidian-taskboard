@@ -5,10 +5,10 @@
   import { toKey } from "../model/dates";
   import { isOverdue } from "../model/home";
   import { timeOn } from "../model/range";
-  import { PRIORITY_LABEL, STATUS_LABEL, type Task } from "../model/task";
+  import { PRIORITY_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon, PRIORITY_ICON } from "./icons";
-  import StatusPill from "./StatusPill.svelte";
+  import StatusCircle from "./StatusCircle.svelte";
   import Timer from "./Timer.svelte";
   import { showTaskMenu } from "./taskMenu";
 
@@ -18,7 +18,6 @@
     onopen,
     pending = false,
     compact = false,
-    showStatus = true,
     day,
   }: {
     task: Task;
@@ -26,8 +25,6 @@
     onopen: (id: string) => void;
     pending?: boolean;
     compact?: boolean;
-    /** Off on the board: there the column shows the status, and dragging or the context menu changes it. */
-    showStatus?: boolean;
     /** The planner day the card is on; a task over several days shows its time only on the first and last one. */
     day?: string;
   } = $props();
@@ -41,6 +38,7 @@
 </script>
 
 <div class="tb-item status-{task.status}" class:is-compact={compact} class:is-overdue={overdue} title={overdue ? "Overdue" : undefined}>
+  <StatusCircle {task} {store} />
   <div
     class="tb-body"
     role="button"
@@ -54,9 +52,8 @@
       }
     }}
   >
-    <div class="tb-title">{#if time}<span class="tb-at">{time}</span>{/if}{task.title}{#if !showStatus}<span class="tb-sr-only">, status: {STATUS_LABEL[task.status]}</span>{/if}</div>
+    <div class="tb-title">{#if time}<span class="tb-at">{time}</span>{/if}{task.title}</div>
     <div class="tb-tags">
-      {#if showStatus}<StatusPill {task} {store} />{/if}
       {#if features.category && task.project}{#key task.project}<span class="tb-project-wrap" use:project></span>{/key}{/if}
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
       {#if features.timeTracking}<Timer {task} {store} control={false} />{/if}

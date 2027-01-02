@@ -8,7 +8,7 @@ import type { TaskStore } from "./store";
 
 const PRIO_ICON: Record<Task["priority"], string> = { high: "⏫", medium: "🔼", low: "🔽" };
 
-const ICON: Record<Status, string> = { open: "", "in-progress": "loader-circle", done: "check" };
+const ICON: Record<Status, string> = { open: "", "in-progress": "", done: "check" };
 
 /** Lets the user choose a status, in a menu below `el`. */
 export function showStatusMenu(store: TaskStore, id: string, status: Status, el: HTMLElement): void {
@@ -18,13 +18,18 @@ export function showStatusMenu(store: TaskStore, id: string, status: Status, el:
   menu.showAtPosition({ x: left, y: bottom }, el.ownerDocument);
 }
 
-/** The round status icon in front of a task link: a click offers every status. */
+/** The round status icon in front of a task link: a click ticks off or reopens, a right-click offers every status. */
 export function createCheck(store: TaskStore, id: string, status: Status): HTMLElement {
   const check = createSpan({ cls: "tb-link-check" });
   check.dataset.status = status;
-  check.title = `Status: ${STATUS_LABEL[status]} – click to change`;
+  check.title = `Status: ${STATUS_LABEL[status]} – click to ${status === "done" ? "reopen" : "mark as done"}`;
   if (ICON[status]) setIcon(check, ICON[status]);
   check.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    store.update(id, { status: status === "done" ? "open" : "done" });
+  });
+  check.addEventListener("contextmenu", (event) => {
     event.preventDefault();
     event.stopPropagation();
     showStatusMenu(store, id, status, check);

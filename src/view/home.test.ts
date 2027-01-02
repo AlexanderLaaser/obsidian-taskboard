@@ -44,15 +44,17 @@ const row = (timeTracking: boolean, status: (typeof STATUSES)[number]) => {
 };
 
 describe("Status control", () => {
-  it("is only the pill on Home, with and without time tracking", () => {
+  it("is one circle in front of the title on Home, with and without time tracking", () => {
     for (const status of STATUSES) {
-      expect(row(false, status).match(/tb-ht-pillwrap/g)).toHaveLength(1);
-      expect(row(false, status)).not.toMatch(/tb-link-check|tb-timer-btn/);
+      const body = row(false, status);
+      expect(body.match(/tb-check/g)).toHaveLength(1);
+      expect(body.indexOf("tb-check")).toBeLessThan(body.indexOf("tb-ht-title"));
+      expect(body).not.toMatch(/<select|tb-timer-btn/);
     }
     expect(row(true, "open")).toContain("tb-timer-btn");
   });
 
-  it("opens a menu with every status from the icon, without the click reaching the row", () => {
+  it("ticks off and reopens on click and offers every status on right-click, without reaching the row", () => {
     const listeners: Record<string, (e: unknown) => void> = {};
     vi.stubGlobal("createSpan", () => ({ dataset: {}, addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] = f), getBoundingClientRect: () => ({ left: 1, bottom: 2 }) }));
     const store = storeWith(false);
@@ -60,7 +62,12 @@ describe("Status control", () => {
     const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
     listeners.click(event);
     expect(event.stopPropagation).toHaveBeenCalled();
-    expect(store.update).not.toHaveBeenCalled();
+    expect(store.update).toHaveBeenCalledWith("id", { status: "done" });
+    createCheck(store, "id", "done");
+    listeners.click(event);
+    expect(store.update).toHaveBeenLastCalledWith("id", { status: "open" });
+    createCheck(store, "id", "open");
+    listeners.contextmenu(event);
     expect(menu.items.map((i) => i.title)).toEqual(["Open", "In Progress", "Done"]);
     menu.items[1].click();
     expect(store.update).toHaveBeenCalledWith("id", { status: "in-progress" });
@@ -137,10 +144,10 @@ describe("Planner cards", () => {
   const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "in-progress" as const, project: "Customer" };
   const day = (store: TaskStore) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store, onopen: () => {}, oncreate: () => {}, pendingIds: new Set() });
 
-  it("have the status pill in the week and in the month", () => {
+  it("have the status circle in the week and in the month", () => {
     for (const compact of [false, true]) {
       const body = html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact });
-      expect(body).toContain("tb-ht-pillwrap");
+      expect(body).toContain("tb-check");
       expect(body).not.toContain("tb-status-bar");
     }
   });
@@ -151,16 +158,14 @@ describe("Planner cards", () => {
     expect(day(off)).not.toContain("tb-project-wrap");
   });
 
-  it("show the status as text for screen readers where the control is off (board)", () => {
-    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {}, showStatus: false });
-    expect(card).not.toContain("tb-ht-pillwrap");
-    expect(card).toMatch(/tb-sr-only">, status: In progress</i);
+  it("name the status on the circle, for screen readers too", () => {
+    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {} });
+    expect(card).toContain('aria-label="Status: In Progress – click to mark as done"');
   });
 
-  it("show the status pill in the backlog, but no vault", () => {
+  it("show the status circle in the backlog, but no vault", () => {
     const card = html(TaskCard, { task, store: { ...storeWith(false), showVault: () => true } as unknown as TaskStore, onopen: () => {} });
-    expect(card).toContain("tb-ht-pillwrap");
-    expect(card).not.toContain("tb-sr-only");
+    expect(card).toContain("tb-check");
     expect(card).not.toContain("tb-vault");
   });
 });

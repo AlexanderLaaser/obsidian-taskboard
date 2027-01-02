@@ -8,7 +8,7 @@
   import { PRIORITY_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon, PRIORITY_ICON } from "./icons";
-  import StatusPill from "./StatusPill.svelte";
+  import StatusCircle from "./StatusCircle.svelte";
   import Timer from "./Timer.svelte";
   import { mountNotesEditor, type NotesEditor } from "./notesEditor";
   import { showTaskMenu } from "./taskMenu";
@@ -145,9 +145,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="tb-ht status-{task.status}" class:is-overdue={isOverdue(task, toKey(new Date()))} class:has-actions={!!action || !!postpone} oncontextmenu={(e) => showTaskMenu(task, e)}>
-  {#if features.timeTracking && canTrack}
-    <div class="tb-ht-timer"><Timer {task} {store} /></div>
-  {/if}
+  <StatusCircle {task} {store} />
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
@@ -155,7 +153,7 @@
     </div>
 
     <div class="tb-ht-meta">
-      <StatusPill {task} {store} />
+      {#if features.timeTracking && canTrack}<Timer {task} {store} />{/if}
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
       {#if features.category && task.project}{#key task.project}<span class="tb-project-wrap" use:project></span>{/key}{/if}
       {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}

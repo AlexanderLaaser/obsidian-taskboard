@@ -274,7 +274,11 @@ export class TaskModal extends Modal {
     });
     // Today's heading is only shown: draft and file get it with the first edit of the notes.
     const entry = existing && existing.status !== "done" ? addDayEntry(this.draft.notes, dateKey(new Date())) : null;
-    this.editor = mountNotesEditor(this.app, notesEl, entry?.notes ?? this.draft.notes, (value) => this.set({ notes: value }));
+    this.editor = mountNotesEditor(this.app, notesEl, entry?.notes ?? this.draft.notes, (value) => {
+      // The store starts the task; the select only has to show it.
+      if (status.value === "open" && value.trim() !== "") status.value = status.dataset.status = "in-progress";
+      this.set({ notes: value });
+    });
     if (entry) this.editor.setCursor(entry.line);
 
     if (this.id) {

@@ -91,7 +91,7 @@
             }}
             ondrop={(e) => dropOnItem(e, column, task)}
           >
-            <TaskCard {task} {store} {onopen} showStatus={false} pending={pendingIds.has(task.id)} />
+            <TaskCard {task} {store} {onopen} pending={pendingIds.has(task.id)} />
           </li>
         {/each}
         {#if projects.size > 0 && columns[column].length === 0}

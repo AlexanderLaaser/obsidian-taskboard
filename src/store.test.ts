@@ -562,3 +562,23 @@ describe("ids and titles", () => {
     expect(mem(backend.local).get(old.id)?.extra).toEqual(['aliases:\n  - "Mine"\n  - "New"']);
   });
 });
+
+describe("writing notes", () => {
+  it("starts an open task, but never changes a done one or overrides a chosen status", () => {
+    const { store } = setup();
+    const status = (id: string) => store.get(id)!.status;
+    const open = store.create({ title: "a" });
+    store.update(open.id, { notes: "  " });
+    expect(status(open.id)).toBe("open");
+    store.update(open.id, { notes: "started" });
+    expect(status(open.id)).toBe("in-progress");
+    store.update(open.id, { status: "done" });
+    store.update(open.id, { notes: "more" });
+    expect(status(open.id)).toBe("done");
+    store.update(open.id, { status: "open" });
+    expect(status(open.id)).toBe("open");
+    expect(status(store.duplicate(open.id)!.id)).toBe("open");
+    store.update(open.id, { notes: "again", status: "open" });
+    expect(status(open.id)).toBe("open");
+  });
+});
