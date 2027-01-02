@@ -4,6 +4,7 @@
 
 - **Heads-up (format change):** **Project** replaces Related: a task has at most one, a plain name or a link to a note. It is stored as `project`. Existing files are not migrated: without that property, the first entry of `related` (or the older `category`) is shown as the project. Changing or removing the project writes `project` and leaves the old lines as they are. The setting that switched Related off now switches Project off.
 - A project is shown as a small `#` in the accent colour and its name in muted text, instead of a purple pill. Long names are cut off; the tooltip has the full one.
+- Priority on the cards has larger, clearer icons: double arrow up (high), equals sign (medium), arrow down (low).
 - Quick add: `#Word`, `#"Two words"` and `#[[Note]]` set the project. Only the first one in a line counts, like with `!priority`.
 - Project filter: a button next to the search limits Home, Planner and Board to one or more projects, with search, favourites and the number of tasks that are not done. New tasks get the project while exactly one is chosen.
 - Claude Code skill: `--project` (once) replaces `--related`; update your copy if you installed it.

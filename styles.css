@@ -308,7 +308,8 @@
 }
 
 /* Priority is quiet text; only high stands out. */
-.tb-tag.tb-priority { padding: 0; border: 0; background: none; }
+.tb-tag.tb-priority { padding: 0; border: 0; background: none; font-size: var(--font-ui-small); }
+.tb-tag.tb-priority .svg-icon { width: 16px; height: 16px; }
 .tb-tag.tb-priority.priority-high { color: var(--text-normal); font-weight: var(--font-medium); }
 .tb-priority.priority-high .svg-icon { color: rgb(var(--tb-alert)); }
 
@@ -1463,11 +1464,11 @@
   gap: 2px;
   min-width: 0;
   max-width: 100%;
-  font-size: var(--font-ui-smaller);
+  font-size: var(--font-ui-small);
   color: var(--text-muted);
 }
 .tb-project > span:has(> .svg-icon) { display: flex; flex: none; }
-.tb-project .svg-icon { width: 12px; height: 12px; color: var(--text-accent); }
+.tb-project .svg-icon { width: 16px; height: 16px; color: var(--text-accent); }
 .tb-project > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-board button.tb-project-link,
 .tb-link-label button.tb-project-link,

@@ -118,7 +118,7 @@ export class TaskModal extends Modal {
     });
 
     // Priority
-    const priority = row("signal", "Priority", features.priority).createEl("select", { cls: "tb-pill is-plain" });
+    const priority = row("chevrons-up", "Priority", features.priority).createEl("select", { cls: "tb-pill is-plain" });
     for (const p of PRIORITIES) priority.createEl("option", { value: p, text: PRIORITY_LABEL[p] });
     priority.value = this.draft.priority;
     priority.dataset.priority = this.draft.priority;
