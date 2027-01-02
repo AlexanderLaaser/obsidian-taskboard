@@ -24,7 +24,8 @@ function drag(edge: "start" | "end", due: object) {
     }
     removeEventListener(...args: Parameters<EventTarget["removeEventListener"]>) {
       active.delete(args[1]);
-      super.removeEventListener(...args);
+      // Node 22 ignores a boolean `capture` here and would keep the listener; browsers do not.
+      super.removeEventListener(args[0], args[1], { capture: args[2] === true });
     }
     elementFromPoint = (x: number) => cells[x] ?? null;
   })();
