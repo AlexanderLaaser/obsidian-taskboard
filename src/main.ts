@@ -12,6 +12,7 @@ import { TaskStore } from "./store";
 import { RestoreModal } from "./view/RestoreModal";
 import { SearchModal } from "./view/SearchModal";
 import { TaskModal } from "./view/TaskModal";
+import { redirectPhonePlus } from "./phonePlus";
 import { TaskView, VIEW_TYPE_TASK } from "./view/TaskView";
 
 export default class TaskPlugin extends Plugin {
@@ -42,21 +43,25 @@ export default class TaskPlugin extends Plugin {
     this.addCommand({
       id: "open-board",
       name: "Open board",
+      icon: "list-checks",
       callback: () => this.activateView(),
     });
     this.addCommand({
       id: "new-task",
       name: "New task",
+      icon: "circle-plus",
       callback: () => new TaskModal(this.app, this.store, null).open(),
     });
     this.addCommand({
       id: "search-tasks",
       name: "Search tasks",
+      icon: "text-search",
       callback: () => new SearchModal(this.app, this.store).open(),
     });
     this.addCommand({
       id: "restore-deleted-task",
       name: "Restore deleted task",
+      icon: "archive-restore",
       callback: async () => {
         const deleted = await this.store.deleted();
         if (deleted.length === 0) new Notice("Taskboard: there are no deleted tasks.");
@@ -66,9 +71,11 @@ export default class TaskPlugin extends Plugin {
     this.addCommand({
       id: "create-task-from-selection",
       name: "Create task from selection",
+      icon: "list-plus",
       editorCallback: (editor, view) => void createTaskFromEditor(this, editor, view.file),
     });
     registerTaskLinks(this);
+    redirectPhonePlus(this);
     this.registerEditorExtension(taskLinkExtension(this));
     this.addSettingTab(new TaskSettingTab(this.app, this));
     this.reminders = new ReminderService(this);

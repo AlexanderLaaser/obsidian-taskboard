@@ -152,6 +152,22 @@
 
 .tb-tabs .tb-tabs-new:hover { background: var(--interactive-accent-hover); }
 
+/* Phones: Obsidian gives every button a height of 44px and full rounding, so the icon buttons would be ovals. */
+.is-phone .tb-board .tb-tabs button.tb-tabs-side,
+.is-phone .tb-board .tb-tabs button.tb-tabs-search,
+.is-phone .tb-board .tb-tabs button.tb-tabs-new,
+.is-phone .tb-board .tb-plan-backlog-toggle { flex: none; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+/* Icon only; the text stays as the accessible name. */
+.is-phone .tb-board .tb-plan-backlog-toggle { gap: 0; font-size: 0; }
+.is-phone .tb-board .tb-seg button { height: 34px; }
+.is-phone .tb-plan-toolbar .tb-seg button { padding-inline: var(--size-4-2); }
+.is-phone .tb-plan-toolbar .tb-seg button > span,
+.is-phone .tb-nav button > span { display: none; }
+.is-phone .tb-nav { margin-left: auto; }
+.is-phone .tb-board .tb-nav button { min-width: 40px; height: 40px; padding-inline: var(--size-4-2); justify-content: center; }
+/* Obsidian's own + creates the tasks there (phonePlus.ts). */
+.tb-phone-plus .tb-board .tb-tabs button.tb-tabs-new { display: none; }
+
 /* Segmented control: one group, the active part is raised. */
 .tb-seg {
   display: flex;
