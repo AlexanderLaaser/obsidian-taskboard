@@ -9,6 +9,8 @@
   let { store, onopen, oncreate, onsearch }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void; onsearch: () => void } = $props();
   let tab: "home" | "plan" | "board" = $state("home");
   let sideOpen = $state(false);
+  /** Also called by the phone's own + button (phonePlus.ts). */
+  export const newTask = () => oncreate(newTaskInit(tab));
   const sideLabel = $derived(sideOpen ? "Hide side panel" : "Show side panel");
 </script>
 
@@ -23,7 +25,7 @@
       <button class="tb-tabs-side" class:is-active={sideOpen} title={sideLabel} aria-label={sideLabel} aria-expanded={sideOpen} onclick={() => (sideOpen = !sideOpen)}><span use:icon={"panel-right"}></span></button>
     {/if}
     <button class="tb-tabs-search" title="Search tasks" aria-label="Search tasks" onclick={onsearch}><span use:icon={"search"}></span></button>
-    <button class="tb-tabs-new" title="New task" aria-label="New task" onclick={() => oncreate(newTaskInit(tab))}><span use:icon={"plus"}></span></button>
+    <button class="tb-tabs-new" title="New task" aria-label="New task" onclick={newTask}><span use:icon={"plus"}></span></button>
   </nav>
 
   <div class="tb-board-body">
