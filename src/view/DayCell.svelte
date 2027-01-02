@@ -13,7 +13,6 @@
     oncreate,
     pendingIds,
     compact = false,
-    showWeekday = false,
     muted = false,
     today = false,
   }: {
@@ -24,7 +23,6 @@
     oncreate: (init: NewTaskInit) => void;
     pendingIds: Set<string>;
     compact?: boolean;
-    showWeekday?: boolean;
     muted?: boolean;
     today?: boolean;
   } = $props();
@@ -32,11 +30,6 @@
   let over = $state(false);
 
   const key = $derived(toKey(date));
-  const label = $derived(
-    showWeekday
-      ? date.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "2-digit" })
-      : String(date.getDate()),
-  );
 
   function drop(event: DragEvent) {
     event.preventDefault();
@@ -63,7 +56,7 @@
   ondrop={drop}
 >
   <div class="tb-day-head">
-    <span class="tb-day-label">{label}</span>
+    <span class="tb-day-label"><span class="tb-day-weekday">{date.toLocaleDateString("en-GB", { weekday: "short" })}</span> {date.getDate()}</span>
     <button class="clickable-icon tb-day-add" title="Add task for this day" aria-label="Add task" onclick={() => oncreate({ targetDate: key })}>+</button>
   </div>
 

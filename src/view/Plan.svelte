@@ -69,26 +69,25 @@
 
   <div class="tb-plan-layout">
     <div class="tb-plan-main">
-      {#if mode === "week"}
-        <div class="tb-week" style="--tb-cols: {prefs.weekends ? 7 : 5}">
-          {#each visible(days) as day (toKey(day))}
-            <DayCell
-              date={day}
-              tasks={byDay.get(toKey(day)) ?? []}
-              {store}
-              {onopen}
-              {oncreate}
-              {pendingIds}
-              showWeekday
-              today={isSameDay(day, today)}
-            />
-          {/each}
+      <div class="tb-month" class:is-week={mode === "week"} style="--tb-cols: {prefs.weekends ? 7 : 5}">
+        <div class="tb-month-head">
+          {#each weekdayNames as name (name)}<span>{name}</span>{/each}
         </div>
-      {:else}
-        <div class="tb-month" style="--tb-cols: {prefs.weekends ? 7 : 5}">
-          <div class="tb-month-head">
-            {#each weekdayNames as name (name)}<span>{name}</span>{/each}
+        {#if mode === "week"}
+          <div class="tb-week">
+            {#each visible(days) as day (toKey(day))}
+              <DayCell
+                date={day}
+                tasks={byDay.get(toKey(day)) ?? []}
+                {store}
+                {onopen}
+                {oncreate}
+                {pendingIds}
+                today={isSameDay(day, today)}
+              />
+            {/each}
           </div>
+        {:else}
           {#each grid as week (toKey(week[0]))}
             <div class="tb-month-row" class:is-current={inAnchorWeek(week)}>
               {#each visible(week) as day (toKey(day))}
@@ -106,8 +105,8 @@
               {/each}
             </div>
           {/each}
-        </div>
-      {/if}
+        {/if}
+      </div>
     </div>
     {#if showBacklog}
       <aside class="tb-plan-side"><Backlog {store} {onopen} /></aside>

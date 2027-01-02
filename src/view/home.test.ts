@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { render } from "svelte/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCheck } from "../linkParts";
@@ -8,6 +9,7 @@ import { newTaskInit } from "./dnd";
 import DayCell from "./DayCell.svelte";
 import Home from "./Home.svelte";
 import HomeTask from "./HomeTask.svelte";
+import Plan from "./Plan.svelte";
 import TaskBoard from "./TaskBoard.svelte";
 import TaskCard from "./TaskCard.svelte";
 
@@ -150,5 +152,38 @@ describe("Planner cards", () => {
     expect(card).toContain("tb-ht-pillwrap");
     expect(card).not.toContain("tb-sr-only");
     expect(card).not.toContain("tb-vault");
+  });
+});
+
+describe("Planner days", () => {
+  const store = { ...storeWith(false), scheduledByDay: () => new Map(), isPending: () => false, subscribe: () => () => {} } as unknown as TaskStore;
+  const css = readFileSync("styles.css", "utf8");
+  const narrow = css.match(/@container \(max-width: 760px\) \{\n  \.tb-week .*?\n\}/s)![0];
+
+  it("have one row of weekday names above the seven cells of the week", () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 30, 12) });
+    const body = html(Plan, { store, onopen: () => {}, oncreate: () => {} });
+    vi.useRealTimers();
+    expect(body.match(/tb-month-head/g)).toHaveLength(1);
+    const head = body.slice(body.indexOf("tb-month-head"), body.indexOf('class="tb-week"'));
+    expect([...head.matchAll(/<span>(\w+)<\/span>/g)].map((m) => m[1])).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+    expect(body.match(/class="tb-day-head"/g)).toHaveLength(7);
+    expect(body.match(/class="tb-day [^"]*is-today/g)).toHaveLength(1);
+    expect(body).not.toContain("is-compact");
+  });
+
+  it("show weekday and day number the same way in week and month, with the full date as name", () => {
+    for (const compact of [false, true]) {
+      const body = html(DayCell, { date: new Date(2026, 11, 28), tasks: [], store, onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact });
+      expect(body).toContain('<span class="tb-day-label"><span class="tb-day-weekday">Mon</span> 28</span>');
+      expect(body).toMatch(/aria-label="Monday,? 28 December 2026"/);
+      expect(body).toContain("tb-day-add");
+    }
+  });
+
+  it("swap the row of names for the weekday in the cell in narrow panes", () => {
+    expect(css.replace(narrow, "")).toContain(".tb-day-weekday { display: none; }");
+    expect(narrow).toContain(".tb-month-head { display: none; }");
+    expect(narrow).toContain(".tb-day-weekday { display: inline; }");
   });
 });

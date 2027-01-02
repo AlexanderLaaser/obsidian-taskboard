@@ -714,7 +714,7 @@
   display: grid;
   grid-template-columns: repeat(var(--tb-cols, 7), minmax(0, 1fr));
   gap: var(--size-4-2);
-  min-height: 100%;
+  flex: 1 0 auto;
 }
 
 .tb-month {
@@ -736,6 +736,9 @@
   font-size: var(--font-ui-smaller);
   text-align: center;
 }
+
+/* Same gap as the week's cells, so the names stay above their columns. */
+.tb-month.is-week .tb-month-head { gap: var(--size-4-2); }
 
 .tb-month-row {
   flex: 1 0 auto;
@@ -781,6 +784,9 @@
   color: var(--text-muted);
 }
 
+/* Shown only where the days are stacked and the row of weekday names is hidden. */
+.tb-day-weekday { display: none; }
+
 .tb-day.is-today .tb-day-label {
   padding: 1px var(--size-4-2);
   border-radius: 999px;
@@ -820,11 +826,12 @@
 
 /* Narrow panes and phones: stack the days; the plan scrolls instead of fitting the height. */
 @container (max-width: 760px) {
-  .tb-week { grid-template-columns: 1fr; height: auto; }
+  .tb-week { grid-template-columns: minmax(0, 1fr); height: auto; }
   .tb-month { height: auto; }
   .tb-month-head { display: none; }
+  .tb-day-weekday { display: inline; }
   .tb-month-head,
-  .tb-month-row { grid-template-columns: 1fr; flex: none; }
+  .tb-month-row { grid-template-columns: minmax(0, 1fr); flex: none; }
   .tb-day.is-muted { display: none; }
   .tb-day-list { gap: var(--size-4-2); }
 }
