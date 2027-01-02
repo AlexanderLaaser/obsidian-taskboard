@@ -2,7 +2,7 @@
   import { toKey } from "../model/dates";
   import type { Task } from "../model/task";
   import type { TaskStore } from "../store";
-  import { droppedId, endDrag, startDrag, type NewTaskInit } from "./dnd";
+  import { dropOnDay, endDrag, startDrag, type NewTaskInit } from "./dnd";
   import TaskCard from "./TaskCard.svelte";
 
   let {
@@ -34,8 +34,7 @@
   function drop(event: DragEvent) {
     event.preventDefault();
     over = false;
-    const id = droppedId(event);
-    if (id !== "") store.setDay(id, key);
+    dropOnDay(event, store, key);
   }
 </script>
 
@@ -66,10 +65,10 @@
         class="tb-dnd"
         role="listitem"
         draggable="true"
-        ondragstart={(e) => startDrag(e, task.id)}
+        ondragstart={(e) => startDrag(e, task.id, key)}
         ondragend={endDrag}
       >
-        <TaskCard {task} {store} {onopen} {compact} pending={pendingIds.has(task.id)} />
+        <TaskCard {task} {store} {onopen} {compact} day={key} pending={pendingIds.has(task.id)} />
       </div>
     {/each}
   </div>

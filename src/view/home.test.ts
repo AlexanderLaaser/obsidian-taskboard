@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { render } from "svelte/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCheck } from "../linkParts";
+import { createCheck, createLabel, labelKey } from "../linkParts";
 import { DEFAULT_FEATURES } from "../features";
 import { createTask, STATUSES } from "../model/task";
-import type { TaskStore } from "../store";
-import { newTaskInit } from "./dnd";
+import { TaskStore } from "../store";
+import { dragSource, dropOnDay, newTaskInit, startDrag } from "./dnd";
 import Board from "./Board.svelte";
 import DayCell from "./DayCell.svelte";
 import Home from "./Home.svelte";
@@ -161,6 +161,64 @@ describe("Planner cards", () => {
     expect(card).toContain("tb-ht-pillwrap");
     expect(card).not.toContain("tb-sr-only");
     expect(card).not.toContain("tb-vault");
+  });
+});
+
+describe("Tasks over several days", () => {
+  const trip = { ...createTask({ title: "Trip", vault: "v", order: 1, targetDate: "2026-12-30", targetTime: "13:00", targetEndDate: "2027-01-02", targetEndTime: "15:00" }) };
+  const time = (body: string) => body.match(/class="tb-at[^>]*>([^<]*)</)?.[1];
+
+  it("show the start time on the first planner day, the end time on the last and none in between", () => {
+    const shown = [30, 31, 33].map((d) =>
+      time(html(DayCell, { date: new Date(2026, 11, d), tasks: [trip], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set() })),
+    );
+    expect(shown).toEqual(["13:00", undefined, "→ 15:00"]);
+    expect(time(html(TaskCard, { task: trip, store: storeWith(false), onopen: () => {} }))).toBe("13:00");
+  });
+
+  it("can be tracked on every day of the range, and are red only after it", () => {
+    const on = (day: number) => {
+      vi.useFakeTimers({ now: new Date(2026, 11, day, 12) });
+      const body = html(HomeTask, { task: trip, store: storeWith(true), onopen: () => {} });
+      vi.useRealTimers();
+      return [body.includes("tb-timer-btn"), body.includes("is-overdue")];
+    };
+    expect([29, 30, 31, 33, 34].map(on)).toEqual([[false, false], [true, false], [true, false], [true, false], [false, true]]);
+  });
+
+  it("show the range on task links, and a changed end changes the link", () => {
+    const make = (o: any = {}): any => ({ ...o, children: [], dataset: {}, createSpan(c: any) { const el = make(c); this.children.push(el); return el; }, addEventListener: () => {} });
+    vi.stubGlobal("createSpan", make);
+    const text = (store: TaskStore) => (createLabel({} as never, store, trip) as any).children[0].children[1].text;
+    expect(text(storeWith(false))).toBe("30.12.2026 13:00 → 02.01.2027 15:00");
+    const off = { ...DEFAULT_FEATURES, targetTime: false };
+    expect(text({ features: off } as TaskStore)).toBe("30.12.2026 → 02.01.2027");
+    const key = labelKey(trip, DEFAULT_FEATURES);
+    expect(labelKey({ ...trip, targetEndDate: "2027-01-03" }, DEFAULT_FEATURES)).not.toBe(key);
+    expect(labelKey({ ...trip, targetEndTime: "16:00" }, DEFAULT_FEATURES)).not.toBe(key);
+  });
+
+  it("move by the days between two planner days when dropped, and start on the day when dragged from elsewhere", () => {
+    const local = { id: "local", kind: "local", vault: "v", adapter: { save: async () => {} } };
+    const store = new TaskStore({ thisVault: () => "v", route: () => local } as never);
+    const drop = (from: string, on: string) => {
+      const { id } = store.create({ title: "Trip", targetDate: "2026-12-30", targetEndDate: "2027-01-02" });
+      startDrag({} as DragEvent, id, from);
+      dropOnDay({} as DragEvent, store, on);
+      expect(dragSource()).toBe("");
+      return [store.get(id)!.targetDate, store.get(id)!.targetEndDate];
+    };
+    expect(drop("2026-12-31", "2027-01-04")).toEqual(["2027-01-03", "2027-01-06"]);
+    expect(drop("2027-01-02", "2027-01-01")).toEqual(["2026-12-29", "2027-01-01"]);
+    for (const from of ["", "today"]) expect(drop(from, "2027-01-04")).toEqual(["2027-01-04", "2027-01-07"]);
+  });
+
+  it("remember the planner day a drag started on", async () => {
+    const { dragSource, endDrag } = await import("./dnd");
+    startDrag({} as DragEvent, trip.id, "2026-12-31");
+    expect(dragSource()).toBe("2026-12-31");
+    endDrag();
+    expect(dragSource()).toBe("");
   });
 });
 

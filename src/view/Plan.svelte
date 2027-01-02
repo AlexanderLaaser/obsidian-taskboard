@@ -23,18 +23,20 @@
   let byDay: Map<string, Task[]> = $state(new Map());
   let pendingIds: Set<string> = $state(new Set());
 
+  const today = new Date();
+  const days = $derived(weekDays(anchor));
+  const grid = $derived(monthGrid(anchor));
+
   $effect(() => {
+    const shown = (mode === "week" ? days : grid.flat()).map(toKey);
     const refresh = () => {
-      byDay = store.scheduledByDay();
+      byDay = store.scheduledByDay(shown);
       pendingIds = new Set([...byDay.values()].flat().filter((q) => store.isPending(q.id)).map((q) => q.id));
     };
     untrack(refresh);
     return store.subscribe(refresh);
   });
 
-  const today = new Date();
-  const days = $derived(weekDays(anchor));
-  const grid = $derived(monthGrid(anchor));
   const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" });
   const label = $derived(
     mode === "week"

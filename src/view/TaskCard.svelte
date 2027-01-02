@@ -4,6 +4,7 @@
   import { createRelatedChip } from "../linkParts";
   import { toKey } from "../model/dates";
   import { isOverdue } from "../model/home";
+  import { timeOn } from "../model/range";
   import { PRIORITY_LABEL, STATUS_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon, PRIORITY_ICON } from "./icons";
@@ -18,6 +19,7 @@
     pending = false,
     compact = false,
     showStatus = true,
+    day,
   }: {
     task: Task;
     store: TaskStore;
@@ -26,9 +28,12 @@
     compact?: boolean;
     /** Off on the board: there the column shows the status, and dragging or the context menu changes it. */
     showStatus?: boolean;
+    /** The planner day the card is on; a task over several days shows its time only on the first and last one. */
+    day?: string;
   } = $props();
 
   const features = $derived(store.features);
+  const time = $derived(features.targetTime ? timeOn(task, day) : "");
   const overdue = $derived(isOverdue(task, toKey(new Date())));
 
   const app = getContext<App>("app");
@@ -49,7 +54,7 @@
       }
     }}
   >
-    <div class="tb-title">{#if features.targetTime && task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}{#if !showStatus}<span class="tb-sr-only">, status: {STATUS_LABEL[task.status]}</span>{/if}</div>
+    <div class="tb-title">{#if time}<span class="tb-at">{time}</span>{/if}{task.title}{#if !showStatus}<span class="tb-sr-only">, status: {STATUS_LABEL[task.status]}</span>{/if}</div>
     <div class="tb-tags">
       {#if showStatus}<StatusPill {task} {store} />{/if}
       {#each features.category ? task.related : [] as entry, i (i + entry)}<span class="tb-related" use:related={entry}></span>{/each}

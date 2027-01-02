@@ -69,6 +69,25 @@ describe("parse/serialize", () => {
     expect(parseTask(serializeTask({ ...base, targetTime: "" }))?.targetTime).toBe("");
   });
 
+  it("writes the end only when set, the time quoted", () => {
+    const base = createTask({ title: "Trip", vault: "v", order: 1000, targetDate: "2027-01-02", targetEndDate: "2027-01-16", targetEndTime: "13:00" });
+    const text = serializeTask(base);
+    expect(text).toContain('\ntargetDate: 2027-01-02\ntargetEndDate: 2027-01-16\ntargetEndTime: "13:00"\norder:');
+    expect(parseTask(text)).toMatchObject({ targetEndDate: "2027-01-16", targetEndTime: "13:00" });
+    expect(serializeTask({ ...base, targetEndDate: "", targetEndTime: "" })).not.toContain("targetEnd");
+    expect(parseTask(text.replace('"13:00"', "9:05"))?.targetEndTime).toBe("09:05");
+  });
+
+  it.each(["targetEndDate: 2026-01-01", "targetEndDate: next week", 'targetEndTime: "25 Uhr"', "targetEndDate: 2027-02-31"])("keeps a hand-written end that does not count: %s", (lines) => {
+    const text = serializeTask(createTask({ title: "T", vault: "v", order: 1, targetDate: "2027-01-02" })).replace("\norder:", `\n${lines}\norder:`);
+    expect(serializeTask({ ...parseTask(text)!, status: "done" })).toContain(`\n${lines}\n`);
+  });
+
+  it("keeps the content of an end written as a list", () => {
+    const text = serializeTask(createTask({ title: "T", vault: "v", order: 1 })).replace("\norder:", "\ntargetEndDate:\n  - 2027-01-05\norder:");
+    expect(serializeTask(parseTask(text)!)).toContain('targetEndDate: "- 2027-01-05"');
+  });
+
   it("treats empty targetDate and related as empty values", () => {
     const q = createTask({ title: "Backlog item", vault: "privat", order: 1000 });
     const text = serializeTask(q);

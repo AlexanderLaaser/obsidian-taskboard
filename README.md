@@ -5,16 +5,16 @@ A task board for Obsidian with Home, weekly and monthly Planner, and a Kanban Bo
 ## Features
 
 - **Home:** your daily overview. Today and Done today on the left; Overdue, Tomorrow and backlog suggestions on the right. The plus button (tooltip **New task**) next to the tabs works on all views (on Home it presets today; on the iPhone, Obsidian's own **+** takes its place). Drag overdue and tomorrow tasks onto Today (or use **Move all to today**); long descriptions collapse with *Show more*. The side panel on the right is hidden at first; the panel button next to the search button shows and hides it.
-- **Planner:** weekly and monthly view, drag tasks onto days, change the status with the pill on the card, backlog panel, weekends can be hidden.
+- **Planner:** weekly and monthly view, drag tasks onto days (a task over several days appears on each of them and moves as a whole), change the status with the pill on the card, backlog panel, weekends can be hidden.
 - **Board:** Backlog, Open, In Progress, Done; drag between columns. Backlog holds the open tasks without a due date, Open those with one: a task dropped on Open without a date is planned for today, one dropped on Backlog loses its date.
-- **Status at a glance:** cards are grey with a stripe on the left edge in the colour of their status pill (Open grey, In Progress orange, Done green); tasks planned for an earlier day and not done are red all over, without a stripe.
-- **Tasks:** priority, related entries (customers, projects, notes, tags), due date, optional due time (both picked in one popup; days sort by time, then priority), notes with the native Obsidian editor.
+- **Status at a glance:** cards are grey with a stripe on the left edge in the colour of their status pill (Open grey, In Progress orange, Done green); tasks whose due date (or end date) has passed and that are not done are red all over, without a stripe.
+- **Tasks:** priority, related entries (customers, projects, notes, tags), due date with an optional end date for tasks over several days, optional times for both (all in one date picker, a sheet at the bottom of the screen on phones; days sort by time, then priority), notes with the native Obsidian editor.
 - **Search:** the magnifier button next to the plus button, or the command **Taskboard: Search tasks** from any view (assign a hotkey under *Settings → Hotkeys*), searches only your tasks: title, related entries and notes, in all statuses and configured vaults. Several words must all match; title matches come first. Enter or a click opens the task.
-- **Reminders:** tasks with a due time send a system notification shortly before (default 15 minutes). Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
+- **Reminders:** tasks with a due time send a system notification shortly before (default 15 minutes), for tasks over several days only before the start. Only for tasks of the open vault and only while Obsidian is running; on mobile they appear as in-app notices.
 - **Tasks from notes:** the command **Taskboard: Create task from selection** (assign a hotkey under *Settings → Hotkeys*), or type `-[] Call Anna` and press Enter (a checkbox without the space is not Markdown, so no existing checklist is touched) turns the selected text, or the current line, into a task and replaces it with a link to the task file. In front of the link sits a round icon in the colour of the status, live in reading view and Live Preview; a click on it offers all statuses (Open, In Progress, Done), and done tasks are struck through. Clicking the link opens the task in Taskboard; Ctrl/Cmd+click opens the task file as a note instead. The task remembers its source note (`source:` in the frontmatter; *Open source note* in the right-click menu).
 - **Restore:** deleted tasks go to a `Deleted` folder; the command **Taskboard: Restore deleted task** brings them back.
 - **Fits your theme:** colours follow the active Obsidian theme, dark and light (only the orange of In Progress and the purple of Related are fixed).
-- **Time tracking:** play/pause on tasks planned for today, several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
+- **Time tracking:** play/pause on tasks planned for today (or running over today), several timers at once (starting one sets the task to In progress), stored as `timeSpent` (seconds) in the frontmatter.
 
 ## Views
 
@@ -81,12 +81,16 @@ priority: high
 vault: work
 targetDate: 2026-12-01
 targetTime: "14:30"
+targetEndDate: 2026-12-03
+targetEndTime: "16:00"
 timeSpent: 1800
 aliases:
   - "Write report"
 ---
 Notes go here.
 ```
+
+`targetDate` and `targetTime` are the start, `targetEndDate` and `targetEndTime` the optional end; times and end are only written when set. An end that is invalid or before the start is ignored but stays in the file until you edit the due date.
 
 `type: task` marks a file as a task. A file in these folders whose `type` is anything else is not a task: it is not shown and never changed. Files from earlier versions, which had the tag `task` instead, are updated on the next load: `type: task` becomes the first property and the `task` tag is removed, everything else stays as it is. A file with an `id` but no `type` still counts as a task and is updated the same way.
 

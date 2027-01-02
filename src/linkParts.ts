@@ -1,5 +1,6 @@
 import { Menu, Notice, setIcon, type App } from "obsidian";
 import { formatGerman } from "./model/dates";
+import { formatRange } from "./model/range";
 import { relatedLink } from "./model/related";
 import { PRIORITY_LABEL, STATUS_LABEL, STATUSES, type Status, type Task } from "./model/task";
 import type { Features } from "./features";
@@ -35,7 +36,7 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
 
 /** Key that changes whenever what the label shows changes (used by the editor widget's eq). */
 export const labelKey = (t: Task, f: Features): string =>
-  [t.targetDate, f.targetTime && t.targetTime, f.priority && t.priority, f.category && JSON.stringify(t.related)].join("|");
+  [t.targetDate, t.targetEndDate, f.targetTime && t.targetTime, f.targetTime && t.targetEndTime, f.priority && t.priority, f.category && JSON.stringify(t.related)].join("|");
 
 /** Date and/or time, with the icon of the Due date property. */
 function dueChip(parent: HTMLElement, text: string, title: string): void {
@@ -86,7 +87,7 @@ export function createLabel(app: App, store: TaskStore, task: Task): HTMLElement
   const wrap = createSpan({ cls: "tb-link-label" });
   const f = store.features;
   const time = f.targetTime ? task.targetTime : "";
-  if (task.targetDate) dueChip(wrap, [formatGerman(task.targetDate), time].filter(Boolean).join(" "), time ? "Due date and time" : "Due date");
+  if (task.targetDate) dueChip(wrap, formatRange(task, formatGerman, f.targetTime), time ? "Due date and time" : "Due date");
   else if (time) dueChip(wrap, time, "Time");
   if (f.priority) wrap.createSpan({ cls: "tb-link-chip", text: PRIO_ICON[task.priority], title: `${PRIORITY_LABEL[task.priority]} priority` });
   // Same look as the chips on the board.

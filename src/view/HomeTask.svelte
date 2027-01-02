@@ -4,6 +4,7 @@
   import { createRelatedChip } from "../linkParts";
   import { toKey } from "../model/dates";
   import { isOverdue } from "../model/home";
+  import { coversDay, timeOn } from "../model/range";
   import { PRIORITY_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon, PRIORITY_ICON } from "./icons";
@@ -20,6 +21,7 @@
     action,
     postpone,
     notes = true,
+    day,
   }: {
     task: Task;
     store: TaskStore;
@@ -31,11 +33,14 @@
     postpone?: () => void;
     /** Show the description. Off in the narrow side column, which lists only title and meta data. */
     notes?: boolean;
+    /** The day the section stands for; a task over several days shows its time only on the first and last one. */
+    day?: string;
   } = $props();
 
   const features = $derived(store.features);
+  const time = $derived(features.targetTime ? timeOn(task, day) : "");
   // Time can only be tracked on tasks planned for today that are not done; a running timer can always be stopped.
-  const canTrack = $derived((task.targetDate === toKey(new Date()) && task.status !== "done") || task.timerStart !== "");
+  const canTrack = $derived((coversDay(task, toKey(new Date())) && task.status !== "done") || task.timerStart !== "");
   const showVault = $derived(store.showVault());
 
   const app = getContext<App>("app");
@@ -146,7 +151,7 @@
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
-      {#if features.targetTime && task.targetTime}<span class="tb-at">{task.targetTime}</span>{/if}{task.title}
+      {#if time}<span class="tb-at">{time}</span>{/if}{task.title}
     </div>
 
     <div class="tb-ht-meta">

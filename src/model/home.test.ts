@@ -43,6 +43,28 @@ describe("buildHome", () => {
     expect(overdue({ targetDate: "" })).toBe(false);
   });
 
+  it("covers ranges: today and tomorrow while they run, overdue only after the end, also when done", () => {
+    const trip = (title: string, targetDate: string, targetEndDate: string, over: Partial<Task> = {}) => make(title, { targetDate, targetEndDate, ...over });
+    const home = buildHome(
+      [
+        trip("runs", "2026-11-30", "2026-12-04"),
+        trip("ends today", "2026-12-01", today, { targetTime: "15:00", targetEndTime: "08:00" }),
+        make("nine", { targetDate: today, targetTime: "09:00" }),
+        trip("done", "2026-12-01", tomorrow, { status: "done" }),
+        trip("ended long ago", "2026-11-25", "2026-11-28"),
+        trip("ended yesterday", "2026-11-20", "2026-12-01"),
+        trip("bad end", "2026-11-29", "2026-11-01"),
+      ],
+      today,
+      tomorrow,
+    );
+    const titles = (list: Task[]) => list.map((t) => t.title);
+    expect(titles(home.today)).toEqual(["ends today", "nine", "runs"]);
+    expect(titles(home.doneToday)).toEqual(["done"]);
+    expect(titles(home.tomorrow).sort()).toEqual(["done", "runs"]);
+    expect(titles(home.overdueAll)).toEqual(["ended yesterday", "bad end", "ended long ago"]);
+  });
+
   it("shows the three most recently due overdue tasks and keeps the full list", () => {
     const tasks = [
       make("d1", { targetDate: "2026-11-28" }),

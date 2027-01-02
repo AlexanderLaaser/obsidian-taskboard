@@ -216,8 +216,68 @@ describe("planning", () => {
     store.create({ title: "A", targetDate: "2026-12-01" });
     store.create({ title: "B", targetDate: "2026-12-02" });
     store.create({ title: "Backlog" });
-    const byDay = store.scheduledByDay();
+    const byDay = store.scheduledByDay(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"]);
     expect([...byDay.keys()].sort()).toEqual(["2026-12-01", "2026-12-02"]);
+  });
+
+  const trip = { title: "Trip", targetDate: "2026-12-30", targetTime: "13:00", targetEndDate: "2027-01-02", targetEndTime: "09:00" };
+  const due = (store: TaskStore, id: string) => {
+    const { targetDate, targetTime, targetEndDate, targetEndTime } = store.get(id)!;
+    return [targetDate, targetTime, targetEndDate, targetEndTime].join(" ").trim();
+  };
+
+  it("lists a task on every day of its range, sorted by the time shown on that day", () => {
+    const { store } = setup();
+    store.create(trip);
+    for (const day of ["2026-12-30", "2026-12-31", "2027-01-02"]) {
+      store.create({ title: "10:00", targetDate: day, targetTime: "10:00" });
+      store.create({ title: "high", targetDate: day, priority: "high" });
+    }
+    const byDay = store.scheduledByDay(["2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+    expect([...byDay].map(([day, list]) => [day, ...list.map((q) => q.title)])).toEqual([
+      ["2026-12-30", "10:00", "Trip", "high"],
+      ["2026-12-31", "10:00", "high", "Trip"],
+      ["2027-01-01", "Trip"],
+      ["2027-01-02", "Trip", "10:00", "high"],
+    ]);
+  });
+
+  it("copes with absurd hand-written ends", () => {
+    const { store } = setup();
+    for (let i = 0; i < 500; i++) store.create({ title: "Forever", targetDate: "2026-12-01", targetEndDate: "9999-12-31" });
+    store.create({ title: "Before start", targetDate: "2026-12-01", targetEndDate: "2026-11-01" });
+    const started = performance.now();
+    const byDay = store.scheduledByDay(["2026-11-15", "2026-12-01", "2030-01-01"]);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect([...byDay.values()].map((list) => list.length)).toEqual([501, 500]);
+  });
+
+  it("moves the whole range by the dragged days, or makes the chosen day the start", () => {
+    const { store } = setup();
+    const q = store.create(trip);
+    store.setDay(q.id, "2027-01-04", "2026-12-31");
+    expect(due(store, q.id)).toBe("2027-01-03 13:00 2027-01-06 09:00");
+    const before = store.get(q.id);
+    store.setDay(q.id, "2027-01-05", "2027-01-05");
+    store.setDay(q.id, "2027-01-03");
+    expect(store.get(q.id)).toBe(before);
+    store.setDay(q.id, "2027-03-27");
+    expect(due(store, q.id)).toBe("2027-03-27 13:00 2027-03-30 09:00");
+  });
+
+  it("clears the end and keeps the start time on every way to the backlog", () => {
+    const { store } = setup();
+    const ways = [(id: string) => store.setDay(id, ""), (id: string) => store.moveInBacklog(id, null), (id: string) => store.update(id, { targetDate: "" })];
+    for (const way of ways) {
+      const q = store.create(trip);
+      way(q.id);
+      expect(due(store, q.id)).toBe("13:00");
+    }
+  });
+
+  it("duplicates the range", () => {
+    const { store } = setup();
+    expect(store.duplicate(store.create(trip).id)).toMatchObject(trip);
   });
 
   it("limits related values to the chosen vault", async () => {
@@ -274,6 +334,27 @@ describe("board columns", () => {
     expect(drop(dated, "backlog")).toEqual(["open", ""]);
     expect(drop(undated, "done")).toEqual(["done", ""]);
     expect(drop(undated, "open")).toEqual(["open", TODAY]);
+  });
+
+  it("keep a range on a drop, except Backlog, which clears the end and keeps the start time", () => {
+    const { store } = setup();
+    const trip = { targetDate: "2026-12-30", targetTime: "13:00", targetEndDate: "2027-01-02", targetEndTime: "09:00" };
+    const { id } = store.create({ title: "Trip", ...trip });
+    for (const column of ["in-progress", "done", "open"] as const) {
+      store.moveToColumn(id, column, null);
+      expect(store.get(id)).toMatchObject({ status: column, ...trip });
+    }
+    store.moveToColumn(id, "backlog", null);
+    expect(store.get(id)).toMatchObject({ status: "open", targetDate: "", targetTime: "13:00", targetEndDate: "", targetEndTime: "" });
+  });
+
+  it("do not let a hand-written end without a start count once Open sets today; reordering the backlog leaves it alone", () => {
+    const { store } = setup();
+    const { id } = store.create({ title: "Only an end", targetEndDate: "2027-01-10" });
+    store.moveToColumn(id, "backlog", null);
+    expect(store.get(id)).toMatchObject({ targetDate: "", targetEndDate: "2027-01-10" });
+    store.moveToColumn(id, "open", null);
+    expect(store.get(id)).toMatchObject({ targetDate: TODAY, targetEndDate: "" });
   });
 
   it("preset what a new task needs to appear in them", () => {

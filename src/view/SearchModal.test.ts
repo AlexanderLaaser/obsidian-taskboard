@@ -47,6 +47,7 @@ describe("SearchModal", () => {
     const task = make("Offer", { status: "done", targetDate: "2026-12-24", related: ["Client", "[[Projects/Plan]]"] });
     expect(details(task, true, true)).toEqual(["Offer", "Done · 24.12.2026 · Client · Plan · work"]);
     expect(details(task, false, false)).toEqual(["Offer", "Done · 24.12.2026"]);
+    expect(details(make("Trip", { targetDate: "2027-01-02", targetEndDate: "2027-01-16" }), true, false)).toEqual(["Trip", "Open · 02.01.2027 → 16.01.2027"]);
     expect(details(make("Plain"), true, false)).toEqual(["Plain", "Open"]);
   });
 
