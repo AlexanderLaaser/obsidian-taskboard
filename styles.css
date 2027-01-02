@@ -1506,19 +1506,19 @@
 .tb-link-check[data-status="in-progress"]::before { content: ""; width: 50%; height: 50%; border-radius: 50%; background: rgb(var(--tb-color)); }
 .tb-link-check[data-status="done"] { --tb-color: var(--tb-done); background: rgb(var(--tb-color)); color: var(--background-primary); }
 .tb-link-check[data-status="done"]:hover { background: rgba(var(--tb-color), 0.8); }
-/* The same circle as the leading control of a card. */
-.tb-board button.tb-check { flex: none; position: relative; width: 18px; height: 18px; margin: 0; padding: 0; background: none; box-shadow: none; }
+/* The same circle as the leading control of a card. The radius and the margins must win over theme buttons. */
+.tb-board button.tb-check { flex: none; position: relative; width: 18px; height: 18px; margin: 0; padding: 0; border-radius: 50%; background: none; box-shadow: none; }
 .tb-board button.tb-check:hover { background: rgba(var(--tb-color), 0.2); }
 .tb-board button.tb-check[data-status="done"] { background: rgb(var(--tb-color)); }
 .tb-check .svg-icon { width: 12px; height: 12px; }
 .tb-check::after { content: ""; position: absolute; inset: -8px; }
-.tb-item > .tb-check { margin: var(--size-4-2) 0 0 var(--size-4-3); }
+.tb-board .tb-item > .tb-check { margin: var(--size-4-2) 0 0 var(--size-4-3); }
 .tb-item > .tb-check + .tb-body { padding-inline-start: var(--size-4-2); }
-.tb-day .tb-item > .tb-check { margin-left: var(--size-4-2); }
-.tb-day .tb-item > .tb-check + .tb-body { padding-inline-start: 5px; }
-.tb-ht > .tb-check { margin-top: 2px; }
-/* Narrow planner columns: the meta data runs under the circle and keeps the full width. */
-.tb-day .tb-item .tb-tags { margin-inline-start: -23px; max-width: calc(100% + 23px); }
+.tb-board .tb-item.is-compact > .tb-check { margin-top: var(--size-4-1); }
+/* Narrow planner columns: less space around the circle, so the text keeps its width. */
+.tb-board .tb-day .tb-item > .tb-check { margin-left: 7px; }
+.tb-day .tb-item > .tb-check + .tb-body { padding-inline: 6px 4px; }
+.tb-board .tb-ht > .tb-check { margin-top: 2px; }
 /* List items that start with a task link: the round check replaces the bullet. */
 .tb-task-line .list-bullet,
 .tb-task-item > .list-bullet { display: none; }
