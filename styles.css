@@ -307,11 +307,14 @@
   padding: 0 var(--size-4-2);
 }
 
-/* Priority is quiet text behind a red icon; only the text of high stands out. */
+/* Priority is quiet text behind its icon; only the text of high stands out. */
 .tb-tag.tb-priority { padding: 0; border: 0; background: none; font-size: var(--font-ui-small); }
-.tb-tag.tb-priority .svg-icon { width: 16px; height: 16px; color: rgb(var(--tb-alert)); }
-/* Red on the red of overdue cards is hard to see. */
-.is-overdue .tb-tag.tb-priority .svg-icon { color: var(--text-normal); }
+.tb-tag.tb-priority .svg-icon { width: 16px; height: 16px; color: var(--text-normal); }
+/* Lucide pads its icons; pull them back so what is drawn starts where the title does. */
+.tb-tags .tb-project .svg-icon,
+.tb-ht-meta .tb-project .svg-icon { margin-inline-start: -1px; }
+.tb-tags .tb-priority .svg-icon,
+.tb-ht-meta .tb-priority .svg-icon { margin-inline-start: -3px; }
 .tb-tag.tb-priority.priority-high { color: var(--text-normal); font-weight: var(--font-medium); }
 
 .tb-vault {
@@ -1421,7 +1424,7 @@
   color: var(--text-muted);
 }
 .tb-project > span:has(> .svg-icon) { display: flex; flex: none; }
-.tb-project .svg-icon { width: 16px; height: 16px; color: var(--text-accent); }
+.tb-project .svg-icon { width: 16px; height: 16px; color: var(--text-normal); }
 .tb-project > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-board button.tb-project-link,
 .tb-link-label button.tb-project-link,
@@ -1431,7 +1434,6 @@
 /* Muted text and the accent are too weak on the red of overdue cards. */
 .is-overdue .tb-project,
 .tb-board .is-overdue button.tb-project-link { color: var(--text-normal); }
-.is-overdue .tb-project .svg-icon { color: inherit; }
 .tb-project-wrap { display: contents; }
 
 /* Long descriptions are clipped with a soft fade and can be expanded. */

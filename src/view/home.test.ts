@@ -334,14 +334,14 @@ describe("Project label", () => {
     const css = readFileSync("styles.css", "utf8");
     const rules = [...css.matchAll(/[^{}]*\.tb-project\b(?!-(?:field|suggestion))[^{}]*\{([^}]*)\}/g)].map((m) => m[1]).join("");
     expect(rules).toContain("text-overflow: ellipsis");
-    expect(rules).toContain("color: var(--text-accent)");
+    expect(rules).not.toContain("--text-accent");
     expect(rules).not.toMatch(/hsl|rgb|#[0-9a-f]{3}|bold|font-weight: (?!inherit)|background: (?!none)|border: (?!none)/);
   });
 
   it("is readable on red overdue cards, also on hover", () => {
     const css = readFileSync("styles.css", "utf8");
     expect(css).toContain("\n.is-overdue .tb-project,\n.tb-board .is-overdue button.tb-project-link { color: var(--text-normal); }");
-    expect(css).toContain("\n.is-overdue .tb-project .svg-icon { color: inherit; }");
+    expect(css).toContain(".tb-project .svg-icon { width: 16px; height: 16px; color: var(--text-normal); }");
     const reds = [...css.matchAll(/\.is-overdue(?::hover)? \{[^}]*rgba\(var\(--tb-alert\), ([\d.]+)\)/g)].map((m) => Number(m[1]));
     expect(reds).toHaveLength(2);
 
