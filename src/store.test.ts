@@ -151,23 +151,23 @@ describe("delivery", () => {
 });
 
 describe("vault changes", () => {
-  it("moves the file to the new vault and clears related", async () => {
+  it("moves the file to the new vault and clears the project", async () => {
     const { backend, store } = setup();
     backend.externalOn = true;
-    const q = store.create({ title: "Wandert", related: ["haefele"] });
+    const q = store.create({ title: "Wandert", project: "haefele" });
     store.update(q.id, { vault: "work" });
     await store.load();
     expect(mem(backend.local).size).toBe(0);
-    expect(mem(backend.extItems).get(q.id)).toMatchObject({ vault: "work", related: [] });
+    expect(mem(backend.extItems).get(q.id)).toMatchObject({ vault: "work", project: "" });
   });
 
-  it("keeps the new entries when one is given with the vault change", async () => {
+  it("keeps the new project when one is given with the vault change", async () => {
     const { backend, store } = setup();
     backend.externalOn = true;
-    const q = store.create({ title: "Wandert", related: ["alt"] });
-    store.update(q.id, { vault: "work", related: ["neu"] });
+    const q = store.create({ title: "Wandert", project: "alt" });
+    store.update(q.id, { vault: "work", project: "neu" });
     await store.load();
-    expect(mem(backend.extItems).get(q.id)?.related).toEqual(["neu"]);
+    expect(mem(backend.extItems).get(q.id)?.project).toBe("neu");
   });
 
   it("does not push tasks to the outbox when only the own vault was renamed", async () => {
@@ -280,24 +280,36 @@ describe("planning", () => {
     expect(store.duplicate(store.create(trip).id)).toMatchObject(trip);
   });
 
-  it("limits related values to the chosen vault", async () => {
+  it("limits projects to the chosen vault", async () => {
     const { store } = setup();
-    store.create({ title: "A", related: ["privat-kat"] });
-    store.create({ title: "B", related: ["arbeit-kat"], vault: "work" });
-    expect(store.related("work")).toEqual(["arbeit-kat"]);
-    expect(store.related()).toEqual(["arbeit-kat", "privat-kat"]);
+    store.create({ title: "A", project: "privat-kat" });
+    store.create({ title: "B", project: "arbeit-kat", vault: "work" });
+    expect(store.projects("work")).toEqual(["arbeit-kat"]);
+    expect(store.projects()).toEqual(["arbeit-kat", "privat-kat"]);
   });
 
   it("duplicates a task with its fields and notes under a new id", async () => {
     const { backend, store } = setup();
-    const original = store.create({ title: "Report", related: ["Work"], priority: "high", targetDate: "2026-12-05" });
+    const original = store.create({ title: "Report", project: "Work", priority: "high", targetDate: "2026-12-05" });
     store.update(original.id, { notes: "details", status: "in-progress" });
     const copy = store.duplicate(original.id)!;
     await store.load();
     expect(copy.id).not.toBe(original.id);
-    expect(store.get(copy.id)).toMatchObject({ title: "Report", related: ["Work"], priority: "high", targetDate: "2026-12-05", status: "in-progress", notes: "details" });
+    expect(store.get(copy.id)).toMatchObject({ title: "Report", project: "Work", priority: "high", targetDate: "2026-12-05", status: "in-progress", notes: "details" });
     expect(mem(backend.local).has(copy.id)).toBe(true);
     expect(store.forDay("2026-12-05")).toHaveLength(2);
+  });
+});
+
+describe("reordering while a filter hides tasks", () => {
+  it("drops right behind the last visible card, and hidden tasks keep their order", () => {
+    const { store } = setup();
+    const [a, hidden1, b, hidden2, hidden3] = ["a", "hidden1", "b", "hidden2", "hidden3"].map((title) => store.create({ title }));
+    const order = () => store.byColumn("backlog").map((t) => t.title);
+    store.moveToColumn(a.id, "backlog", store.nextInColumn("backlog", b.id));
+    expect(order()).toEqual(["hidden1", "b", "a", "hidden2", "hidden3"]);
+    expect([hidden1, hidden2, hidden3].map((t) => store.get(t.id)!.order)).toEqual([hidden1, hidden2, hidden3].map((t) => t.order));
+    expect(store.nextInColumn("backlog", hidden3.id)).toBeNull();
   });
 });
 
@@ -464,42 +476,46 @@ describe("tasks with an old category", () => {
   };
   const file = (backend: FakeBackend, id = "t-old") => serializeTask(mem(backend.local).get(id)!);
 
-  it("keeps the category line when other things change", async () => {
+  it("writes no project on load and while other things change", async () => {
     const { backend, store } = await load();
+    expect(file(backend)).toBe(OLD);
     store.update("t-old", { status: "done" });
     store.setDay("t-old", "2026-12-01");
     store.toggleTimer("t-old");
-    store.update("t-old", { related: ["X"] });
+    store.update("t-old", { project: "X" });
     await store.whenIdle();
     expect(file(backend)).toContain("\ncategory: X\n");
-    expect(file(backend)).not.toContain("related");
+    expect(file(backend)).not.toContain("project");
   });
 
-  it("replaces it with related when Related changes, also when cleared", async () => {
-    const { backend, store } = await load();
-    store.update("t-old", { related: ["X", "Y"] });
-    await store.whenIdle();
-    expect(file(backend)).toContain("\nrelated:\n  - X\n  - Y\n");
-    expect(file(backend)).not.toContain("category");
-
-    const other = await load();
-    other.store.update("t-old", { related: [] });
-    await other.store.whenIdle();
-    expect(parseTask(file(other.backend))!.related).toEqual([]);
-    expect(file(other.backend)).not.toContain("category");
+  it.each([["category: X", "X"], ['related:\n  - "[[X]]" # c\n  -   Y\ncategory: \'Z\'', "[[X]]"]])("keeps %j when the project is changed, cleared or moved to another vault", async (legacy, shown) => {
+    const old = OLD.replace("category: X", legacy);
+    for (const [patch, line] of [[{ project: "[[New]]" }, 'project: "[[New]]"'], [{ project: "" }, "project:"], [{ vault: "work" }, "project:"]] as const) {
+      const { backend, store } = setup();
+      backend.externalOn = true;
+      mem(backend.local).set("t-old", parseTask(old)!);
+      await store.load();
+      expect(store.all().find((t) => t.id === "t-old")!.project).toBe(shown);
+      store.update("t-old", patch);
+      await store.whenIdle();
+      const text = serializeTask(mem("vault" in patch ? backend.extItems : backend.local).get("t-old")!);
+      expect(text).toContain(`\n${line}\n${legacy}\ntargetDate:`);
+      // A removed project does not come back.
+      expect(parseTask(text)!.project).toBe("project" in patch ? patch.project : "");
+    }
   });
 
-  it("duplicates into a new file with related and no category, leaving the original alone", async () => {
+  it("duplicates with the project and without the old lines, leaving the original alone", async () => {
     const { backend, store } = await load();
     const copy = store.duplicate("t-old")!;
     await store.whenIdle();
-    expect(file(backend, copy.id)).toContain("\nrelated:\n  - X\n");
+    expect(file(backend, copy.id)).toContain("\nproject: X\n");
     expect(file(backend, copy.id)).not.toContain("category");
     expect(file(backend)).toBe(OLD);
   });
 });
 
-describe("a user's own related property", () => {
+describe("hand-written related and project properties", () => {
   const head = "---\ntype: task\nid: t-own\ntitle: Own\nstatus: open\npriority: medium\n";
   const task = (vault: string, lines: string) => `${head}vault:${vault}\n${lines}\ntargetDate:\norder: 1\ncreated:\nupdated:\n---\n`;
 
@@ -508,6 +524,9 @@ describe("a user's own related property", () => {
     "related:\n  client:\n    id: 7 # keep",
     "related: |\n  first\n\n  second",
     "category: X\nrelated: []",
+    "project:\n  - A\n  - B # two",
+    "project:\n  client:\n    id: 7 # keep",
+    "project: |\n  first\n\n  second\ncategory: X",
   ])("survives loading and a status change verbatim: %j", async (lines) => {
     const { backend, store } = setup();
     mem(backend.local).set("t-own", parseTask(task("", lines))!); // no vault: load saves it

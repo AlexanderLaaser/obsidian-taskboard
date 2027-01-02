@@ -139,10 +139,34 @@
 .tb-tabs .tb-tabs-search { margin-left: auto; }
 .tb-tabs .tb-tabs-side + .tb-tabs-search { margin-left: 0; }
 
-/* Phones: only the search and plus icons, no tab icons and less padding, so the row does not overflow. */
+/* Phones: only the side panel, search, filter and plus icons, no tab icons and less padding, so the row does not overflow. */
 @container (max-width: 440px) {
-  .tb-tabs button:not(.tb-tabs-new, .tb-tabs-search, .tb-tabs-side) > span { display: none; }
+  .tb-tabs button:not(.tb-tabs-new, .tb-tabs-filter, .tb-tabs-search, .tb-tabs-side) > span { display: none; }
   .tb-board .tb-tabs button:not(.clickable-icon) { padding-inline: var(--size-4-2); }
+}
+
+/* Small phones with the board's own + (Android): four icon buttons leave little room for the tab names. */
+@container (max-width: 350px) {
+  body:not(.tb-phone-plus) .tb-tabs .tb-seg { flex: 1; min-width: 0; }
+  body:not(.tb-phone-plus) .tb-board .tb-tabs .tb-seg button { flex: 1 1 auto; justify-content: center; padding-inline: 2px; font-size: var(--font-ui-smaller); }
+}
+
+/* The number of chosen projects sits on the corner of the button, so the row keeps its width. */
+.tb-tabs .tb-tabs-filter { position: relative; overflow: visible; }
+.tb-tabs .tb-tabs-filter.is-active { background: color-mix(in srgb, var(--interactive-accent) 20%, transparent); }
+.tb-tabs .tb-tabs-count {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -4px;
+  min-width: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-size: var(--font-ui-smaller);
+  line-height: 16px;
+  text-align: center;
 }
 
 .tb-tabs .tb-tabs-new {
@@ -155,6 +179,7 @@
 /* Phones: Obsidian gives every button a height of 44px and full rounding, so the icon buttons would be ovals. */
 .is-phone .tb-board .tb-tabs button.tb-tabs-side,
 .is-phone .tb-board .tb-tabs button.tb-tabs-search,
+.is-phone .tb-board .tb-tabs button.tb-tabs-filter,
 .is-phone .tb-board .tb-tabs button.tb-tabs-new,
 .is-phone .tb-board .tb-plan-backlog-toggle { flex: none; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
 /* Icon only; the text stays as the accessible name. */
@@ -265,6 +290,7 @@
 }
 
 .tb-tags {
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -512,6 +538,7 @@
 .tb-when-moment { display: inline-block; }
 .tb-modal .tb-when-value.is-empty { color: var(--text-faint); }
 .is-phone .tb-modal .tb-when-value { min-height: 44px; }
+.is-phone .tb-modal .tb-project-value .tb-prop-clear,
 .is-phone .tb-modal .tb-when .tb-prop-clear { width: 44px; height: 44px; }
 
 /* Only for screen readers; aria-label would show a tooltip. */
@@ -778,6 +805,33 @@
 /* iOS zooms into inputs with a font smaller than 16px. */
 .tb-when-popup.is-sheet .tb-when-field input { height: 44px; font-size: 16px; }
 
+/* Popup of the project filter: the frame of the due date popup with a list. */
+.tb-when-popup.tb-filter { flex-direction: column; flex-wrap: nowrap; gap: var(--size-4-2); width: 300px; box-sizing: border-box; outline: none; }
+.tb-when-popup.tb-filter.is-sheet { width: 100%; }
+.tb-filter-top { display: flex; gap: var(--size-4-2); }
+.tb-filter .tb-filter-top input { flex: 1; min-width: 0; }
+.tb-filter .tb-filter-clear { flex: none; }
+.tb-filter .tb-filter-clear:disabled { opacity: 0.5; }
+.tb-filter-list { flex: 0 1 auto; min-height: 0; max-height: 320px; overflow-y: auto; padding: 2px; }
+.tb-filter-row { display: flex; align-items: center; border-radius: var(--radius-s); }
+.tb-filter-row:hover { background: var(--background-modifier-hover); }
+.tb-filter-row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--size-4-2); min-height: 30px; padding-inline-start: var(--size-4-2); cursor: pointer; }
+.tb-filter-row input[type="checkbox"] { flex: none; margin: 0; }
+.tb-filter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-filter-count { position: relative; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.tb-filter .tb-filter-star { flex: none; width: 30px; height: 30px; margin-inline-start: var(--size-4-1); padding: 0; justify-content: center; color: var(--text-faint); }
+.tb-filter .tb-filter-star .svg-icon { width: 16px; height: 16px; }
+.tb-filter .tb-filter-star[aria-pressed="true"] { color: var(--text-accent); }
+.tb-filter-star[aria-pressed="true"] .svg-icon { fill: currentcolor; }
+.tb-filter-none { color: var(--text-muted); text-align: center; }
+.tb-filter-none:empty { display: none; }
+.is-sheet .tb-filter-top { margin: 2px var(--size-4-2) var(--size-4-2); }
+.tb-filter.is-sheet .tb-filter-top input { height: 44px; font-size: 16px; }
+.tb-filter.is-sheet .tb-filter-clear { height: 44px; }
+.is-sheet .tb-filter-list { max-height: none; }
+.is-sheet .tb-filter-row label { min-height: 44px; }
+.tb-filter.is-sheet .tb-filter-star { width: 44px; height: 44px; }
+
 .tb-page-divider {
   height: 1px;
   margin: var(--size-4-4) 0;
@@ -992,10 +1046,6 @@
 .tb-day .tb-ht-pillwrap { max-width: 100%; }
 .tb-board .tb-day .tb-ht-pill { max-width: 100%; padding: 0 5px 0 19px; }
 .tb-day .tb-ht-pillwrap > span:first-child { left: 4px; }
-/* Long Related entries are cut off instead of leaving the narrow card. */
-.tb-day .tb-tags,
-.tb-day .tb-cat { max-width: 100%; }
-.tb-day .tb-cat > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tb-day .tb-item .tb-title {
   font-size: var(--font-ui-small);
@@ -1406,17 +1456,29 @@
 }
 .tb-timer.is-running .tb-timer-btn { background: var(--interactive-accent); color: var(--text-on-accent); }
 
-/* Category tag: soft indigo pill, deliberately not one of the status or priority colours. */
-.tb-cat {
-  --tb-cat-fg: hsl(245 45% 42%);
-  color: var(--tb-cat-fg);
-  /* Opaque, so the purple is the same on every card colour. */
-  --tb-cat-bg: color-mix(in srgb, hsl(245 70% 60%) 32%, var(--background-primary));
-  background: var(--tb-cat-bg);
-  border-color: hsl(245 70% 60% / 0.6);
-  font-weight: var(--font-semibold);
+/* Project: "# Name", as quiet as the other meta data. */
+.tb-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
 }
-.theme-dark .tb-cat { --tb-cat-fg: hsl(245 90% 84%); }
+.tb-project > span:has(> .svg-icon) { display: flex; flex: none; }
+.tb-project .svg-icon { width: 12px; height: 12px; color: var(--text-accent); }
+.tb-project > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-board button.tb-project-link,
+.tb-link-label button.tb-project-link,
+.tb-modal button.tb-project-link { height: auto; padding: 0; border: none; border-radius: var(--radius-s); background: none; box-shadow: none; color: var(--text-muted); font-weight: inherit; line-height: inherit; cursor: pointer; }
+.tb-project-link:hover,
+.tb-project-link:focus-visible { text-decoration: underline; }
+/* Muted text and the accent are too weak on the red of overdue cards. */
+.is-overdue .tb-project,
+.tb-board .is-overdue button.tb-project-link { color: var(--text-normal); }
+.is-overdue .tb-project .svg-icon { color: inherit; }
+.tb-project-wrap { display: contents; }
 
 /* Long descriptions are clipped with a soft fade and can be expanded. */
 .tb-ht-clip.is-collapsed { max-height: 9em; overflow: hidden; }
@@ -1459,13 +1521,13 @@
   margin-left: var(--size-4-2);
   vertical-align: baseline;
 }
-.tb-link-cat { margin-left: var(--size-4-2); vertical-align: baseline; font-size: inherit; line-height: 1.5; padding: 0 var(--size-4-3); border-radius: 999px; }
+.tb-link-label .tb-project { margin-left: var(--size-4-2); vertical-align: baseline; font-size: inherit; line-height: inherit; }
 /* The chip sits on the line by its text, not by its icon, so both are centred on the line. */
 .tb-link-chip > span:last-child,
-.tb-link-cat > span:last-child { align-self: baseline; }
+.tb-link-label .tb-project > span:last-child { align-self: baseline; }
 .tb-link-chip > span:has(> .svg-icon) { display: flex; }
 .tb-link-chip .svg-icon,
-.tb-link-cat .svg-icon { width: 1em; height: 1em; }
+.tb-link-label .tb-project .svg-icon { width: 1em; height: 1em; }
 .tb-link-chip .svg-icon { color: var(--text-muted); }
 
 /* Round status icon in front of a task link, in the colour of the status. */
@@ -1501,29 +1563,25 @@ li.tb-task-item { list-style: none; }
 .view-header-title[data-tb-title]:not(:focus)::after { content: attr(data-tb-title); -webkit-text-fill-color: currentcolor; overflow: hidden; text-overflow: ellipsis; }
 .inline-title[data-tb-title]:not(:focus)::after { content: attr(data-tb-title); -webkit-text-fill-color: currentcolor; }
 
-/* Related chips: one wrapper per entry that adds no box of its own. */
-.tb-item .tb-related, .tb-ht .tb-related { display: contents; }
-.tb-link-cat.tb-related-link { height: auto; }
-button.tb-cat.tb-related-link { color: var(--tb-cat-fg); background: var(--tb-cat-bg); box-shadow: none; cursor: pointer; text-decoration: underline; }
-/* In the dialog: one field like a list property, with chips as high as the status pill. */
-.tb-prop-value.tb-related-field { flex-wrap: wrap; border-radius: 14px; cursor: text; }
-.tb-related-field:hover { background: var(--background-modifier-hover); }
-.tb-related-field:focus-within { background: var(--background-modifier-form-field); }
-.tb-related-field:has(.tb-field:focus) { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); }
-.tb-related-field .tb-related { display: contents; }
-.tb-related-field .tb-cat { display: inline-flex; align-items: center; gap: var(--size-4-1); height: 28px; max-width: 100%; padding: 0 var(--size-4-3); border-radius: 999px; font-size: var(--font-ui-small); cursor: default; }
-.tb-modal .tb-related-field .tb-field { min-width: 6em; background: transparent; box-shadow: none; outline: none; }
-.tb-modal .tb-related-open { min-width: 0; font: inherit; text-decoration: underline; }
-.tb-related-suggestion { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4-2); }
-.tb-related-suggestion .svg-icon { width: 14px; height: 14px; color: var(--text-faint); }
-.tb-modal .tb-related-open,
-.tb-modal .tb-related-remove { width: auto; height: auto; padding: 0; border: none; background: transparent; box-shadow: none; color: inherit; cursor: pointer; }
-.tb-related-remove .svg-icon { width: 12px; height: 12px; }
+/* Project in the dialog: the name and the input that sets or replaces it in one field. */
+.tb-prop-value.tb-project-field { flex-wrap: wrap; border-radius: 14px; cursor: text; }
+.tb-project-field:hover { background: var(--background-modifier-hover); }
+.tb-project-field:focus-within { background: var(--background-modifier-form-field); }
+.tb-project-field:has(.tb-field:focus) { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); }
+.tb-project-value { display: inline-flex; align-items: center; min-width: 0; padding-inline-start: var(--size-4-2); }
+.tb-project-value:empty { display: none; }
+.tb-project-field .tb-project { font-size: var(--font-ui-small); cursor: default; }
+.tb-modal .tb-project-field .tb-field { min-width: 6em; background: transparent; box-shadow: none; outline: none; }
+/* The dialog shows the full name. */
+.tb-project-field .tb-project > :last-child { white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.tb-modal .tb-project-field .tb-project-link { display: block; font-size: inherit; }
+.tb-project-suggestion { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4-2); }
+.tb-project-suggestion .svg-icon { width: 14px; height: 14px; color: var(--text-faint); }
 
 .tb-search-details { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 
-/* The backlog panel is narrow: no Related chips there. */
-.tb-plan-side .tb-item .tb-related { display: none; }
+/* The backlog panel is narrow: no project there. */
+.tb-plan-side .tb-item .tb-project-wrap { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .tb-board * { transition: none !important; }

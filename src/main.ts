@@ -210,6 +210,13 @@ export default class TaskPlugin extends Plugin {
     await this.saveData(this.settings);
   }
 
+  /** Stars a project in the filter or removes its star. No applySettings: the board would be built anew and lose its filter. */
+  async toggleFavouriteProject(key: string): Promise<void> {
+    const old = this.settings.favouriteProjects;
+    this.settings.favouriteProjects = old.includes(key) ? old.filter((k) => k !== key) : [...old, key];
+    await this.saveSettings();
+  }
+
   private settingsListeners = new Set<() => void>();
 
   /** Called by views that must rebuild when features or vault settings change. Returns an unsubscribe function. */

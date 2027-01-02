@@ -24,7 +24,7 @@ Never ask for the vault name. The helper detects it the way the plugin does ("Va
 | Title | `--title` | Short, imperative, from the user's words. Required. |
 | Status | `--status` | `open` (default), `in-progress`, `done`. |
 | Priority | `--priority` | `medium` (default), `high`, `low`. Use high/low only when the user signals it ("urgent", "whenever"). |
-| Related | `--related` (repeatable) | Customers, projects, notes or tags the user names, one flag each, written as the user writes them. A note as a quoted wikilink: `--related "[[Project plan]]"`. |
+| Project | `--project` (once) | The project or customer the user names, written as the user writes it. A note as a quoted wikilink: `--project "[[Project plan]]"`. A task has at most one; put further names into the notes. |
 | Date | `--date YYYY-MM-DD` | Resolve "today", "tomorrow", "next Friday" with today's date (from the environment context). If ambiguous ("next week", "Friday" when unclear), ask. No date means a backlog task; do not invent one. |
 | Time | `--time HH:MM` | 24h; only if the user gives a time. |
 | Vault | `--vault` | Only when the task is for another vault: pass that vault's name. The helper parks the task in `Tasks/Outbox` and the plugin delivers it. Omit it otherwise. |

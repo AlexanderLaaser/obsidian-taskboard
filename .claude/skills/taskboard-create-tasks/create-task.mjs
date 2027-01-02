@@ -49,7 +49,7 @@ export function serialize(t) {
     line("status", t.status),
     line("priority", t.priority),
     line("vault", scalar(t.vault)),
-    ...(t.related.length === 0 ? [] : ["related:", ...t.related.map((r) => `  - ${scalar(r)}`)]),
+    ...(t.project === "" ? [] : [line("project", scalar(t.project))]),
     line("targetDate", scalar(t.targetDate)),
     ...(t.targetTime === "" ? [] : [`targetTime: ${JSON.stringify(t.targetTime)}`]),
     line("order", String(t.order)),
@@ -158,7 +158,7 @@ export function resolveLocation(start) {
 
 /**
  * Creates the task file and returns its path.
- * opts: location (any folder in the vault or the one containing "Tasks"; `root` is an alias), title, status, priority, related (array), date, time,
+ * opts: location (any folder in the vault or the one containing "Tasks"; `root` is an alias), title, status, priority, project, date, time,
  * vault (only for another vault), ownVault (override of the detected vault name), notes, now
  */
 export function createTaskFile(opts) {
@@ -207,7 +207,7 @@ export function createTaskFile(opts) {
   // Same rule as the plugin when appending: last order in the list + 1000 (1000 for an empty list).
   const order = (maxOrder(dir) ?? 0) + 1000;
   const task = {
-    id, title, status, priority, vault, related: [...new Set((opts.related ?? []).map((r) => r.trim()).filter(Boolean))],
+    id, title, status, priority, vault, project: (opts.project ?? "").trim(),
     targetDate: date, targetTime: time, order, created: ts, updated: ts,
     notes: (opts.notes ?? "").replace(/\r\n/g, "\n").replace(/\n+$/, ""),
   };
@@ -218,14 +218,13 @@ export function createTaskFile(opts) {
 }
 
 function parseArgs(argv) {
-  const map = { location: "location", root: "location", title: "title", status: "status", priority: "priority", related: "related", date: "date", time: "time", vault: "vault", "own-vault": "ownVault", notes: "notes", "notes-file": "notesFile" };
+  const map = { location: "location", root: "location", title: "title", status: "status", priority: "priority", project: "project", date: "date", time: "time", vault: "vault", "own-vault": "ownVault", notes: "notes", "notes-file": "notesFile" };
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const key = map[argv[i].replace(/^--/, "")];
     if (!argv[i].startsWith("--") || !key) throw new Error(`unknown argument: ${argv[i]}`);
     if (i + 1 >= argv.length) throw new Error(`${argv[i]} needs a value`);
-    if (key === "related") (out.related ??= []).push(argv[++i]);
-    else out[key] = argv[++i];
+    out[key] = argv[++i];
   }
   out.location ??= process.env.TASKBOARD_LOCATION ?? process.cwd();
   if (out.notesFile !== undefined) {

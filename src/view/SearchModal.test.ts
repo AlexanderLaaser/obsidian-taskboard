@@ -36,16 +36,16 @@ describe("SearchModal", () => {
     expect(modal.limit).toBe(Infinity);
   });
 
-  it("does not search Related while the feature is off", () => {
-    const store = { features: { ...DEFAULT_FEATURES }, all: () => [make("a", { related: ["Client"] })] } as unknown as TaskStore;
+  it("does not search projects while the feature is off", () => {
+    const store = { features: { ...DEFAULT_FEATURES }, all: () => [make("a", { project: "Client" })] } as unknown as TaskStore;
     expect(new SearchModal(app, store).getSuggestions("client")).toHaveLength(1);
     store.features.category = false;
     expect(new SearchModal(app, store).getSuggestions("client")).toEqual([]);
   });
 
-  it("shows status, date, Related and vault below the title, the last two only when enabled", () => {
-    const task = make("Offer", { status: "done", targetDate: "2026-12-24", related: ["Client", "[[Projects/Plan]]"] });
-    expect(details(task, true, true)).toEqual(["Offer", "Done · 24.12.2026 · Client · Plan · work"]);
+  it("shows status, date, project and vault below the title, the last two only when enabled", () => {
+    const task = make("Offer", { status: "done", targetDate: "2026-12-24", project: "[[Projects/Plan]]" });
+    expect(details(task, true, true)).toEqual(["Offer", "Done · 24.12.2026 · Plan · work"]);
     expect(details(task, false, false)).toEqual(["Offer", "Done · 24.12.2026"]);
     expect(details(make("Trip", { targetDate: "2027-01-02", targetEndDate: "2027-01-16" }), true, false)).toEqual(["Trip", "Open · 02.01.2027 → 16.01.2027"]);
     expect(details(make("Plain"), true, false)).toEqual(["Plain", "Open"]);

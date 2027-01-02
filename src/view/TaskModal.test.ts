@@ -37,6 +37,7 @@ const { elements, element, doc, keymap, platform } = vi.hoisted(() => {
     };
     el.getBoundingClientRect = () => ({ left: 0, top: 0, bottom: 0 });
     el.hide = () => {};
+    el.setAttribute = (name: string, value: string) => (el.attr[name] = value);
     el.toggle = (show: boolean) => (el.hidden = !show);
     el.addClass = (cls: string) => el.classes.add(cls);
     el.toggleClass = (cls: string, on: boolean) => (on ? el.classes.add(cls) : el.classes.delete(cls));
@@ -88,8 +89,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(task: { status?: string; notes?: string; targetDate?: string; targetTime?: string; targetEndDate?: string; targetEndTime?: string } | null, features = {}) {
-  const stored = task && { id: "t", title: "T", status: "open", priority: "medium", vault: "V", related: [], targetDate: "", targetTime: "", targetEndDate: "", targetEndTime: "", notes: "Intro", created: "", timeSpent: 0, timerStart: "", ...task };
+function open(task: { status?: string; notes?: string; targetDate?: string; targetTime?: string; targetEndDate?: string; targetEndTime?: string; project?: string } | null, features = {}, init = {}) {
+  const stored = task && { id: "t", title: "T", status: "open", priority: "medium", vault: "V", project: "", targetDate: "", targetTime: "", targetEndDate: "", targetEndTime: "", notes: "Intro", created: "", timeSpent: 0, timerStart: "", ...task };
   const store = {
     get: () => stored ?? undefined,
     update: vi.fn(),
@@ -100,9 +101,9 @@ function open(task: { status?: string; notes?: string; targetDate?: string; targ
     defaultVault: () => "V",
     showVault: () => false,
     all: () => [],
-    related: () => [],
+    projects: () => ["Acme"],
   };
-  const modal = new TaskModal({} as never, store as never, stored ? "t" : null);
+  const modal = new TaskModal({} as never, store as never, stored ? "t" : null, init);
   modal.onOpen();
   const [, , shown, onChange] = vi.mocked(mountNotesEditor).mock.calls[0];
   return { modal, store, shown, onChange };
@@ -645,4 +646,42 @@ it("gives the days their full date as hidden text, not as an aria-label that Obs
   expect(day.attr["aria-label"]).toBeUndefined();
   expect(day.children[0]).toMatchObject({ text: "29", attr: { "aria-hidden": "true" } });
   w.modal.onClose();
+});
+
+const projectField = () => {
+  const input = elements.find((el) => el.attr["aria-label"] === "Set project");
+  return { input, shown: elements.find((el) => el.cls === "tb-project-value") };
+};
+const button = (label: string) => elements.filter((el) => el.attr["aria-label"] === label).at(-1);
+
+it("replaces the project by the typed one, also by text still in the input on close", () => {
+  const { modal, store } = open({ project: "[[Customers/Old|Alias]]" });
+  const { input, shown } = projectField();
+  const name = () => shown.children.map((el: any) => el.children.at(-1)?.text)[0];
+  expect(name()).toBe("Alias");
+  input.value = " New ";
+  input.listeners.change();
+  expect(shown.children).toHaveLength(2); // one name, one remove button
+  expect(name()).toBe("New");
+  input.value = "Last";
+  modal.onClose();
+  expect(store.update.mock.calls).toEqual([["t", { project: "Last" }]]);
+});
+
+it("removes the project with its button", () => {
+  const { modal, store } = open({ project: "Old" });
+  button("Remove Old").listeners.click();
+  expect(projectField().shown.children).toHaveLength(0);
+  modal.onClose();
+  expect(store.update.mock.calls).toEqual([["t", { project: "" }]]);
+});
+
+it("creates a task with the preset project", () => {
+  const { modal, store } = open(null, {}, { project: "[[Client]]" });
+  store.create.mockReturnValue({ id: "new" });
+  const title = elements.find((el) => el.cls === "tb-page-title");
+  title.value = "T";
+  title.listeners.input();
+  modal.onClose();
+  expect(store.create.mock.calls[0][0]).toMatchObject({ title: "T", project: "[[Client]]" });
 });

@@ -1,12 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { addDays, toKey } from "../model/dates";
-  import { buildHome, OVERDUE_LIMIT, type HomeData } from "../model/home";
+  import { buildHome, emptyTexts, OVERDUE_LIMIT, type HomeData } from "../model/home";
+  import { inProjects, type ChosenProjects } from "../model/project";
   import type { TaskStore } from "../store";
   import { dragSource, droppedId, endDrag, startDrag } from "./dnd";
   import HomeTask from "./HomeTask.svelte";
 
-  let { store, onopen, sideOpen = false }: { store: TaskStore; onopen: (id: string) => void; sideOpen?: boolean } = $props();
+  let { store, onopen, sideOpen = false, projects = new Map() }: { store: TaskStore; onopen: (id: string) => void; sideOpen?: boolean; projects?: ChosenProjects } = $props();
 
   const empty: HomeData = { overdue: [], overdueAll: [], today: [], doneToday: [], tomorrow: [], suggestions: [] };
   let home: HomeData = $state(empty);
@@ -14,17 +15,20 @@
   let pendingIds: Set<string> = $state(new Set());
 
   $effect(() => {
+    const chosen = projects;
     const refresh = () => {
       const now = new Date();
       todayKey = toKey(now);
-      home = buildHome(store.all(), todayKey, toKey(addDays(now, 1)));
+      home = buildHome(inProjects(store.all(), chosen), todayKey, toKey(addDays(now, 1)));
       pendingIds = new Set(store.all().filter((t) => store.isPending(t.id)).map((t) => t.id));
     };
     untrack(refresh);
     return store.subscribe(refresh);
   });
 
+  const filtered = $derived(projects.size > 0);
   const total = $derived(home.today.length + home.doneToday.length);
+  const emptyText = $derived(emptyTexts(filtered, total));
   const percent = $derived(total === 0 ? 0 : Math.round((home.doneToday.length / total) * 100));
 
   const tomorrowKey = () => toKey(addDays(new Date(), 1));
@@ -69,7 +73,7 @@
       <HomeTask {task} {store} {onopen} day={todayKey} pending={pendingIds.has(task.id)} postpone={() => moveToTomorrow(task.id)} />
     {:else}
       <div class="tb-home-empty">
-        {total > 0 ? "All done for today. Nice work!" : "Nothing planned for today. Add one with the plus button or pull one from your backlog."}
+        {emptyText.today}
       </div>
     {/each}
   </section>
@@ -85,7 +89,7 @@
     {#each home.doneToday as task (task.id)}
       <HomeTask {task} {store} {onopen} day={todayKey} pending={pendingIds.has(task.id)} />
     {:else}
-      <div class="tb-home-empty">Nothing done yet today.</div>
+      <div class="tb-home-empty">{emptyText.done}</div>
     {/each}
   </section>
   </div>
@@ -134,6 +138,9 @@
         <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} action={{ label: "Today", run: () => moveToToday(task.id) }} postpone={() => moveToTomorrow(task.id)} />
       {/each}
     </section>
+  {/if}
+  {#if filtered && home.overdue.length + home.tomorrow.length + home.suggestions.length === 0}
+    <div class="tb-home-empty">No tasks match the filter.</div>
   {/if}
   </aside>
   {/if}

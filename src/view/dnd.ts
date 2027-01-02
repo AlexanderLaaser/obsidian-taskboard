@@ -1,4 +1,5 @@
 import { toKey } from "../model/dates";
+import type { ChosenProjects } from "../model/project";
 import { isDay } from "../model/range";
 import type { Status } from "../model/task";
 import type { TaskStore } from "../store";
@@ -42,7 +43,11 @@ export interface NewTaskInit {
   targetDate?: string;
   targetTime?: string;
   status?: Status;
+  project?: string;
 }
+
+/** `init` with the project of the filter when exactly one is chosen, so the new task does not vanish from the view. */
+export const withProject = (init: NewTaskInit, chosen: ChosenProjects): NewTaskInit => (chosen.size === 1 ? { ...init, project: [...chosen.values()][0] } : init);
 
 /** What the "New task" button next to the tabs presets: today on Home, nothing elsewhere. */
 export const newTaskInit = (tab: "home" | "plan" | "board"): NewTaskInit => (tab === "home" ? { targetDate: toKey(new Date()) } : {});

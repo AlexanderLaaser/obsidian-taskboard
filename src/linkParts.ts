@@ -1,7 +1,7 @@
 import { Menu, Notice, setIcon, type App } from "obsidian";
 import { formatGerman } from "./model/dates";
 import { formatRange } from "./model/range";
-import { relatedLink } from "./model/related";
+import { projectLink } from "./model/project";
 import { PRIORITY_LABEL, STATUS_LABEL, STATUSES, type Status, type Task } from "./model/task";
 import type { Features } from "./features";
 import type { TaskStore } from "./store";
@@ -36,7 +36,7 @@ export function createCheck(store: TaskStore, id: string, status: Status): HTMLE
 
 /** Key that changes whenever what the label shows changes (used by the editor widget's eq). */
 export const labelKey = (t: Task, f: Features): string =>
-  [t.targetDate, t.targetEndDate, f.targetTime && t.targetTime, f.targetTime && t.targetEndTime, f.priority && t.priority, f.category && JSON.stringify(t.related)].join("|");
+  [t.targetDate, t.targetEndDate, f.targetTime && t.targetTime, f.targetTime && t.targetEndTime, f.priority && t.priority, f.category && t.project].join("|");
 
 /** Date and/or time, with the icon of the Due date property. */
 function dueChip(parent: HTMLElement, text: string, title: string): void {
@@ -45,8 +45,8 @@ function dueChip(parent: HTMLElement, text: string, title: string): void {
   el.createSpan({ text });
 }
 
-/** Opens the note of a Related wikilink. False when it is in another vault: opening it here would create an empty note. */
-export function openRelated(app: App, store: TaskStore, vault: string, target: string, sourcePath: string): boolean {
+/** Opens the note of a project wikilink. False when it is in another vault: opening it here would create an empty note. */
+export function openProject(app: App, store: TaskStore, vault: string, target: string, sourcePath: string): boolean {
   if (vault !== store.defaultVault() && store.vaults().includes(vault)) {
     new Notice(`Taskboard: this note is in vault "${vault}".`);
     return false;
@@ -55,22 +55,23 @@ export function openRelated(app: App, store: TaskStore, vault: string, target: s
   return true;
 }
 
-/** One Related entry; a wikilink is a button that opens the note without triggering what surrounds it. */
-export function createRelatedChip(app: App, store: TaskStore, task: Task, entry: string): HTMLElement {
-  const link = relatedLink(entry);
-  const el: HTMLElement = createEl(link ? "button" : "span", { cls: "tb-tag tb-time tb-cat", title: "Related" });
-  setIcon(el.createSpan(), "tag");
-  el.createSpan({ text: link?.label ?? entry });
+/** "# Name" of the task's project; a wikilink is a button that opens the note without triggering what surrounds it. */
+export function createProjectLabel(app: App, store: TaskStore, task: Task): HTMLElement {
+  const link = projectLink(task.project);
+  const name = link?.label ?? task.project;
+  const el: HTMLElement = createEl(link ? "button" : "span", { cls: "tb-project", title: `Project: ${name}` });
+  setIcon(el.createSpan(), "hash");
+  el.createSpan({ text: name });
   if (!link) return el;
-  el.addClass("tb-related-link");
+  el.addClass("tb-project-link");
   el.setAttribute("type", "button");
   el.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    openRelated(app, store, task.vault, link.target, store.filePath(task.id) ?? "");
+    openProject(app, store, task.vault, link.target, store.filePath(task.id) ?? "");
   });
   el.addEventListener("keydown", (event) => (event.key === "Enter" || event.key === " ") && event.stopPropagation());
-  // Draggable itself and cancelled, so dragging the chip does not drag the card around it.
+  // Draggable itself and cancelled, so dragging the label does not drag the card around it.
   el.draggable = true;
   el.addEventListener("dragstart", (event) => {
     event.preventDefault();
@@ -80,7 +81,7 @@ export function createRelatedChip(app: App, store: TaskStore, task: Task, entry:
 }
 
 /**
- * Small chips for date and time (one chip, when set), priority (one icon per level) and one per Related entry. Fields whose
+ * Small chips for date and time (one chip, when set), priority (one icon per level), and the project. Fields whose
  * feature is switched off in the settings are not shown.
  */
 export function createLabel(app: App, store: TaskStore, task: Task): HTMLElement {
@@ -90,10 +91,7 @@ export function createLabel(app: App, store: TaskStore, task: Task): HTMLElement
   if (task.targetDate) dueChip(wrap, formatRange(task, formatGerman, f.targetTime), time ? "Due date and time" : "Due date");
   else if (time) dueChip(wrap, time, "Time");
   if (f.priority) wrap.createSpan({ cls: "tb-link-chip", text: PRIO_ICON[task.priority], title: `${PRIORITY_LABEL[task.priority]} priority` });
-  // Same look as the chips on the board.
-  for (const entry of f.category ? task.related : []) {
-    wrap.appendChild(createRelatedChip(app, store, task, entry)).addClass("tb-link-cat");
-  }
+  if (f.category && task.project) wrap.appendChild(createProjectLabel(app, store, task));
   // Keep the editor from moving its cursor onto the widget.
   wrap.addEventListener("mousedown", (e) => e.preventDefault());
   return wrap;

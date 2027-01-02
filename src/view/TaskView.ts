@@ -55,6 +55,8 @@ export class TaskView extends ItemView {
         onopen: (id: string) => new TaskModal(this.app, store, id).open(),
         oncreate: (init: NewTaskInit) => new TaskModal(this.app, store, null, init).open(),
         onsearch: () => new SearchModal(this.app, store).open(),
+        favourites: () => this.plugin.settings.favouriteProjects,
+        onfavourite: (key: string) => void this.plugin.toggleFavouriteProject(key),
       },
     });
   }

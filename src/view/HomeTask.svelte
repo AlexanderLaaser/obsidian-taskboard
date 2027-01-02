@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Component, MarkdownRenderer, type App } from "obsidian";
   import { getContext, untrack } from "svelte";
-  import { createRelatedChip } from "../linkParts";
+  import { createProjectLabel } from "../linkParts";
   import { toKey } from "../model/dates";
   import { isOverdue } from "../model/home";
   import { coversDay, timeOn } from "../model/range";
@@ -44,7 +44,7 @@
   const showVault = $derived(store.showVault());
 
   const app = getContext<App>("app");
-  const related = (el: HTMLElement, entry: string) => void el.replaceChildren(createRelatedChip(app, store, task, entry));
+  const project = (el: HTMLElement) => void el.replaceChildren(createProjectLabel(app, store, task));
 
   let editing = $state(false);
   let expanded = $state(false);
@@ -157,7 +157,7 @@
     <div class="tb-ht-meta">
       <StatusPill {task} {store} />
       {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON[task.priority]}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
-      {#each features.category ? task.related : [] as entry, i (i + entry)}<span class="tb-related" use:related={entry}></span>{/each}
+      {#if features.category && task.project}{#key task.project}<span class="tb-project-wrap" use:project></span>{/key}{/if}
       {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>

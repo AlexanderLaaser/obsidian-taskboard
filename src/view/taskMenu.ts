@@ -77,12 +77,10 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
   }
 
   if (store.features.category) {
-    submenu(menu, "Related", "tag", (sub) => {
-      sub.addItem((i) => i.setTitle("None").setChecked(task.related.length === 0).onClick(() => store.update(task.id, { related: [] })));
-      for (const r of store.related(task.vault)) {
-        const on = task.related.includes(r);
-        const related = on ? task.related.filter((x) => x !== r) : [...task.related, r];
-        sub.addItem((i) => i.setTitle(r).setChecked(on).onClick(() => store.update(task.id, { related })));
+    submenu(menu, "Project", "hash", (sub) => {
+      sub.addItem((i) => i.setTitle("None").setChecked(task.project === "").onClick(() => store.update(task.id, { project: "" })));
+      for (const p of store.projects(task.vault)) {
+        sub.addItem((i) => i.setTitle(p).setChecked(task.project === p).onClick(() => store.update(task.id, { project: p })));
       }
     });
   }

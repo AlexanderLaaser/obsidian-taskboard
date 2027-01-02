@@ -1,7 +1,7 @@
 import { App, SuggestModal } from "obsidian";
 import { formatGerman } from "../model/dates";
 import { formatRange } from "../model/range";
-import { relatedLink } from "../model/related";
+import { projectLink } from "../model/project";
 import { searchTasks } from "../model/search";
 import { STATUS_LABEL, type Task } from "../model/task";
 import type { TaskStore } from "../store";
@@ -24,7 +24,7 @@ export class SearchModal extends SuggestModal<Task> {
     const details = [
       STATUS_LABEL[task.status],
       ...(task.targetDate ? [formatRange(task, formatGerman, false)] : []),
-      ...(this.store.features.category ? task.related.map((entry) => relatedLink(entry)?.label ?? entry) : []),
+      ...(this.store.features.category && task.project ? [projectLink(task.project)?.label ?? task.project] : []),
       ...(this.store.showVault() ? [task.vault] : []),
     ];
     el.createDiv({ text: task.title });

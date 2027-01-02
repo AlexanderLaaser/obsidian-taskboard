@@ -1,12 +1,13 @@
 import { AbstractInputSuggest, App, Modal, setIcon } from "obsidian";
-import { openRelated } from "../linkParts";
+import { openProject } from "../linkParts";
 import { addDayEntry } from "../model/dayLog";
 import { parseKey } from "../model/dates";
 import { endOf, formatRange, isDay, type DueRange } from "../model/range";
-import { relatedLink, relatedSuggestions } from "../model/related";
+import { projectLink, projectSuggestions } from "../model/project";
 import { dateKey, elapsedSeconds, formatDuration, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Priority, type Status } from "../model/task";
 import type { TaskPatch, TaskStore } from "../store";
 import { openTaskFile } from "./taskMenu";
+import type { NewTaskInit } from "./dnd";
 import { mountNotesEditor, type NotesEditor } from "./notesEditor";
 import { openWhenPopup, type WhenPopup } from "./whenPopup";
 
@@ -15,7 +16,7 @@ interface Draft {
   status: Status;
   priority: Priority;
   vault: string;
-  related: string[];
+  project: string;
   targetDate: string;
   targetTime: string;
   targetEndDate: string;
@@ -23,8 +24,8 @@ interface Draft {
   notes: string;
 }
 
-/** Obsidian's own suggestion list for the Related input; notes carry a link icon. */
-class RelatedSuggest extends AbstractInputSuggest<string> {
+/** Obsidian's own suggestion list for the Project input; notes carry a link icon. */
+class ProjectSuggest extends AbstractInputSuggest<string> {
   constructor(app: App, input: HTMLInputElement, private find: (query: string) => string[], private pick: (entry: string) => void) {
     super(app, input);
   }
@@ -34,8 +35,8 @@ class RelatedSuggest extends AbstractInputSuggest<string> {
   }
 
   renderSuggestion(entry: string, el: HTMLElement): void {
-    const link = relatedLink(entry);
-    el.addClass("tb-related-suggestion");
+    const link = projectLink(entry);
+    el.addClass("tb-project-suggestion");
     el.createSpan({ text: link ? entry.slice(2, -2) : entry });
     if (link) setIcon(el.createSpan(), "link");
   }
@@ -57,15 +58,15 @@ export class TaskModal extends Modal {
   private editor: NotesEditor | null = null;
   private spentTick: number | null = null;
   private whenPopup: WhenPopup | null = null;
-  /** Takes over text still sitting in the Related input, so closing does not lose it. */
-  private commitRelated: () => void = () => {};
+  /** Takes over text still sitting in the Project input, so closing does not lose it. */
+  private commitProject: () => void = () => {};
 
-  constructor(app: App, private store: TaskStore, private id: string | null, init: { targetDate?: string; status?: Status } = {}) {
+  constructor(app: App, private store: TaskStore, private id: string | null, init: NewTaskInit = {}) {
     super(app);
     const q = id ? store.get(id) : undefined;
     this.draft = q
-      ? { title: q.title, status: q.status, priority: q.priority, vault: q.vault, related: q.related, targetDate: q.targetDate, targetTime: q.targetTime, targetEndDate: q.targetEndDate, targetEndTime: q.targetEndTime, notes: q.notes }
-      : { title: "", status: init.status ?? "open", priority: "medium", vault: store.defaultVault(), related: [], targetDate: init.targetDate ?? "", targetTime: "", targetEndDate: "", targetEndTime: "", notes: "" };
+      ? { title: q.title, status: q.status, priority: q.priority, vault: q.vault, project: q.project, targetDate: q.targetDate, targetTime: q.targetTime, targetEndDate: q.targetEndDate, targetEndTime: q.targetEndTime, notes: q.notes }
+      : { title: "", status: init.status ?? "open", priority: "medium", vault: store.defaultVault(), project: init.project ?? "", targetDate: init.targetDate ?? "", targetTime: "", targetEndDate: "", targetEndTime: "", notes: "" };
   }
 
   onOpen(): void {
@@ -126,58 +127,63 @@ export class TaskModal extends Modal {
       this.set({ priority: priority.value as Priority });
     });
 
-    // Related: works like a list property, chips followed by a text input with suggestions
-    const relatedEl = row("tag", "Related", features.category);
-    relatedEl.addClass("tb-related-field");
-    const chips = relatedEl.createSpan({ cls: "tb-related" });
-    const input = relatedEl.createEl("input", { cls: "tb-field", type: "text", attr: { placeholder: "Add …", "aria-label": "Add related" } });
-    relatedEl.addEventListener("click", (e) => {
-      if (e.target === relatedEl) input.focus();
+    // Project: its name, followed by a text input with suggestions that sets or replaces it
+    const projectEl = row("hash", "Project", features.category);
+    projectEl.addClass("tb-project-field");
+    const shown = projectEl.createSpan({ cls: "tb-project-value" });
+    const input = projectEl.createEl("input", { cls: "tb-field", type: "text", attr: { "aria-label": "Set project" } });
+    projectEl.addEventListener("click", (e) => {
+      if (e.target === projectEl) input.focus();
     });
     const taskFiles = new Set(this.store.all().map((t) => this.store.filePath(t.id)));
     const notes = this.app.vault
       .getMarkdownFiles()
       .filter((f) => !taskFiles.has(f.path))
       .map((f) => this.app.metadataCache.fileToLinktext(f, "", true));
-    const addChip = (entry: string) => {
-      const chip = chips.createSpan({ cls: "tb-tag tb-cat", title: entry });
-      const link = relatedLink(entry);
-      const label = link?.label ?? entry;
+    const showProject = () => {
+      const { project } = this.draft;
+      shown.empty();
+      input.setAttribute("placeholder", project === "" ? "Empty" : "Replace …");
+      if (project === "") return;
+      const link = projectLink(project);
+      const label = link?.label ?? project;
+      const el = shown.createSpan({ cls: "tb-project", title: project });
+      setIcon(el.createSpan(), "hash");
       if (link) {
-        const open = chip.createEl("button", { cls: "tb-related-open", text: label, attr: { type: "button" } });
+        const open = el.createEl("button", { cls: "tb-project-link", text: label, attr: { type: "button" } });
         open.addEventListener("click", () => {
           const path = this.id ? this.store.filePath(this.id) : undefined;
-          if (openRelated(this.app, this.store, this.draft.vault, link.target, path ?? "")) this.close();
+          if (openProject(this.app, this.store, this.draft.vault, link.target, path ?? "")) this.close();
         });
-      } else chip.createSpan({ text: label });
-      const remove = chip.createEl("button", { cls: "tb-related-remove", attr: { type: "button", "aria-label": `Remove ${label}` } });
+      } else el.createSpan({ text: label });
+      const remove = shown.createEl("button", { cls: "clickable-icon tb-prop-clear", attr: { type: "button", "aria-label": `Remove ${label}` } });
       setIcon(remove, "x");
       remove.addEventListener("click", () => {
-        chip.remove();
-        this.set({ related: this.draft.related.filter((r) => r !== entry) });
+        this.set({ project: "" });
+        showProject();
         input.focus();
       });
     };
-    const addRelated = (entry: string) => {
+    const setProject = (project: string) => {
       input.value = "";
-      if (entry === "" || this.draft.related.includes(entry)) return;
-      this.set({ related: [...this.draft.related, entry] });
-      addChip(entry);
+      if (project === "" || project === this.draft.project) return;
+      this.set({ project });
+      showProject();
     };
-    this.commitRelated = () => addRelated(input.value.trim());
-    this.draft.related.forEach(addChip);
-    new RelatedSuggest(
+    this.commitProject = () => setProject(input.value.trim());
+    showProject();
+    new ProjectSuggest(
       this.app,
       input,
-      (query) => relatedSuggestions(query, this.store.related(this.draft.vault), notes, this.draft.vault === this.store.defaultVault(), this.draft.related),
-      addRelated,
+      (query) => projectSuggestions(query, this.store.projects(this.draft.vault), notes, this.draft.vault === this.store.defaultVault(), this.draft.project),
+      setProject,
     );
     // "change" covers leaving the field, Enter the case without an open suggestion list.
-    input.addEventListener("change", () => this.commitRelated());
+    input.addEventListener("change", () => this.commitProject());
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.isComposing) {
         e.preventDefault();
-        this.commitRelated();
+        this.commitProject();
       }
     });
 
@@ -235,10 +241,10 @@ export class TaskModal extends Modal {
     for (const v of vaults) vault.createEl("option", { value: v, text: v });
     vault.value = this.draft.vault;
     vault.addEventListener("change", () => {
-      // Related entries belong to a vault, so a vault change starts with none.
+      // A project belongs to a vault, so a vault change starts with none.
       input.value = "";
-      chips.empty();
-      this.set({ vault: vault.value, related: [] });
+      this.set({ vault: vault.value, project: "" });
+      showProject();
     });
 
     if (existing) {
@@ -295,7 +301,7 @@ export class TaskModal extends Modal {
     this.whenPopup?.close();
     if (this.spentTick !== null) window.clearInterval(this.spentTick);
     this.spentTick = null;
-    this.commitRelated();
+    this.commitProject();
     this.flush();
     this.editor?.destroy();
     this.editor = null;
@@ -304,7 +310,7 @@ export class TaskModal extends Modal {
 
   /** Opens the task's Markdown file as a normal note and closes the dialog. */
   private async openAsNote(): Promise<void> {
-    this.commitRelated();
+    this.commitProject();
     this.flush();
     if (this.id && (await openTaskFile(this.app, this.store, this.id))) this.close();
   }

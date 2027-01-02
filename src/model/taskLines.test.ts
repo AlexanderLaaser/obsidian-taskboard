@@ -11,6 +11,6 @@ describe("taskLines", () => {
   });
 });
 
-it("detects a task line that carries related tokens", () => {
+it("detects a task line that carries project tokens", () => {
   expect(taskLines(['[] A #[[My note]] #"Two words"'])).toEqual([0]);
 });

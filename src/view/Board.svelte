@@ -1,11 +1,12 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { inProjects, type ChosenProjects } from "../model/project";
   import { STATUS_LABEL, type Task } from "../model/task";
   import { COLUMNS, columnPreset, type Column, type TaskStore } from "../store";
   import { droppedId, endDrag, startDrag, type NewTaskInit } from "./dnd";
   import TaskCard from "./TaskCard.svelte";
 
-  let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
+  let { store, onopen, oncreate, projects = new Map() }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void; projects?: ChosenProjects } = $props();
 
   const LABEL: Record<Column, string> = { backlog: "Backlog", ...STATUS_LABEL };
   let columns: Record<Column, Task[]> = $state({ backlog: [], open: [], "in-progress": [], done: [] });
@@ -16,9 +17,10 @@
   let overBelow = $state(false);
 
   $effect(() => {
+    const chosen = projects;
     const refresh = () => {
       const next = {} as Record<Column, Task[]>;
-      for (const c of COLUMNS) next[c] = store.byColumn(c);
+      for (const c of COLUMNS) next[c] = inProjects(store.byColumn(c), chosen);
       columns = next;
       pendingIds = new Set(Object.values(next).flat().filter((q) => store.isPending(q.id)).map((q) => q.id));
     };
@@ -37,9 +39,7 @@
     const id = droppedId(event);
     reset();
     if (id === "" || id === target.id) return;
-    const list = columns[column];
-    const index = list.findIndex((q) => q.id === target.id);
-    store.moveToColumn(id, column, overBelow ? (list[index + 1]?.id ?? null) : target.id);
+    store.moveToColumn(id, column, overBelow ? store.nextInColumn(column, target.id) : target.id);
   }
 
   function dropOnColumn(event: DragEvent, column: Column) {
@@ -94,6 +94,9 @@
             <TaskCard {task} {store} {onopen} showStatus={false} pending={pendingIds.has(task.id)} />
           </li>
         {/each}
+        {#if projects.size > 0 && columns[column].length === 0}
+          <li class="tb-empty">No tasks match the filter.</li>
+        {/if}
       </ul>
     </section>
   {/each}

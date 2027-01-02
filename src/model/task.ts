@@ -22,13 +22,12 @@ export interface Task {
   status: Status;
   priority: Priority;
   vault: string;
-  /** Customers, projects, notes, tags: plain text or `[[wikilinks]]`. */
-  related: string[];
-  /**
-   * The file's own `related` lines (and the `category` line of a task written before Related existed),
-   * written back verbatim until Related is changed.
-   */
-  relatedLines?: string;
+  /** Plain text or a `[[wikilink]]`, empty when the task has none. */
+  project: string;
+  /** The `project` lines of the file, written back verbatim until the project is changed. Missing when it comes from `legacyLines`. */
+  projectLines?: string;
+  /** The `related` / `category` lines of older versions, always written back verbatim. */
+  legacyLines?: string;
   /** YYYY-MM-DD, empty string = backlog */
   targetDate: string;
   /** "HH:MM", or empty when no time is set. */
@@ -56,7 +55,7 @@ export interface Task {
 // ---------- parsing / serializing ----------
 
 const KNOWN_KEYS = new Set([
-  "type", "id", "title", "status", "priority", "vault", "category", "related", "targetDate", "targetTime", "targetEndDate", "targetEndTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
+  "type", "id", "title", "status", "priority", "vault", "project", "category", "related", "targetDate", "targetTime", "targetEndDate", "targetEndTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
 ]);
 
 interface Entry {
@@ -145,6 +144,22 @@ function textOf(entry: Entry, valid: RegExp): string {
   return rest === "" || valid.test(value) ? value : `${entry.value}\n${rest}`.trim();
 }
 
+/** A line without its trailing comment; quoted values and wikilinks are skipped as a whole, so a `#` in them stays. */
+const uncomment = (text: string): string =>
+  text.replace(/(?<=(?:^|[[,]|^\s*-)\s*)(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')|\[\[[^[\]]*\]\]|(?:^|\s+)#.*/g, (m) => (/^\s*#/.test(m) ? "" : m));
+
+/** The project of a hand-written value: the first entry of a list; none for an empty or nested value. */
+function projectOf(entry: Entry): string {
+  const value = uncomment(entry.value);
+  if (/^(?:null|~|\{.*)$/i.test(value)) return "";
+  // A long text that YAML tools fold over several lines; a # in it is text.
+  if (/^[|>][-+\d]*$/.test(value)) return entry.lines.slice(1).map((l) => l.trim()).filter(Boolean).join(" ");
+  return parseList({ ...entry, value, lines: entry.lines.map(uncomment) })[0]?.trim() ?? "";
+}
+
+/** The `project` property of a changed project; it stays when empty, so the older properties do not count again. */
+export const projectLine = (project: string): string => line("project", scalar(project));
+
 const FILE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
 
 /** True when the file's `type` is set to anything but `task`: such a file is not ours and must never be touched. */
@@ -168,7 +183,7 @@ export function parseTask(text: string): Task | null {
     status: "open",
     priority: "medium",
     vault: "",
-    related: [],
+    project: "",
     targetDate: "",
     targetTime: "",
     targetEndDate: "",
@@ -184,9 +199,11 @@ export function parseTask(text: string): Task | null {
     source: "",
   };
 
-  let related: string[] | undefined;
-  let category: string[] | undefined;
-  const relatedLines: string[] = [];
+  let project: string | undefined;
+  let related: string | undefined;
+  let category: string | undefined;
+  const projectLines: string[] = [];
+  const legacyLines: string[] = [];
   for (const entry of splitEntries(m[1])) {
     const value = unquote(entry.value);
     switch (entry.key) {
@@ -195,8 +212,9 @@ export function parseTask(text: string): Task | null {
       case "status": task.status = (STATUSES as readonly string[]).includes(value) ? (value as Status) : "open"; break;
       case "priority": task.priority = (PRIORITIES as readonly string[]).includes(value) ? (value as Priority) : "medium"; break;
       case "vault": task.vault = value; break;
-      case "category": category = parseList(entry); relatedLines.push(...entry.lines); break;
-      case "related": related = parseList(entry); relatedLines.push(...entry.lines); break;
+      case "project": project = projectOf(entry); projectLines.push(...entry.lines); break;
+      case "category": category = projectOf(entry); legacyLines.push(...entry.lines); break;
+      case "related": related = projectOf(entry); legacyLines.push(...entry.lines); break;
       case "targetDate": task.targetDate = value; break;
       case "targetTime": task.targetTime = /^\d{1,2}:\d{2}$/.test(value) ? value.padStart(5, "0") : ""; break;
       case "targetEndDate": task.targetEndDate = textOf(entry, /^\d{4}-\d{2}-\d{2}$/); break;
@@ -213,8 +231,9 @@ export function parseTask(text: string): Task | null {
     }
   }
   if (task.id === "") return null;
-  if (relatedLines.length > 0) task.relatedLines = relatedLines.join("\n");
-  task.related = related ?? category ?? [];
+  if (projectLines.length > 0) task.projectLines = projectLines.join("\n");
+  if (legacyLines.length > 0) task.legacyLines = legacyLines.join("\n");
+  task.project = project ?? related ?? category ?? "";
 
   let body = m[2];
   if (body.startsWith("\r\n")) body = body.slice(2);
@@ -287,7 +306,8 @@ export function serializeTask(q: Task): string {
     line("status", q.status),
     line("priority", q.priority),
     line("vault", scalar(q.vault)),
-    ...(q.relatedLines !== undefined ? [q.relatedLines] : q.related.length === 0 ? [] : ["related:", ...q.related.map((r) => `  - ${scalar(r)}`)]),
+    ...(q.projectLines === undefined ? [] : [q.projectLines]),
+    ...(q.legacyLines === undefined ? [] : [q.legacyLines]),
     line("targetDate", scalar(q.targetDate)),
     // Only written when set, so tasks without a time stay byte-identical. Always quoted: an unquoted
     // 14:30 would be read as a number by YAML 1.1 parsers.
@@ -396,7 +416,7 @@ export interface NewTask {
   title: string;
   vault: string;
   order: number;
-  related?: string[];
+  project?: string;
   status?: Status;
   priority?: Priority;
   targetDate?: string;
@@ -414,7 +434,8 @@ export function createTask(init: NewTask, now: Date = new Date()): Task {
     status: init.status ?? "open",
     priority: init.priority ?? "medium",
     vault: init.vault,
-    related: [...(init.related ?? [])],
+    project: init.project ?? "",
+    ...(init.project ? { projectLines: projectLine(init.project) } : {}),
     targetDate: init.targetDate ?? "",
     targetTime: init.targetTime ?? "",
     targetEndDate: init.targetEndDate ?? "",
