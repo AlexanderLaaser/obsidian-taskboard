@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coversDay, endOf, formatRange, isDay, lastDay, ordered, shiftDay, startOn, timeOn, withEnd, withTimes, type DueRange } from "./range";
+import { coversDay, endOf, formatRange, isDay, lastDay, ordered, resizeTo, shiftDay, startOn, timeOn, withEnd, withTimes, type DueRange } from "./range";
 
 /** "date time > date time" as a range, with - for an empty part. */
 const range = (text: string): DueRange => {
@@ -46,6 +46,41 @@ describe("range", () => {
     expect(startOn(range("2027-01-02 - > 2027-01-05 -"), "2027-03-27")).toEqual({ targetDate: "2027-03-27", targetEndDate: "2027-03-30" });
     expect(startOn(range("2027-01-10 - > 2027-01-05 -"), "2027-01-03")).toEqual({ targetDate: "2027-01-03", targetEndDate: "2026-12-29" });
     expect(startOn(range("2027-01-10 - > soon -"), "2027-01-03")).toEqual({ targetDate: "2027-01-03" });
+  });
+
+  it("moves one edge, stops at the other one and leaves the times alone", () => {
+    const resize = (text: string, edge: "start" | "end", day: string) => {
+      const r = range(text);
+      return { ...r, ...resizeTo(r, edge, day) };
+    };
+    for (const [from, edge, day, to] of [
+      ["2027-01-02 - > - -", "end", "2027-01-04", "2027-01-02 - > 2027-01-04 -"],
+      ["2027-01-02 13:00 > - -", "start", "2026-12-31", "2026-12-31 13:00 > 2027-01-02 -"],
+      ["2027-01-02 13:00 > 2027-01-05 09:00", "end", "2027-01-03", "2027-01-02 13:00 > 2027-01-03 09:00"],
+      ["2027-01-02 13:00 > 2027-01-05 09:00", "start", "2027-01-04", "2027-01-04 13:00 > 2027-01-05 09:00"],
+      // Clamped to one day: the end goes, unless its time is after the start time
+      ["2027-01-02 13:00 > 2027-01-05 09:00", "start", "2027-01-09", "2027-01-05 13:00 > - -"],
+      ["2027-01-02 13:00 > 2027-01-05 09:00", "end", "2026-12-01", "2027-01-02 13:00 > - -"],
+      ["2027-01-02 13:00 > 2027-01-05 15:00", "start", "2027-01-09", "2027-01-05 13:00 > 2027-01-05 15:00"],
+      ["2027-01-02 13:00 > 2027-01-05 15:00", "end", "2026-12-01", "2027-01-02 13:00 > 2027-01-02 15:00"],
+      ["2027-01-02 - > 2027-01-05 -", "end", "2027-01-02", "2027-01-02 - > - -"],
+      // An ignored end is replaced and never counts, nor does its time
+      ["2027-01-10 - > 2027-01-05 09:00", "start", "2027-01-03", "2027-01-03 - > 2027-01-10 -"],
+      ["2027-01-10 13:00 > 2027-01-10 12:00", "start", "2027-01-03", "2027-01-03 13:00 > 2027-01-10 -"],
+      ["2027-01-10 - > soon 09:00", "end", "2027-01-12", "2027-01-10 - > 2027-01-12 -"],
+    ] as const) expect(resize(from, edge, day), `${from} ${edge} ${day}`).toEqual(range(to));
+  });
+
+  it("does not give a task without a start an end", () => {
+    for (const edge of ["start", "end"] as const) expect(resizeTo(range("- - > - -"), edge, "2027-01-02")).toEqual({});
+  });
+
+  it("changes nothing when an edge stays on its day", () => {
+    for (const text of ["2027-01-02 - > - -", "2027-01-02 13:00 > 2027-01-02 15:00", "2027-01-02 - > 2027-01-01 -"]) {
+      expect(resizeTo(range(text), "start", "2027-01-02")).toEqual({});
+      expect(resizeTo(range(text), "end", "2027-01-02")).toEqual({});
+      expect(resizeTo(range(text), "start", "2027-01-08")).toEqual({});
+    }
   });
 
   it("fills in an end time after the start where the day allows it", () => {

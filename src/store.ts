@@ -1,6 +1,6 @@
 import { DEFAULT_FEATURES, type Features } from "./features";
 import { byPriorityOn } from "./model/home";
-import { coversDay, shiftDay, startOn } from "./model/range";
+import { coversDay, shiftDay, startOn, type DueRange } from "./model/range";
 import { createTask, elapsedSeconds, localTimestamp, newId, dateKey, orderBetween, withTitleAlias, STATUSES, type NewTask, type Task, type Status } from "./model/task";
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
 
@@ -170,14 +170,14 @@ export class TaskStore {
     return this.sorted([...this.tasks.values()].filter((q) => columnOf(q) === column));
   }
 
-  /** Tasks whose due date or range covers `key` (YYYY-MM-DD): timed tasks first by time, then high priority first, then the manual order. */
-  forDay(key: string): Task[] {
-    return [...this.tasks.values()].filter((q) => coversDay(q, key)).sort(byPriorityOn(key));
+  /** Tasks whose due date or range covers `key` (YYYY-MM-DD): timed tasks first by time, then high priority first, then the manual order. `preview` replaces dates of one task without saving them. */
+  forDay(key: string, preview?: { id: string } & Partial<DueRange>): Task[] {
+    return [...this.tasks.values()].map((q) => (q.id === preview?.id ? { ...q, ...preview } : q)).filter((q) => coversDay(q, key)).sort(byPriorityOn(key));
   }
 
   /** The tasks of each of the given days that has any. Only these days are looked at, so a range without a sensible end costs nothing. */
-  scheduledByDay(days: string[]): Map<string, Task[]> {
-    return new Map(days.map((day): [string, Task[]] => [day, this.forDay(day)]).filter(([, list]) => list.length > 0));
+  scheduledByDay(days: string[], preview?: { id: string } & Partial<DueRange>): Map<string, Task[]> {
+    return new Map(days.map((day): [string, Task[]] => [day, this.forDay(day, preview)]).filter(([, list]) => list.length > 0));
   }
 
   /** Related values in use, optionally only those of one vault. */

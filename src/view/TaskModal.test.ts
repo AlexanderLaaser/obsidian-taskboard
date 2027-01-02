@@ -184,7 +184,7 @@ function openWhen(task: Due | null, features = { targetTime: true }) {
     store,
     row,
     /** The text of the row, with the non-breaking spaces as normal ones. */
-    text: () => row().children[1].children.map((c: any) => c.text).join("").replaceAll("\u00a0", " "),
+    text: () => all(row().children[1]).map((el) => el.text ?? "").join("").replaceAll("\u00a0", " "),
     clear,
     popup,
     inPopup,
@@ -223,12 +223,12 @@ function openWhen(task: Due | null, features = { targetTime: true }) {
 it("shows the due date as text: a range, Empty, a time without a date, and no end that does not count", () => {
   const text = (task: Due, features?: { targetTime: boolean }) => openWhen(task, features).text();
   const trip = { targetDate: "2027-01-02", targetTime: "13:00", targetEndDate: "2027-01-16", targetEndTime: "13:00" };
-  expect(text(trip)).toBe("2 January 2027 13:00 → 16 January 2027 13:00");
-  expect(text(trip, { targetTime: false })).toBe("2 January 2027 → 16 January 2027");
+  expect(text(trip)).toBe("2 Jan 2027 13:00 → 16 Jan 2027 13:00");
+  expect(text(trip, { targetTime: false })).toBe("2 Jan 2027 → 16 Jan 2027");
   expect(text({})).toBe("Empty");
   expect(text({ targetTime: "14:30" })).toBe("14:30");
-  expect(text({ ...trip, targetEndDate: "2026-12-01" })).toBe("2 January 2027 13:00");
-  expect(text({ ...trip, targetEndDate: "soon" })).toBe("2 January 2027 13:00");
+  expect(text({ ...trip, targetEndDate: "2026-12-01" })).toBe("2 Jan 2027 13:00");
+  expect(text({ ...trip, targetEndDate: "soon" })).toBe("2 Jan 2027 13:00");
 });
 
 it("opens one popup with calendar and time from the row, which is a button (Enter and Space), and focuses the calendar", () => {
@@ -333,6 +333,18 @@ it("sets date and time in the same popup", () => {
   w.modal.onClose();
 });
 
+it("sets one day without time and end when a day is chosen, with both switches off", () => {
+  for (const task of [{}, null]) {
+    const w = openWhen(task as {});
+    w.openPopup();
+    w.pickDay("Thursday 31 December 2026");
+    expect([w.switchOf("End date").checked, w.switchOf("Include time").checked]).toEqual([false, false]);
+    expect(w.text()).toBe("31 Dec 2026");
+    if (task) expect(w.saved()).toEqual({ targetDate: "2026-12-31" });
+    w.modal.onClose();
+  }
+});
+
 it("clears start, end and both times, also in the open popup; typing shows there too", () => {
   const w = openWhen({ targetDate: "2026-12-31", targetTime: "14:37", targetEndDate: "2027-01-02", targetEndTime: "10:00" });
   w.openPopup();
@@ -364,7 +376,7 @@ it("sets the active field with the calendar and the time lists, and marks the ra
   expect(w.inPopup("Monday 4 January 2027, in range")).toBeDefined();
   w.activate("start");
   w.pickDay("Sunday 3 January 2027, in range");
-  expect(w.text()).toBe("3 January 2027 13:00 → 6 January 2027 15:00");
+  expect(w.text()).toBe("3 Jan 2027 13:00 → 6 Jan 2027 15:00");
   w.modal.onClose();
 });
 
@@ -403,11 +415,11 @@ it("swaps a reversed range, and keeps the chosen value active", () => {
   const w = openWhen({ targetDate: "2027-01-02", targetTime: "13:00", targetEndDate: "2027-01-05", targetEndTime: "09:00" });
   w.openPopup();
   w.pickDay("Friday 8 January 2027");
-  expect(w.text()).toBe("5 January 2027 09:00 → 8 January 2027 13:00");
+  expect(w.text()).toBe("5 Jan 2027 09:00 → 8 Jan 2027 13:00");
   expect(w.active()).toBe("end");
   w.pickDay("Tuesday 5 January 2027, start");
   w.pickTime("Hour", "08");
-  expect(w.text()).toBe("5 January 2027 08:00 → 5 January 2027 09:00");
+  expect(w.text()).toBe("5 Jan 2027 08:00 → 5 Jan 2027 09:00");
   w.modal.onClose();
 });
 
@@ -452,16 +464,18 @@ it("leaves the focus alone when a swap comes from the lists or from leaving a fi
   w.inPopup("End date").focus();
   w.type("End date", "2027-01-05");
   w.inPopup("Next month").focus();
-  expect(w.text()).toBe("5 January 2027 10:00 → 11 January 2027 08:00");
+  expect(w.text()).toBe("5 Jan 2027 10:00 → 11 Jan 2027 08:00");
   expect([w.active(), w.focused()]).toEqual(["start", "Next month"]);
   w.modal.onClose();
 });
 
-it("breaks the row only between date and time and before the end", () => {
+it("breaks the row before the end and between date and time first, and keeps the arrow with the end", () => {
   const w = openWhen({ targetDate: "2027-01-02", targetTime: "13:00", targetEndDate: "2027-01-16", targetEndTime: "13:00" });
-  const parts = w.row().children[1].children;
-  expect(parts.map((c: any) => c.text)).toEqual(["2\u00a0January\u00a02027 13:00", " ", "→ 16\u00a0January\u00a02027 13:00"]);
-  expect(parts.map((c: any) => c.cls)).toEqual(["tb-when-moment", undefined, "tb-when-moment"]);
+  const moments = w.row().children[1].children.filter((c: any) => c.cls === "tb-when-moment");
+  expect(moments.map((m: any) => m.children.map((c: any) => [c.cls, c.text]))).toEqual([
+    [["tb-when-moment", "2 Jan 2027"], [undefined, " 13:00"]],
+    [["tb-when-moment", "→\u00a016 Jan 2027"], [undefined, " 13:00"]],
+  ]);
 });
 
 it("checks typed values only when the field is left, and never saves a reversed range", () => {
@@ -470,7 +484,7 @@ it("checks typed values only when the field is left, and never saves a reversed 
   w.openPopup();
   w.type("End date", "2026-12-30");
   expect(w.saved()).toEqual({});
-  expect(w.text()).toBe("2 January 2027 → 5 January 2027");
+  expect(w.text()).toBe("2 Jan 2027 → 5 Jan 2027");
   w.leave("End date");
   expect(w.saved()).toEqual({ targetDate: "2026-12-30", targetEndDate: "2027-01-02" });
   w.type("End date", "");
@@ -559,7 +573,7 @@ it("is keyboard operable: arrows move across months, Escape returns to the row",
   expect(w.focused()).toBe("Friday 1 January 2027");
   w.key(grid, "ArrowUp");
   expect(w.focused()).toBe("Friday 25 December 2026");
-  expect(w.text()).toBe("31 December 2026");
+  expect(w.text()).toBe("31 Dec 2026");
   keymap.scopes.at(-1).keys.Escape();
   expect(doc.activeElement).toBe(w.row());
 });

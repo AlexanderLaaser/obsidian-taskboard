@@ -189,13 +189,16 @@ export class TaskModal extends Modal {
     const whenClear = when.createEl("button", { cls: "clickable-icon tb-prop-clear", attr: { type: "button", "aria-label": "Clear date (back to backlog)" } });
     setIcon(whenClear, "x");
     const showWhen = () => {
-      // Non-breaking spaces keep a date on one line.
-      const text = formatRange(this.draft, (key) => (isDay(key) ? parseKey(key).toLocaleDateString("en-GB", { dateStyle: "long" }).replaceAll(" ", "\u00a0") : key), features.targetTime);
+      const text = formatRange(this.draft, (key) => (isDay(key) ? parseKey(key).toLocaleDateString("en-GB", { dateStyle: "medium" }) : key), features.targetTime);
       whenText.empty();
       // Start and end are a block each, so an end that does not fit begins a new line.
       (text || "Empty").split(/ (?=→)/).forEach((part, i) => {
         if (i > 0) whenText.createSpan({ text: " " });
-        whenText.createSpan({ cls: "tb-when-moment", text: part });
+        // The date is a block too, so its time wraps first; the arrow stays with the day.
+        const [date, time] = part.replace("→ ", "→\u00a0").split(/ (?=\d\d:\d\d$)/);
+        const moment = whenText.createSpan({ cls: "tb-when-moment" });
+        moment.createSpan({ cls: "tb-when-moment", text: date });
+        if (time) moment.createSpan({ text: ` ${time}` });
       });
       whenButton.toggleClass("is-empty", text === "");
       whenClear.toggle(text !== "");

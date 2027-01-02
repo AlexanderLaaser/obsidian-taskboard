@@ -6,12 +6,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { addDays, addMonths, isoWeek, isSameDay, monthGrid, toKey, weekDays } from "../model/dates";
+  import type { Edge } from "../model/range";
   import type { Task } from "../model/task";
   import type { TaskStore } from "../store";
   import Backlog from "./Backlog.svelte";
   import type { NewTaskInit } from "./dnd";
   import { icon } from "./icons";
   import DayCell from "./DayCell.svelte";
+  import { startResize, type Resizing } from "./resize";
 
   let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
 
@@ -23,14 +25,23 @@
   let byDay: Map<string, Task[]> = $state(new Map());
   let pendingIds: Set<string> = $state(new Set());
 
+  let root: HTMLElement;
+  let resizing: Resizing | null = $state(null);
+  let cancelResize = () => {};
+  const onresize = (event: PointerEvent, id: string, edge: Edge) => {
+    if (!resizing) cancelResize = startResize(event, root, store, id, edge, (preview) => (resizing = preview));
+  };
+  $effect(() => () => cancelResize());
+
   const today = new Date();
   const days = $derived(weekDays(anchor));
   const grid = $derived(monthGrid(anchor));
 
   $effect(() => {
     const shown = (mode === "week" ? days : grid.flat()).map(toKey);
+    const preview = resizing ?? undefined;
     const refresh = () => {
-      byDay = store.scheduledByDay(shown);
+      byDay = store.scheduledByDay(shown, preview);
       pendingIds = new Set([...byDay.values()].flat().filter((q) => store.isPending(q.id)).map((q) => q.id));
     };
     untrack(refresh);
@@ -71,7 +82,7 @@
 
   <div class="tb-plan-layout">
     <div class="tb-plan-main">
-      <div class="tb-month" class:is-week={mode === "week"} style="--tb-cols: {prefs.weekends ? 7 : 5}">
+      <div bind:this={root} class="tb-month" class:is-week={mode === "week"} class:is-resizing={resizing !== null} style="--tb-cols: {prefs.weekends ? 7 : 5}">
         <div class="tb-month-head">
           {#each weekdayNames as name (name)}<span>{name}</span>{/each}
         </div>
@@ -85,6 +96,8 @@
                 {onopen}
                 {oncreate}
                 {pendingIds}
+                {onresize}
+                resizing={resizing?.id}
                 today={isSameDay(day, today)}
               />
             {/each}
@@ -100,6 +113,8 @@
                   {onopen}
                   {oncreate}
                   {pendingIds}
+                  {onresize}
+                  resizing={resizing?.id}
                   compact
                   muted={day.getMonth() !== anchor.getMonth()}
                   today={isSameDay(day, today)}

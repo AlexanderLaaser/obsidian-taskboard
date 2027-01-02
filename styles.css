@@ -391,6 +391,11 @@
   font-size: var(--font-ui-small);
 }
 
+/* Narrow dialogs: more room for the values, so a date with its time fits on one line. */
+@media (max-width: 500px) {
+  .tb-prop-label { width: 7.5em; }
+}
+
 .tb-prop-icon {
   display: inline-flex;
 }
@@ -946,6 +951,7 @@
 .tb-day.is-weekend { background: var(--background-secondary); }
 .tb-day.is-today { border-color: var(--interactive-accent); }
 .tb-day.is-over { background: var(--background-modifier-hover); }
+.tb-day.is-resized { background: color-mix(in srgb, var(--interactive-accent) 12%, transparent); }
 
 .tb-day-head {
   display: flex;
@@ -995,6 +1001,44 @@
   font-size: var(--font-ui-small);
 }
 
+/* Handles on the first and last day of a task. `in` lies on the padding of the card, `out` reaches over its edge. */
+.tb-day .tb-dnd { position: relative; }
+.tb-resize {
+  --tb-in: 8px;
+  --tb-out: 0px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--tb-in) + var(--tb-out));
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.tb-resize.is-start { left: calc(-1 * var(--tb-out)); }
+.tb-resize.is-end { right: calc(-1 * var(--tb-out)); }
+/* The visible line, next to the status stripe and not on it. */
+.tb-resize::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 8px);
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--text-muted);
+}
+.tb-resize.is-start::after { right: 1px; }
+.tb-resize.is-end::after { left: 1px; }
+.tb-dnd:hover > .tb-resize,
+.tb-dnd:focus-within > .tb-resize { opacity: 1; }
+.tb-month.is-resizing,
+.tb-month.is-resizing * { cursor: ew-resize; }
+
+@media (hover: none) {
+  .tb-day .tb-resize { --tb-out: 8px; opacity: 0.6; }
+}
+
 /* Narrow panes and phones: stack the days; the plan scrolls instead of fitting the height. */
 @container (max-width: 760px) {
   .tb-week { grid-template-columns: minmax(0, 1fr); height: auto; }
@@ -1005,6 +1049,21 @@
   .tb-month-row { grid-template-columns: minmax(0, 1fr); flex: none; }
   .tb-day.is-muted { display: none; }
   .tb-day-list { gap: var(--size-4-2); }
+  .tb-day .tb-resize { left: 0; right: 0; width: auto; height: calc(var(--tb-in) + var(--tb-out)); cursor: ns-resize; }
+  .tb-resize.is-start { top: calc(-1 * var(--tb-out)); bottom: auto; }
+  .tb-resize.is-end { top: auto; bottom: calc(-1 * var(--tb-out)); }
+  .tb-day .tb-resize::after { left: calc(50% - 12px); width: 24px; height: 2px; }
+  .tb-resize.is-start::after { top: auto; bottom: 1px; }
+  .tb-resize.is-end::after { top: 1px; }
+  .tb-month.is-resizing,
+  .tb-month.is-resizing * { cursor: ns-resize; }
+  /* Room for the handles above the title and below the pill */
+  .tb-day .tb-item.is-compact .tb-body { padding-block: var(--size-4-2); }
+  @media (hover: none) {
+    .tb-day .tb-resize { --tb-in: 12px; --tb-out: 4px; }
+    .tb-day .tb-item .tb-body,
+    .tb-day .tb-item.is-compact .tb-body { padding-block: var(--size-4-3); }
+  }
 }
 
 /* ---------- Home ---------- */

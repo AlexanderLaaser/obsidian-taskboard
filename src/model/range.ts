@@ -47,6 +47,22 @@ export function startOn(r: DueRange, day: string): Partial<DueRange> {
   return { targetDate: day, ...(isDay(r.targetEndDate) ? { targetEndDate: shiftDay(r.targetEndDate, r.targetDate, day) } : {}) };
 }
 
+/** The end of a range that is dragged in the planner. */
+export type Edge = "start" | "end";
+
+/** What changes when one edge is dragged to `day`, at most to the other edge; empty when nothing does. */
+export function resizeTo(r: DueRange, edge: Edge, day: string): Partial<DueRange> {
+  if (!isDay(r.targetDate)) return {}; // e.g. a sync sent the task to the backlog during the drag
+  const last = lastDay(r);
+  const [targetDate, targetEndDate] = edge === "start" ? [day < last ? day : last, last] : [r.targetDate, day > r.targetDate ? day : r.targetDate];
+  if (targetDate === r.targetDate && targetEndDate === last) return {};
+  // The time of an ignored end must not start to count.
+  const targetEndTime = endOf(r) ? r.targetEndTime : "";
+  const sameDayRange = isTime(r.targetTime) && isTime(targetEndTime) && targetEndTime > r.targetTime;
+  if (targetDate === targetEndDate && !sameDayRange) return { targetDate, targetEndDate: "", targetEndTime: "" };
+  return { targetDate, targetEndDate, targetEndTime };
+}
+
 /** Fills in missing times; on a single day the end is an hour after the start (at most 23:59). */
 export function withTimes(r: DueRange): DueRange {
   const targetTime = isTime(r.targetTime) ? r.targetTime : "09:00";

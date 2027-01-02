@@ -6,6 +6,7 @@ import { DEFAULT_FEATURES } from "../features";
 import { createTask, STATUSES } from "../model/task";
 import { TaskStore } from "../store";
 import { dragSource, dropOnDay, newTaskInit, startDrag } from "./dnd";
+import Backlog from "./Backlog.svelte";
 import Board from "./Board.svelte";
 import DayCell from "./DayCell.svelte";
 import Home from "./Home.svelte";
@@ -213,6 +214,23 @@ describe("Tasks over several days", () => {
     for (const from of ["", "today"]) expect(drop(from, "2027-01-04")).toEqual(["2027-01-04", "2027-01-07"]);
   });
 
+  it("have a handle for the start on the first planner day and for the end on the last, and none elsewhere", () => {
+    const handles = (task: typeof trip, d: number, compact: boolean) =>
+      [...html(DayCell, { date: new Date(2026, 11, d), tasks: [task], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact }).matchAll(/class="tb-resize is-(\w+)" aria-hidden="true"/g)].map((m) => m[1]);
+    for (const compact of [false, true]) {
+      expect([30, 31, 33].map((d) => handles(trip, d, compact))).toEqual([["start"], [], ["end"]]);
+      expect(handles({ ...trip, targetEndDate: "" }, 30, compact)).toEqual(["start", "end"]);
+    }
+    const store = { ...storeWith(false), byColumn: () => [trip], backlog: () => [trip], all: () => [trip], isPending: () => false, subscribe: () => () => {} } as unknown as TaskStore;
+    for (const view of [Board, Backlog, Home]) expect(html(view, { store, onopen: () => {}, oncreate: () => {} })).not.toContain("tb-resize");
+    expect(html(TaskCard, { task: trip, store, onopen: () => {} }) + html(HomeTask, { task: trip, store, onopen: () => {} })).not.toContain("tb-resize");
+  });
+
+  it("tint the days they cover while a handle is dragged", () => {
+    const tinted = (resizing?: string) => html(DayCell, { date: new Date(2026, 11, 31), tasks: [trip], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), resizing }).includes("is-resized");
+    expect([tinted(trip.id), tinted("other"), tinted()]).toEqual([true, false, false]);
+  });
+
   it("remember the planner day a drag started on", async () => {
     const { dragSource, endDrag } = await import("./dnd");
     startDrag({} as DragEvent, trip.id, "2026-12-31");
@@ -246,6 +264,12 @@ describe("Planner days", () => {
       expect(body).toMatch(/aria-label="Monday,? 28 December 2026"/);
       expect(body).toContain("tb-day-add");
     }
+  });
+
+  it("have resize handles on the sides, and above and below the card where they are stacked", () => {
+    expect(css.replace(narrow, "")).toMatch(/\.tb-resize \{[^}]*cursor: ew-resize;\s*touch-action: none;/);
+    expect(narrow).toMatch(/\.tb-resize \{[^}]*cursor: ns-resize;/);
+    expect(css.match(/touch-action/g)).toHaveLength(1);
   });
 
   it("swap the row of names for the weekday in the cell in narrow panes", () => {
