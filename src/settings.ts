@@ -16,6 +16,8 @@ export interface TaskSettings {
   otherVaults: string[];
   /** Which optional parts of a task are shown and used. */
   features: Features;
+  /** Projects starred in the project filter, as `projectKey`. */
+  favouriteProjects: string[];
   /** Minutes before a task's due time at which the reminder fires (0 = at the time). */
   reminderLeadMinutes: number;
   /** Turn finished "[] Title" lines in notes into tasks without Enter (e.g. text from a voice tool). */
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: TaskSettings = {
   vaultName: "",
   otherVaults: [],
   features: { ...DEFAULT_FEATURES },
+  favouriteProjects: [],
   reminderLeadMinutes: 15,
   autoConvertTaskLines: true,
   remindedKeys: [],

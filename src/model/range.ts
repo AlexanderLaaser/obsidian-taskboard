@@ -85,6 +85,14 @@ export function timeOn(r: DueRange, day = r.targetDate): string {
   return [day === r.targetDate && r.targetTime, end?.date === day && end.time && `→ ${end.time}`].filter(Boolean).join(" ");
 }
 
+/** Whether the last time shown on `day` is still to come or has passed; empty without a time and on done tasks. */
+export function timeState(r: DueRange & Pick<Task, "status">, now: Date, day = r.targetDate): "" | "ahead" | "past" {
+  const time = timeOn(r, day).slice(-5);
+  if (!isDay(day) || !isTime(time) || r.status === "done") return "";
+  const clock = [now.getHours(), now.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":");
+  return `${day} ${time}` > `${toKey(now)} ${clock}` ? "ahead" : "past";
+}
+
 /** The due date as text, `start → end`; `date` formats a day. */
 export function formatRange(r: DueRange, date: (key: string) => string, withTime: boolean): string {
   const moment = (day: string, time: string) => [day && date(day), withTime && time].filter(Boolean).join(" ");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildHome, byPriority, isOverdue } from "./home";
+import { buildHome, byPriority, emptyTexts, isOverdue } from "./home";
 import { createTask, type Task } from "./task";
 
 const make = (title: string, over: Partial<Task> = {}): Task => ({ ...createTask({ title, vault: "v", order: 1000 }), ...over });
@@ -14,6 +14,13 @@ describe("byPriority", () => {
     ].sort(byPriority);
     expect(list.map((t) => t.title)).toEqual(["14 low", "15 medium", "high untimed", "low untimed"]);
   });
+});
+
+it("blames the filter for an empty Today or Done today only when neither has a matching task", () => {
+  expect(emptyTexts(true, 0)).toEqual({ today: "No tasks match the filter.", done: "No tasks match the filter." });
+  expect(emptyTexts(true, 1)).toEqual({ today: "All done for today. Nice work!", done: "Nothing done yet today." });
+  expect(emptyTexts(false, 1)).toEqual(emptyTexts(true, 1));
+  expect(emptyTexts(false, 0)).toEqual({ today: expect.stringContaining("Nothing planned for today."), done: "Nothing done yet today." });
 });
 
 describe("buildHome", () => {

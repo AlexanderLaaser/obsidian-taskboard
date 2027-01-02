@@ -1,6 +1,6 @@
 import { addDays, toKey } from "./dates";
 import type { Features } from "../features";
-import { relatedToken, WORDS } from "./related";
+import { projectToken, WORDS } from "./project";
 import type { Priority } from "./task";
 
 export interface QuickTask {
@@ -8,7 +8,7 @@ export interface QuickTask {
   targetDate?: string;
   targetTime?: string;
   priority?: Priority;
-  related?: string[];
+  project?: string;
 }
 
 const PRIORITY: Record<string, Priority> = { high: "high", h: "high", medium: "medium", med: "medium", m: "medium", low: "low", l: "low" };
@@ -48,7 +48,7 @@ export function parseTime(text: string): string | undefined {
 }
 
 /**
- * Reads "@date", "@date HH:MM", "%time", "!priority" and "#related" tokens out of a task line. Tokens that are not
+ * Reads "@date", "@date HH:MM", "%time", "!priority" and "#project" tokens out of a task line. Tokens that are not
  * understood, or whose feature is switched off, stay in the title; a missing token leaves its field unset.
  */
 export function parseQuick(text: string, now: Date = new Date(), features?: Pick<Features, "priority" | "category" | "targetTime">): QuickTask {
@@ -66,11 +66,7 @@ export function parseQuick(text: string, now: Date = new Date(), features?: Pick
     if (i === timeAt && on.targetTime && !result.targetTime && /^\d{1,2}:\d{2}$/.test(word)) return !(result.targetTime = parseTime(word));
     if (word[0] === "%" && on.targetTime && value && !result.targetTime) return !(result.targetTime = parseTime(value));
     if (word[0] === "!" && on.priority && value && !result.priority) return !(result.priority = PRIORITY[value.toLowerCase()]);
-    const related = on.category ? relatedToken(word) : undefined;
-    if (related) {
-      result.related = [...new Set([...(result.related ?? []), related])];
-      return false;
-    }
+    if (word[0] === "#" && on.category && !result.project) return !(result.project = projectToken(word));
     return true;
   });
   // A line that is only tokens keeps its text as the title.

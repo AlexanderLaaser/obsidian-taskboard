@@ -1,14 +1,15 @@
 <script lang="ts">
   import { Component, MarkdownRenderer, type App } from "obsidian";
   import { getContext, untrack } from "svelte";
-  import { createRelatedChip } from "../linkParts";
+  import { createProjectLabel } from "../linkParts";
   import { toKey } from "../model/dates";
   import { isOverdue } from "../model/home";
-  import { coversDay, timeOn } from "../model/range";
+  import { coversDay, timeOn, timeState } from "../model/range";
   import { PRIORITY_LABEL, type Task } from "../model/task";
   import type { TaskStore } from "../store";
   import { icon, PRIORITY_ICON } from "./icons";
-  import StatusPill from "./StatusPill.svelte";
+  import { now } from "./clock";
+  import StatusCircle from "./StatusCircle.svelte";
   import Timer from "./Timer.svelte";
   import { mountNotesEditor, type NotesEditor } from "./notesEditor";
   import { showTaskMenu } from "./taskMenu";
@@ -44,7 +45,7 @@
   const showVault = $derived(store.showVault());
 
   const app = getContext<App>("app");
-  const related = (el: HTMLElement, entry: string) => void el.replaceChildren(createRelatedChip(app, store, task, entry));
+  const project = (el: HTMLElement) => void el.replaceChildren(createProjectLabel(app, store, task));
 
   let editing = $state(false);
   let expanded = $state(false);
@@ -145,19 +146,17 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="tb-ht status-{task.status}" class:is-overdue={isOverdue(task, toKey(new Date()))} class:has-actions={!!action || !!postpone} oncontextmenu={(e) => showTaskMenu(task, e)}>
-  {#if features.timeTracking && canTrack}
-    <div class="tb-ht-timer"><Timer {task} {store} /></div>
-  {/if}
+  <StatusCircle {task} {store} />
 
   <div class="tb-ht-main">
     <div class="tb-ht-title" role="button" tabindex="0" onclick={() => onopen(task.id)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen(task.id))}>
-      {#if time}<span class="tb-at">{time}</span>{/if}{task.title}
+      {#if time}<span class="tb-at {timeState(task, $now, day)}">{time} Uhr</span>:{" "}{/if}{task.title}
     </div>
 
     <div class="tb-ht-meta">
-      <StatusPill {task} {store} />
-      {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON[task.priority]}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
-      {#each features.category ? task.related : [] as entry, i (i + entry)}<span class="tb-related" use:related={entry}></span>{/each}
+      {#if features.timeTracking && canTrack}<Timer {task} {store} />{/if}
+      {#if features.priority}<span class="tb-tag tb-time tb-priority priority-{task.priority}" title="Priority"><span use:icon={PRIORITY_ICON}></span>{PRIORITY_LABEL[task.priority]}</span>{/if}
+      {#if features.category && task.project}{#key task.project}<span class="tb-project-wrap" use:project></span>{/key}{/if}
       {#if showVault}<span class="tb-vault tb-time" title="Vault"><span use:icon={"vault"}></span>{task.vault}</span>{/if}
       {#if pending}<span class="tb-tag tb-pending" title="Sits in the outbox and is delivered on the next sync / desktop start">awaiting delivery</span>{/if}
     </div>

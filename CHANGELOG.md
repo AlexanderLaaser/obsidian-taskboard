@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Heads-up (format change):** **Project** replaces Related: a task has at most one, a plain name or a link to a note. It is stored as `project`. Existing files are not migrated: without that property, the first entry of `related` (or the older `category`) is shown as the project. Changing or removing the project writes `project` and leaves the old lines as they are. The setting that switched Related off now switches Project off.
+- A project is shown as a `#` and its name in the accent colour instead of a purple pill. Long names are cut off; the tooltip has the full one.
+- The status pill is gone: a circle in front of each card shows the status. A click ticks the task off, another reopens it; the right-click menu has every status. The circle in front of a task link works the same way.
+- Writing notes in an open task sets it to In Progress.
+- The time on a card is green while it is still to come and red once it has passed (not on done tasks). It reads `14:30 Uhr: Title`.
+- Priority on the cards has a larger, clearer icon: a double arrow in the text colour, the same for every level.
+- Quick add: `#Word`, `#"Two words"` and `#[[Note]]` set the project. Only the first one in a line counts, like with `!priority`.
+- Project filter: a button next to the search limits Home, Planner and Board to one or more projects, with search, favourites and the number of tasks that are not done. New tasks get the project while exactly one is chosen.
+- Claude Code skill: `--project` (once) replaces `--related`; update your copy if you installed it.
 - **Heads-up:** the status On Hold is gone; the statuses are Open, In Progress and Done. Existing On Hold tasks become open on the next load, in all configured vaults: they keep their date and content, and their files move from `On Hold` to `Open`. The empty `On Hold` folder stays; you can delete it.
 - Board: the columns are Backlog, Open, In Progress and Done. Backlog holds the open tasks without a due date, Open those with one. Dropping a task on Backlog clears its date; dropping or creating one in Open plans it for today unless it has a date.
 - Claude Code skill: `on-hold` is no longer a status; update your copy if you installed it.

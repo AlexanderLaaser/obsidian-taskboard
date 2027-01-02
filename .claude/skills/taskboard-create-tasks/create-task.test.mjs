@@ -19,11 +19,11 @@ const read = (p) => readFileSync(p, "utf8");
 describe("create-task.mjs", () => {
   it("writes a task that parses and roundtrips byte for byte", () => {
     const r = root();
-    const p = createTaskFile({ root: r, title: "Write: report #1", status: "in-progress", priority: "high", related: ["Work"], date: "2026-12-02", time: "9:05", notes: "Line 1\n\nLine 2", ownVault: "work" });
+    const p = createTaskFile({ root: r, title: "Write: report #1", status: "in-progress", priority: "high", project: "Work", date: "2026-12-02", time: "9:05", notes: "Line 1\n\nLine 2", ownVault: "work" });
     expect(dirname(p)).toBe(join(r, "Tasks/Items/In Progress"));
     const text = read(p);
     const t = parseTask(text);
-    expect(t).toMatchObject({ title: "Write: report #1", status: "in-progress", priority: "high", vault: "work", related: ["Work"], targetDate: "2026-12-02", targetTime: "09:05", order: 1000, notes: "Line 1\n\nLine 2", tags: [] });
+    expect(t).toMatchObject({ title: "Write: report #1", status: "in-progress", priority: "high", vault: "work", project: "Work", targetDate: "2026-12-02", targetTime: "09:05", order: 1000, notes: "Line 1\n\nLine 2", tags: [] });
     expect(text.startsWith("---\ntype: task\nid: t-")).toBe(true);
     expect(text).not.toContain("tags");
     expect(t.id).toMatch(/^t-\d{8}-[0-9a-f]{4}$/);
@@ -33,13 +33,14 @@ describe("create-task.mjs", () => {
     expect(t.extra).toEqual(createTask({ title: t.title, vault: "work", order: 1000 }).extra);
   });
 
-  it("writes a repeatable --related as a list, unchanged in case", () => {
+  it("writes --project as one property, unchanged in case, and no longer knows --related", () => {
     const script = fileURLToPath(new URL("./create-task.mjs", import.meta.url));
-    const p = execFileSync(process.execPath, [script, "--location", root(), "--title", "Rel", "--related", "customer work", "--related", "[[Plan, B]]"], { encoding: "utf8" }).trim();
+    const p = execFileSync(process.execPath, [script, "--location", root(), "--title", "Rel", "--project", "[[customer Plan, B]]"], { encoding: "utf8" }).trim();
     const text = read(p);
-    expect(parseTask(text).related).toEqual(["customer work", "[[Plan, B]]"]);
-    expect(text).not.toContain("category");
+    expect(text).toContain('\nproject: "[[customer Plan, B]]"\n');
+    expect(parseTask(text).project).toBe("[[customer Plan, B]]");
     expect(serializeTask(parseTask(text))).toBe(text);
+    expect(() => execFileSync(process.execPath, [script, "--title", "Rel", "--related", "x"], { stdio: "pipe" })).toThrow(/unknown argument: --related/);
   });
 
   it("handles minimal tasks, equal titles and appends order", () => {

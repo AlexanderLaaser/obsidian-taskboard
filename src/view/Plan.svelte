@@ -6,6 +6,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { addDays, addMonths, isoWeek, isSameDay, monthGrid, toKey, weekDays } from "../model/dates";
+  import { inProjects, type ChosenProjects } from "../model/project";
   import type { Edge } from "../model/range";
   import type { Task } from "../model/task";
   import type { TaskStore } from "../store";
@@ -15,7 +16,7 @@
   import DayCell from "./DayCell.svelte";
   import { startResize, type Resizing } from "./resize";
 
-  let { store, onopen, oncreate }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void } = $props();
+  let { store, onopen, oncreate, projects = new Map() }: { store: TaskStore; onopen: (id: string) => void; oncreate: (init: NewTaskInit) => void; projects?: ChosenProjects } = $props();
 
   let mode: "week" | "month" = $state("week");
   let anchor = $state(new Date());
@@ -40,8 +41,9 @@
   $effect(() => {
     const shown = (mode === "week" ? days : grid.flat()).map(toKey);
     const preview = resizing ?? undefined;
+    const chosen = projects;
     const refresh = () => {
-      byDay = store.scheduledByDay(shown, preview);
+      byDay = new Map([...store.scheduledByDay(shown, preview)].map(([day, list]) => [day, inProjects(list, chosen)]));
       pendingIds = new Set([...byDay.values()].flat().filter((q) => store.isPending(q.id)).map((q) => q.id));
     };
     untrack(refresh);
@@ -55,6 +57,7 @@
       : anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
   );
   const visible = (list: Date[]) => (prefs.weekends ? list : list.slice(0, 5));
+  const noMatch = $derived(projects.size > 0 && (mode === "week" ? [days] : grid).flatMap(visible).every((d) => !byDay.get(toKey(d))?.length));
   const weekdayNames = $derived(visible(days).map((d) => d.toLocaleDateString("en-GB", { weekday: "short" })));
 
   const shift = (n: number) => (anchor = mode === "month" ? addMonths(anchor, n) : addDays(anchor, 7 * n));
@@ -79,6 +82,8 @@
     <button class="tb-plan-backlog-toggle" class:is-active={prefs.weekends} aria-pressed={prefs.weekends} onclick={() => (prefs.weekends = !prefs.weekends)}><span use:icon={"calendar-days"}></span>Weekends</button>
     <button class="tb-plan-backlog-toggle" class:is-active={showBacklog} aria-pressed={showBacklog} onclick={() => (showBacklog = !showBacklog)}><span use:icon={"inbox"}></span>Backlog</button>
   </div>
+
+  {#if noMatch}<p class="tb-empty tb-plan-empty">No tasks match the filter.</p>{/if}
 
   <div class="tb-plan-layout">
     <div class="tb-plan-main">
@@ -126,7 +131,7 @@
       </div>
     </div>
     {#if showBacklog}
-      <aside class="tb-plan-side"><Backlog {store} {onopen} /></aside>
+      <aside class="tb-plan-side"><Backlog {store} {onopen} {projects} /></aside>
     {/if}
   </div>
 </div>

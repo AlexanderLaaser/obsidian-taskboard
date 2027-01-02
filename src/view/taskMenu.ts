@@ -2,6 +2,7 @@ import { App, Menu, MenuItem, Notice, TFile } from "obsidian";
 import { PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Task } from "../model/task";
 import { addDays, toKey } from "../model/dates";
 import type { TaskStore } from "../store";
+import { PRIORITY_ICON } from "./icons";
 
 /** Opens the task's Markdown file as a normal note. Tasks of another vault have no file here. */
 export async function openTaskFile(app: App, store: TaskStore, id: string): Promise<boolean> {
@@ -69,7 +70,7 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
   });
 
   if (store.features.priority) {
-    submenu(menu, "Priority", "signal", (sub) => {
+    submenu(menu, "Priority", PRIORITY_ICON, (sub) => {
       for (const p of PRIORITIES) {
         sub.addItem((i) => i.setTitle(PRIORITY_LABEL[p]).setChecked(task.priority === p).onClick(() => store.update(task.id, { priority: p })));
       }
@@ -77,12 +78,10 @@ export function showTaskMenu(task: Task, event: MouseEvent): void {
   }
 
   if (store.features.category) {
-    submenu(menu, "Related", "tag", (sub) => {
-      sub.addItem((i) => i.setTitle("None").setChecked(task.related.length === 0).onClick(() => store.update(task.id, { related: [] })));
-      for (const r of store.related(task.vault)) {
-        const on = task.related.includes(r);
-        const related = on ? task.related.filter((x) => x !== r) : [...task.related, r];
-        sub.addItem((i) => i.setTitle(r).setChecked(on).onClick(() => store.update(task.id, { related })));
+    submenu(menu, "Project", "hash", (sub) => {
+      sub.addItem((i) => i.setTitle("None").setChecked(task.project === "").onClick(() => store.update(task.id, { project: "" })));
+      for (const p of store.projects(task.vault)) {
+        sub.addItem((i) => i.setTitle(p).setChecked(task.project === p).onClick(() => store.update(task.id, { project: p })));
       }
     });
   }

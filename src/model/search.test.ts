@@ -3,16 +3,16 @@ import { searchTasks } from "./search";
 import { createTask, type Task } from "./task";
 
 const make = (title: string, over: Partial<Task> = {}): Task => ({ ...createTask({ title, vault: "v", order: 1000 }), updated: "2026-12-01T10:00:00", ...over });
-const titles = (tasks: Task[], query: string, withRelated = true) => searchTasks(tasks, query, withRelated).map((t) => t.title);
+const titles = (tasks: Task[], query: string, withProject = true) => searchTasks(tasks, query, withProject).map((t) => t.title);
 
 describe("searchTasks", () => {
-  it("matches title, Related and notes, ignoring case", () => {
-    const tasks = [make("Write OFFER"), make("a", { related: ["[[Projects/Offer 2026|Big offer]]"] }), make("b", { notes: "see\nthe Offer" }), make("other")];
+  it("matches title, project and notes, ignoring case", () => {
+    const tasks = [make("Write OFFER"), make("a", { project: "[[Projects/Offer 2026|Big offer]]" }), make("b", { notes: "see\nthe Offer" }), make("other")];
     expect(titles(tasks, "oFFer").sort()).toEqual(["Write OFFER", "a", "b"]);
   });
 
   it("needs every word, in any order and across the fields", () => {
-    const tasks = [make("Call Anna", { related: ["Client"], notes: "about the invoice" }), make("Call Ben", { related: ["Client"] })];
+    const tasks = [make("Call Anna", { project: "Client", notes: "about the invoice" }), make("Call Ben", { project: "Client" })];
     expect(titles(tasks, "  invoice client  call ")).toEqual(["Call Anna"]);
     expect(titles(tasks, "call missing")).toEqual([]);
   });
@@ -20,15 +20,15 @@ describe("searchTasks", () => {
   it("ranks title matches first, even done ones, then not-done before done", () => {
     const tasks = [
       make("notes only", { notes: "report" }),
-      make("related only, done", { related: ["Report"], status: "done" }),
+      make("project only, done", { project: "Report", status: "done" }),
       make("Report done", { status: "done" }),
       make("Report open"),
     ];
-    expect(titles(tasks, "report")).toEqual(["Report open", "Report done", "notes only", "related only, done"]);
+    expect(titles(tasks, "report")).toEqual(["Report open", "Report done", "notes only", "project only, done"]);
   });
 
-  it("ignores Related when the feature is off", () => {
-    expect(titles([make("a", { related: ["Client"] })], "client", false)).toEqual([]);
+  it("ignores the project when the feature is off", () => {
+    expect(titles([make("a", { project: "Client" })], "client", false)).toEqual([]);
   });
 
   it("lists all tasks for an empty query, not-done first, latest change first", () => {

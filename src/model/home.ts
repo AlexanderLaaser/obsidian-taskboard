@@ -29,6 +29,15 @@ export const OVERDUE_LIMIT = 3;
 /** The last day has passed and the task is not done. */
 export const isOverdue = (t: DueRange & Pick<Task, "status">, todayKey: string): boolean => t.targetDate !== "" && lastDay(t) < todayKey && t.status !== "done";
 
+/** What Today and Done today say while empty; `total` counts the shown tasks of both. */
+export function emptyTexts(filtered: boolean, total: number): { today: string; done: string } {
+  if (filtered && total === 0) return { today: "No tasks match the filter.", done: "No tasks match the filter." };
+  return {
+    today: total > 0 ? "All done for today. Nice work!" : "Nothing planned for today. Add one with the plus button or pull one from your backlog.",
+    done: "Nothing done yet today.",
+  };
+}
+
 export function buildHome(tasks: Task[], todayKey: string, tomorrowKey: string, suggestionCount = 5): HomeData {
   const open = (t: Task) => t.status !== "done";
   const overdueAll = tasks

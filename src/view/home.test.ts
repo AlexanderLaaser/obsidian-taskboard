@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { render } from "svelte/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCheck, createLabel, labelKey } from "../linkParts";
+import { createCheck, createLabel, createProjectLabel, labelKey } from "../linkParts";
 import { DEFAULT_FEATURES } from "../features";
 import { createTask, STATUSES } from "../model/task";
 import { TaskStore } from "../store";
-import { dragSource, dropOnDay, newTaskInit, startDrag } from "./dnd";
+import { dragSource, dropOnDay, newTaskInit, startDrag, withProject } from "./dnd";
 import Backlog from "./Backlog.svelte";
 import Board from "./Board.svelte";
 import DayCell from "./DayCell.svelte";
@@ -44,15 +44,17 @@ const row = (timeTracking: boolean, status: (typeof STATUSES)[number]) => {
 };
 
 describe("Status control", () => {
-  it("is only the pill on Home, with and without time tracking", () => {
+  it("is one circle in front of the title on Home, with and without time tracking", () => {
     for (const status of STATUSES) {
-      expect(row(false, status).match(/tb-ht-pillwrap/g)).toHaveLength(1);
-      expect(row(false, status)).not.toMatch(/tb-link-check|tb-timer-btn/);
+      const body = row(false, status);
+      expect(body.match(/tb-check/g)).toHaveLength(1);
+      expect(body.indexOf("tb-check")).toBeLessThan(body.indexOf("tb-ht-title"));
+      expect(body).not.toMatch(/<select|tb-timer-btn/);
     }
     expect(row(true, "open")).toContain("tb-timer-btn");
   });
 
-  it("opens a menu with every status from the icon, without the click reaching the row", () => {
+  it("ticks off and reopens on click and offers every status on right-click, without reaching the row", () => {
     const listeners: Record<string, (e: unknown) => void> = {};
     vi.stubGlobal("createSpan", () => ({ dataset: {}, addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] = f), getBoundingClientRect: () => ({ left: 1, bottom: 2 }) }));
     const store = storeWith(false);
@@ -60,7 +62,12 @@ describe("Status control", () => {
     const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
     listeners.click(event);
     expect(event.stopPropagation).toHaveBeenCalled();
-    expect(store.update).not.toHaveBeenCalled();
+    expect(store.update).toHaveBeenCalledWith("id", { status: "done" });
+    createCheck(store, "id", "done");
+    listeners.click(event);
+    expect(store.update).toHaveBeenLastCalledWith("id", { status: "open" });
+    createCheck(store, "id", "open");
+    listeners.contextmenu(event);
     expect(menu.items.map((i) => i.title)).toEqual(["Open", "In Progress", "Done"]);
     menu.items[1].click();
     expect(store.update).toHaveBeenCalledWith("id", { status: "in-progress" });
@@ -118,10 +125,10 @@ describe("New task button", () => {
 });
 
 describe("Search button", () => {
-  it("sits in the shared tab row right before New task", () => {
+  it("sits in the shared tab row right before the filter and New task", () => {
     const body = html(TaskBoard, { store: storeWith(true), onopen: () => {}, oncreate: () => {}, onsearch: () => {} });
     const tabs = body.slice(body.indexOf("<nav"), body.indexOf("</nav>"));
-    expect(tabs).toMatch(/<button class="tb-tabs-search" title="Search tasks" aria-label="Search tasks">.*?<\/button>\s*<button class="tb-tabs-new"/);
+    expect(tabs).toMatch(/<button class="tb-tabs-search" title="Search tasks" aria-label="Search tasks">.*?<\/button>.*?<button class="tb-tabs-filter" title="Filter by project" aria-label="Filter by project".*?<\/button>.*?<button class="tb-tabs-new"/s);
   });
 });
 
@@ -134,33 +141,31 @@ describe("Board", () => {
 });
 
 describe("Planner cards", () => {
-  const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "in-progress" as const, related: ["Customer", "Tag"] };
+  const task = { ...createTask({ title: "t", vault: "v", order: 1 }), status: "in-progress" as const, project: "Customer" };
   const day = (store: TaskStore) => html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store, onopen: () => {}, oncreate: () => {}, pendingIds: new Set() });
 
-  it("have the status pill in the week and in the month", () => {
+  it("have the status circle in the week and in the month", () => {
     for (const compact of [false, true]) {
       const body = html(DayCell, { date: new Date(2026, 11, 30), tasks: [task], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact });
-      expect(body).toContain("tb-ht-pillwrap");
+      expect(body).toContain("tb-check");
       expect(body).not.toContain("tb-status-bar");
     }
   });
 
-  it("show Related only while the feature is on", () => {
-    expect(day(storeWith(false)).match(/class="tb-related"/g)).toHaveLength(2);
+  it("show the project only while the feature is on", () => {
+    expect(day(storeWith(false)).match(/class="tb-project-wrap"/g)).toHaveLength(1);
     const off = { ...storeWith(false), features: { ...DEFAULT_FEATURES, category: false } } as unknown as TaskStore;
-    expect(day(off)).not.toContain("tb-related");
+    expect(day(off)).not.toContain("tb-project-wrap");
   });
 
-  it("show the status as text for screen readers where the control is off (board)", () => {
-    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {}, showStatus: false });
-    expect(card).not.toContain("tb-ht-pillwrap");
-    expect(card).toMatch(/tb-sr-only">, status: In progress</i);
+  it("name the status on the circle, for screen readers too", () => {
+    const card = html(TaskCard, { task, store: storeWith(false), onopen: () => {} });
+    expect(card).toContain('aria-label="Status: In Progress – click to mark as done"');
   });
 
-  it("show the status pill in the backlog, but no vault", () => {
+  it("show the status circle in the backlog, but no vault", () => {
     const card = html(TaskCard, { task, store: { ...storeWith(false), showVault: () => true } as unknown as TaskStore, onopen: () => {} });
-    expect(card).toContain("tb-ht-pillwrap");
-    expect(card).not.toContain("tb-sr-only");
+    expect(card).toContain("tb-check");
     expect(card).not.toContain("tb-vault");
   });
 });
@@ -173,8 +178,12 @@ describe("Tasks over several days", () => {
     const shown = [30, 31, 33].map((d) =>
       time(html(DayCell, { date: new Date(2026, 11, d), tasks: [trip], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set() })),
     );
-    expect(shown).toEqual(["13:00", undefined, "→ 15:00"]);
-    expect(time(html(TaskCard, { task: trip, store: storeWith(false), onopen: () => {} }))).toBe("13:00");
+    expect(shown).toEqual(["13:00 Uhr", undefined, "→ 15:00 Uhr"]);
+    expect(time(html(TaskCard, { task: trip, store: storeWith(false), onopen: () => {} }))).toBe("13:00 Uhr");
+    for (const card of [TaskCard, HomeTask]) {
+      const text = html(card, { task: trip, store: storeWith(false), onopen: () => {} }).replace(/<[^>]*>/g, "");
+      expect(text).toContain("13:00 Uhr: Trip");
+    }
   });
 
   it("can be tracked on every day of the range, and are red only after it", () => {
@@ -276,5 +285,86 @@ describe("Planner days", () => {
     expect(css.replace(narrow, "")).toContain(".tb-day-weekday { display: none; }");
     expect(narrow).toContain(".tb-month-head { display: none; }");
     expect(narrow).toContain(".tb-day-weekday { display: inline; }");
+  });
+});
+
+describe("Project filter", () => {
+  const empty = storeWith(false);
+  const views = { onopen: () => {}, oncreate: () => {} };
+  const projects = new Map([["client", "[[Client]]"]]);
+
+  it("has no button while the Project feature is off", () => {
+    const store = { features: { ...DEFAULT_FEATURES, category: false } } as unknown as TaskStore;
+    expect(html(TaskBoard, { store, ...views, onsearch: () => {} })).not.toContain("tb-tabs-filter");
+  });
+
+  it("says that no tasks match in every empty view", () => {
+    for (const [view, props] of [[Home, { sideOpen: true }], [Plan, {}], [Board, {}], [Backlog, {}]] as const) {
+      expect(html(view, { store: empty, ...views, ...props, projects })).toMatch(/No (backlog )?tasks match the filter/);
+      expect(html(view, { store: empty, ...views, ...props, projects })).not.toMatch(/backlog is empty|Nothing/);
+      expect(html(view, { store: empty, ...views, ...props })).not.toContain("match the filter");
+    }
+  });
+
+  it("presets the project of a new task when exactly one is chosen", () => {
+    const init = { targetDate: "2026-12-30" };
+    expect(withProject(init, projects)).toEqual({ ...init, project: "[[Client]]" });
+    expect(withProject(init, new Map())).toEqual(init);
+    expect(withProject(init, new Map([...projects, ["b", "B"]]))).toEqual(init);
+  });
+});
+
+describe("Project label", () => {
+  const make = (tag: string, o: any = {}): any => ({ tag, ...o, children: [] as any[], listeners: {} as any, addClass() {}, setAttribute() {}, createSpan(c: any) { const el = make("span", c); this.children.push(el); return el; }, addEventListener(n: string, f: unknown) { this.listeners[n] = f; } });
+  const label = (project: string, openLinkText = vi.fn()) => {
+    vi.stubGlobal("createEl", make);
+    const store = { defaultVault: () => "v", vaults: () => ["v"], filePath: () => "t.md" } as unknown as TaskStore;
+    return createProjectLabel({ workspace: { openLinkText } } as never, store, createTask({ title: "t", vault: "v", order: 1, project })) as any;
+  };
+
+  it("is text for a plain name, and a button that opens the note for a link", () => {
+    expect(label("Client")).toMatchObject({ tag: "span", title: "Project: Client" });
+    const openLinkText = vi.fn();
+    const link = label("[[Customers/Client]]", openLinkText);
+    expect(link).toMatchObject({ tag: "button", title: "Project: Client" });
+    expect(link.children[1].text).toBe("Client");
+    const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    link.listeners.click(event);
+    expect(event.stopPropagation).toHaveBeenCalled();
+    expect(openLinkText).toHaveBeenCalledWith("Customers/Client", "t.md", "tab");
+  });
+
+  it("is styled with theme variables only, without fill, border or bold", () => {
+    const css = readFileSync("styles.css", "utf8");
+    const rules = [...css.matchAll(/[^{}]*\.tb-project\b(?!-(?:field|suggestion))[^{}]*\{([^}]*)\}/g)].map((m) => m[1]).join("");
+    expect(rules).toContain("text-overflow: ellipsis");
+    expect(rules).toContain("color: var(--text-accent)");
+    expect(rules).not.toMatch(/hsl|rgb|#[0-9a-f]{3}|bold|font-weight: (?!inherit)|background: (?!none)|border: (?!none)/);
+  });
+
+  it("is readable on red overdue cards, also on hover", () => {
+    const css = readFileSync("styles.css", "utf8");
+    expect(css).toContain("\n.is-overdue .tb-project,\n.tb-board .is-overdue button.tb-project-link { color: var(--text-normal); }");
+    expect(css).toContain(".tb-project .svg-icon { width: 16px; height: 16px; color: var(--text-accent); }");
+    expect(css).toContain("\n.is-overdue .tb-project .svg-icon { color: inherit; }");
+    const reds = [...css.matchAll(/\.is-overdue(?::hover)? \{[^}]*rgba\(var\(--tb-alert\), ([\d.]+)\)/g)].map((m) => Number(m[1]));
+    expect(reds).toHaveLength(2);
+
+    const mix = (a: number[], b: number[], part: number) => a.map((v, i) => v * part + b[i] * (1 - part));
+    const luminance = (c: number[]) => {
+      const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: number[], b: number[]) => {
+      const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    // Obsidian's default colours, light and dark: page, red, text-normal.
+    for (const [page, red, normal] of [
+      [[255, 255, 255], [233, 49, 71], [34, 34, 34]],
+      [[30, 30, 30], [251, 70, 76], [218, 218, 218]],
+    ]) {
+      for (const alpha of reds) expect(contrast(normal, mix(red, page, alpha))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

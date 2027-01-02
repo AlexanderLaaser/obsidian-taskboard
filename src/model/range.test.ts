@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coversDay, endOf, formatRange, isDay, lastDay, ordered, resizeTo, shiftDay, startOn, timeOn, withEnd, withTimes, type DueRange } from "./range";
+import { coversDay, endOf, formatRange, isDay, lastDay, ordered, resizeTo, shiftDay, startOn, timeOn, withEnd, withTimes, type DueRange, timeState } from "./range";
 
 /** "date time > date time" as a range, with - for an empty part. */
 const range = (text: string): DueRange => {
@@ -102,5 +102,30 @@ describe("range", () => {
     expect(formatRange(trip, (d) => d, true)).toBe("2027-01-02 13:00 → 2027-01-04 15:00");
     expect(formatRange(trip, (d) => d, false)).toBe("2027-01-02 → 2027-01-04");
     expect(formatRange(range("- 13:00 > - -"), (d) => d, true)).toBe("13:00");
+  });
+});
+
+describe("timeState", () => {
+  const task = { targetDate: "2026-12-30", targetTime: "13:00", targetEndDate: "", targetEndTime: "", status: "open" as const };
+  const at = (h: number, m: number, day = 30) => new Date(2026, 11, day, h, m);
+
+  it("is ahead before the time, past from then on, on the day of the card", () => {
+    expect(timeState(task, at(12, 59))).toBe("ahead");
+    expect(timeState(task, at(13, 0))).toBe("past");
+    expect(timeState(task, at(23, 0, 29))).toBe("ahead");
+    expect(timeState(task, at(8, 0, 31))).toBe("past");
+  });
+
+  it("follows the end time where it is shown", () => {
+    expect(timeState({ ...task, targetEndDate: "2026-12-30", targetEndTime: "15:00" }, at(14, 0))).toBe("ahead");
+    const days = { ...task, targetEndDate: "2026-12-31", targetEndTime: "09:00" };
+    expect(timeState(days, at(8, 0, 31), "2026-12-31")).toBe("ahead");
+    expect(timeState(days, at(10, 0, 31), "2026-12-31")).toBe("past");
+  });
+
+  it("is empty on done tasks and without a time or date", () => {
+    expect(timeState({ ...task, status: "done" }, at(14, 0))).toBe("");
+    expect(timeState({ ...task, targetTime: "" }, at(14, 0))).toBe("");
+    expect(timeState({ ...task, targetDate: "" }, at(14, 0))).toBe("");
   });
 });

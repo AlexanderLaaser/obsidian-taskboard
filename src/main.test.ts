@@ -67,6 +67,24 @@ describe("Search tasks command", () => {
   });
 });
 
+describe("Favourite projects", () => {
+  it("are saved without telling the views to rebuild", async () => {
+    const plugin = new (TaskPlugin as unknown as new () => TaskPlugin)();
+    const saved: string[][] = [];
+    plugin.loadData = async () => ({ favouriteProjects: ["a"], features: { category: false } });
+    plugin.saveData = async (settings: { favouriteProjects: string[] }) => void saved.push(settings.favouriteProjects);
+    await plugin.onload();
+    const rebuild = vi.fn();
+    plugin.onSettingsChanged(rebuild);
+    await plugin.toggleFavouriteProject("b");
+    await plugin.toggleFavouriteProject("a");
+    expect(saved).toEqual([["a", "b"], ["b"]]);
+    expect(rebuild).not.toHaveBeenCalled();
+    // The Project feature still uses the former key, so a user who switched it off keeps it off.
+    expect(plugin.store.features.category).toBe(false);
+  });
+});
+
 describe("Outbox folder", () => {
   /** A loaded plugin with the real backend and store on an in-memory vault; `files` maps paths to contents. */
   async function setup(otherVaults: string[], files: Record<string, string> = {}, folders: string[] = []) {

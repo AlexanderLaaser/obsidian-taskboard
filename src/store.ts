@@ -1,11 +1,11 @@
 import { DEFAULT_FEATURES, type Features } from "./features";
 import { byPriorityOn } from "./model/home";
 import { coversDay, shiftDay, startOn, type DueRange } from "./model/range";
-import { createTask, elapsedSeconds, localTimestamp, newId, dateKey, orderBetween, withTitleAlias, STATUSES, type NewTask, type Task, type Status } from "./model/task";
+import { createTask, elapsedSeconds, localTimestamp, newId, dateKey, orderBetween, projectLine, withTitleAlias, STATUSES, type NewTask, type Task, type Status } from "./model/task";
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
 
 export type TaskPatch = Partial<
-  Pick<Task, "title" | "status" | "priority" | "vault" | "related" | "targetDate" | "targetTime" | "targetEndDate" | "targetEndTime" | "timeSpent" | "timerStart" | "order" | "notes">
+  Pick<Task, "title" | "status" | "priority" | "vault" | "project" | "targetDate" | "targetTime" | "targetEndDate" | "targetEndTime" | "timeSpent" | "timerStart" | "order" | "notes">
 >;
 
 export type NewTaskInput = Omit<NewTask, "vault" | "order"> & { vault?: string; order?: number };
@@ -180,10 +180,16 @@ export class TaskStore {
     return new Map(days.map((day): [string, Task[]] => [day, this.forDay(day, preview)]).filter(([, list]) => list.length > 0));
   }
 
-  /** Related values in use, optionally only those of one vault. */
-  related(vault?: string): string[] {
+  /** Id of the task behind `id` in a board column, also when a filter hides it; null at the end. */
+  nextInColumn(column: Column, id: string): string | null {
+    const list = this.byColumn(column);
+    return list[list.findIndex((q) => q.id === id) + 1]?.id ?? null;
+  }
+
+  /** Projects in use, optionally only those of one vault. */
+  projects(vault?: string): string[] {
     const set = new Set<string>();
-    for (const q of this.tasks.values()) if (vault === undefined || q.vault === vault) q.related.forEach((r) => set.add(r));
+    for (const q of this.tasks.values()) if (q.project !== "" && (vault === undefined || q.vault === vault)) set.add(q.project);
     return [...set].sort((a, b) => a.localeCompare(b));
   }
 
@@ -212,7 +218,7 @@ export class TaskStore {
     const copy = this.create({
       title: source.title,
       vault: source.vault,
-      related: source.related,
+      project: source.project,
       priority: source.priority,
       status: source.status,
       targetDate: source.targetDate,
@@ -221,7 +227,7 @@ export class TaskStore {
       targetEndTime: source.targetEndTime,
       source: source.source,
     });
-    if (source.notes !== "") this.update(copy.id, { notes: source.notes });
+    if (source.notes !== "") this.update(copy.id, { notes: source.notes, status: source.status });
     return this.tasks.get(copy.id);
   }
 
@@ -231,10 +237,12 @@ export class TaskStore {
     const next: Task = { ...current, ...patch, updated: localTimestamp(new Date()) };
     // Without a start there is no end.
     if (patch.targetDate === "" && current.targetDate !== "") next.targetEndDate = next.targetEndTime = "";
-    // A task that changes vault leaves its old Related entries behind, unless new ones are given.
-    if (patch.vault !== undefined && patch.vault !== current.vault && patch.related === undefined) next.related = [];
-    // Only a changed Related replaces the file's own related / category lines.
-    if (JSON.stringify(next.related) !== JSON.stringify(current.related)) delete next.relatedLines;
+    // A task that changes vault leaves its old project behind, unless a new one is given.
+    if (patch.vault !== undefined && patch.vault !== current.vault && patch.project === undefined) next.project = "";
+    if (next.project !== current.project) next.projectLines = projectLine(next.project);
+    // Writing notes starts an open task, unless the same change chooses a status.
+    const notes = next.notes.trim();
+    if (current.status === "open" && patch.status === undefined && notes !== "" && notes !== current.notes.trim()) next.status = "in-progress";
     next.extra = withTitleAlias(next.extra, next.title, current.title);
     this.tasks.set(id, next);
 

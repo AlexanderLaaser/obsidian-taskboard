@@ -31,7 +31,7 @@ describe("parse/serialize", () => {
       status: "in-progress",
       priority: "high",
       vault: "glueckkanja",
-      related: ["haefele"],
+      project: "haefele",
       targetDate: "2026-12-02",
       order: 2000,
     });
@@ -88,13 +88,13 @@ describe("parse/serialize", () => {
     expect(serializeTask(parseTask(text)!)).toContain('targetEndDate: "- 2027-01-05"');
   });
 
-  it("treats empty targetDate and related as empty values", () => {
+  it("treats empty targetDate and project as empty values", () => {
     const q = createTask({ title: "Backlog item", vault: "privat", order: 1000 });
     const text = serializeTask(q);
     expect(text).toContain("\ntargetDate:\n");
     const back = parseTask(text)!;
     expect(back.targetDate).toBe("");
-    expect(back.related).toEqual([]);
+    expect(back.project).toBe("");
   });
 
   it("falls back to open for invalid status", () => {
@@ -218,47 +218,79 @@ describe("source note link", () => {
   });
 });
 
-describe("related", () => {
+describe("project", () => {
   const withLines = (lines: string) => SAMPLE.replace("category: haefele", lines);
+  const read = (lines: string) => parseTask(withLines(lines))!.project;
 
-  it("writes a YAML list only when there are entries, without a category line", () => {
-    const task = createTask({ title: "x", vault: "v", order: 1, related: ["Client", "[[Note, A]]"] });
-    const text = serializeTask(task);
-    expect(text).toContain('\nrelated:\n  - Client\n  - "[[Note, A]]"\n');
-    expect(parseTask(text)?.related).toEqual(["Client", "[[Note, A]]"]);
-    const empty = serializeTask(createTask({ title: "x", vault: "v", order: 1 }));
-    expect(empty).not.toContain("related");
-    expect(empty).not.toContain("category");
+  it("writes plain text or a quoted wikilink, and no line without a project", () => {
+    const text = (project?: string) => serializeTask(createTask({ title: "x", vault: "v", order: 1, project }));
+    expect(text("Client")).toContain("\nvault: v\nproject: Client\ntargetDate:");
+    expect(text("[[Note, A]]")).toContain('\nproject: "[[Note, A]]"\n');
+    for (const project of ["Client", "[[Note, A]]", "a: b", "12"]) expect(parseTask(text(project))?.project).toBe(project);
+    expect(text()).not.toMatch(/project|related|category/);
   });
 
-  it("reads block lists, inline lists and a single scalar", () => {
-    const read = (lines: string) => parseTask(withLines(lines))!.related;
-    expect(read('related:\n  - a\n  - "[[B, C]]"')).toEqual(["a", "[[B, C]]"]);
-    expect(read(`related: [a, "[[B, C]]", '[[D]]', [[E, F]]]`)).toEqual(["a", "[[B, C]]", "[[D]]", "[[E, F]]"]);
-    expect(read('related: [a, "b, c"]')).toEqual(["a", "b, c"]);
-    expect(read("related: Client")).toEqual(["Client"]);
-    expect(read('related: "[[Note]]"')).toEqual(["[[Note]]"]);
-    expect(read("related: [[Note]]")).toEqual(["[[Note]]"]);
-    expect(read("related: []")).toEqual([]);
-  });
-
-  it("shows an old category and keeps its line byte for byte", () => {
-    for (const lines of ["category: haefele", "category: 'haefele'", "category:"]) {
-      const text = withLines(lines);
-      expect(serializeTask(parseTask(text)!)).toBe(text);
+  it("shows the first related entry, else the category, and keeps those lines byte for byte", () => {
+    const cases: [string, string][] = [
+      ['related:\n  - a\n  - "[[B, C]]"', "a"],
+      [`related: ["[[B, C]]", a]`, "[[B, C]]"],
+      ["related: [[E, F]]", "[[E, F]]"],
+      ["related: Client", "Client"],
+      ["related: []", ""],
+      ["category: 'haefele'", "haefele"],
+      ["category:", ""],
+      ["category: X\nrelated:\n- Y", "Y"],
+    ];
+    for (const [lines, project] of cases) {
+      expect(read(lines)).toBe(project);
+      expect(serializeTask(parseTask(withLines(lines))!)).toBe(withLines(lines));
     }
-    expect(parseTask(withLines("category: 'haefele'"))!.related).toEqual(["haefele"]);
-    expect(parseTask(withLines("category:"))!.related).toEqual([]);
   });
+
+  it.each(["project:", 'project: ""', "project: null", "project: # none", "project: []", "project:\n  name: X"])("counts %j alone, as no project", (line) => {
+    expect(read(`${line}\nrelated:\n  - a\ncategory: b`)).toBe("");
+  });
+
+  it.each([
+    ["project: [[Plan]]", "[[Plan]]"],
+    ["project:\n  - A # first\n  - B", "A"],
+    ["project: [A, B]", "A"],
+    ["project: >-\n  A long\n  name", "A long name"],
+    ["project: 'Client'", "Client"],
+    ['project: "[[Plan]]" # main', "[[Plan]]"],
+    ["project: [[Plan]] # main", "[[Plan]]"],
+    ['related:\n  - "[[X]]" # c', "[[X]]"],
+    ["project: Client # note", "Client"],
+    ["category: Client # it's", "Client"],
+    ["project: # customers\n  # main\n  - A", "A"],
+    ['project: "A # b" # c', "A # b"],
+    ["project: 'It''s # b' # c", "It's # b"],
+    ["project: C#", "C#"],
+    ["related:\n  - C# # c", "C#"],
+    ["project: [A, B] # c", "A"],
+    ['related: ["A # b", C] # c', "A # b"],
+    ["related: [ # c\n  A # d\n  , B]", "A"],
+    ["related: |", ""],
+    ["related: null", ""],
+    ["related: ~ # c", ""],
+    ["category: ~", ""],
+  ])("reads the hand-written %j and writes it back as it is", (lines, project) => {
+    expect(read(lines)).toBe(project);
+    expect(serializeTask(parseTask(withLines(lines))!)).toBe(withLines(lines));
+  });
+});
+
+it("reads tags with a comment as before", () => {
+  expect(parseTask("---\nid: t-1\ntags:\n  - work # c\n---\n")!.tags).toEqual(["work # c"]);
 });
 
 describe("type property", () => {
   const file = (...lines: string[]) => `---\n${lines.join("\n")}\n---\n`;
 
   it("writes type first, the other properties in order, and no tags line without tags", () => {
-    const task = createTask({ title: "x", vault: "v", order: 1, related: ["r"], source: "[[N]]" }, new Date(2026, 11, 1));
+    const task = createTask({ title: "x", vault: "v", order: 1, project: "r", source: "[[N]]" }, new Date(2026, 11, 1));
     const keys = (text: string) => [...text.matchAll(/^(\w+):/gm)].map((m) => m[1]);
-    const order = ["type", "id", "title", "status", "priority", "vault", "related", "targetDate", "order", "created", "updated"];
+    const order = ["type", "id", "title", "status", "priority", "vault", "project", "targetDate", "order", "created", "updated"];
     expect(serializeTask(task).startsWith("---\ntype: task\nid: ")).toBe(true);
     expect(keys(serializeTask(task))).toEqual([...order, "source", "aliases"]);
     expect(keys(serializeTask({ ...task, tags: ["work"], extra: ["owner: a"] }))).toEqual([...order, "tags", "source", "owner"]);
@@ -349,7 +381,7 @@ describe("type property", () => {
     const extra = ["list:\n- a b: c\n- d", "text: |\n  Some words: x\n\n  type: note", 'quoted: "one\n  two words: x"', "last: 1\n# a comment: x"];
     const text = file("type: task", "id: t-1", related, ...extra);
     expect(migrateTask(text)).toBe(text);
-    expect(parseTask(text)).toMatchObject({ relatedLines: related, extra });
+    expect(parseTask(text)).toMatchObject({ legacyLines: related, extra });
     expect(migrateTask(file("id: t-1", "tags: [\ntask,\nwork\n]"))).toBe(file("type: task", "id: t-1", "tags: [\nwork\n]"));
   });
 
