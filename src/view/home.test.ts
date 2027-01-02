@@ -216,7 +216,7 @@ describe("Tasks over several days", () => {
 
   it("have a handle for the start on the first planner day and for the end on the last, and none elsewhere", () => {
     const handles = (task: typeof trip, d: number, compact: boolean) =>
-      [...html(DayCell, { date: new Date(2026, 11, d), tasks: [task], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact }).matchAll(/class="tb-resize is-(\w+)" aria-hidden="true"/g)].map((m) => m[1]);
+      [...html(DayCell, { date: new Date(2026, 11, d), tasks: [task], store: storeWith(false), onopen: () => {}, oncreate: () => {}, pendingIds: new Set(), compact }).matchAll(/class="tb-resize is-(\w+)" aria-hidden="true" data-ignore-swipe="true"/g)].map((m) => m[1]);
     for (const compact of [false, true]) {
       expect([30, 31, 33].map((d) => handles(trip, d, compact))).toEqual([["start"], [], ["end"]]);
       expect(handles({ ...trip, targetEndDate: "" }, 30, compact)).toEqual(["start", "end"]);

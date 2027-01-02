@@ -47,9 +47,11 @@
 
 {#snippet handle(task: Task, edge: Edge)}
   <!-- Hidden from screen readers: the date picker does the same with the keyboard. -->
+  <!-- data-ignore-swipe: on phones, Obsidian would open its sidebar when the handle is dragged sideways. -->
   <div
     class="tb-resize is-{edge}"
     aria-hidden="true"
+    data-ignore-swipe="true"
     onpointerdown={(e) => {
       if (e.button === 0 && !e.ctrlKey) onresize(e, task.id, edge);
     }}
