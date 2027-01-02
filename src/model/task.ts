@@ -33,6 +33,10 @@ export interface Task {
   targetDate: string;
   /** "HH:MM", or empty when no time is set. */
   targetTime: string;
+  /** Last day (YYYY-MM-DD), or empty. Kept as written when invalid or before the start; `endOf` tells what counts. */
+  targetEndDate: string;
+  /** "HH:MM" on the last day, or empty. Kept as written when invalid. */
+  targetEndTime: string;
   /** Tracked working time in seconds, without the currently running stretch. */
   timeSpent: number;
   /** ISO timestamp (UTC) of the running timer's start; empty when no timer runs. */
@@ -52,7 +56,7 @@ export interface Task {
 // ---------- parsing / serializing ----------
 
 const KNOWN_KEYS = new Set([
-  "type", "id", "title", "status", "priority", "vault", "category", "related", "targetDate", "targetTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
+  "type", "id", "title", "status", "priority", "vault", "category", "related", "targetDate", "targetTime", "targetEndDate", "targetEndTime", "timeSpent", "timerStart", "order", "created", "updated", "tags", "source",
 ]);
 
 interface Entry {
@@ -134,6 +138,13 @@ function parseList(entry: Entry): string[] {
   return tags;
 }
 
+/** A plain value; anything nested below it is kept as text, so that saving does not lose it. */
+function textOf(entry: Entry, valid: RegExp): string {
+  const value = unquote(entry.value);
+  const rest = entry.lines.slice(1).join("\n").trim();
+  return rest === "" || valid.test(value) ? value : `${entry.value}\n${rest}`.trim();
+}
+
 const FILE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
 
 /** True when the file's `type` is set to anything but `task`: such a file is not ours and must never be touched. */
@@ -160,6 +171,8 @@ export function parseTask(text: string): Task | null {
     related: [],
     targetDate: "",
     targetTime: "",
+    targetEndDate: "",
+    targetEndTime: "",
     timeSpent: 0,
     timerStart: "",
     order: 0,
@@ -186,6 +199,8 @@ export function parseTask(text: string): Task | null {
       case "related": related = parseList(entry); relatedLines.push(...entry.lines); break;
       case "targetDate": task.targetDate = value; break;
       case "targetTime": task.targetTime = /^\d{1,2}:\d{2}$/.test(value) ? value.padStart(5, "0") : ""; break;
+      case "targetEndDate": task.targetEndDate = textOf(entry, /^\d{4}-\d{2}-\d{2}$/); break;
+      case "targetEndTime": task.targetEndTime = textOf(entry, /^\d{1,2}:\d{2}$/).replace(/^\d:\d{2}$/, "0$&"); break;
       case "timeSpent": task.timeSpent = Number.isFinite(Number(value)) && Number(value) > 0 ? Math.round(Number(value)) : 0; break;
       case "timerStart": task.timerStart = Number.isNaN(Date.parse(value)) ? "" : value; break;
       case "order": task.order = Number.isFinite(Number(value)) ? Number(value) : 0; break;
@@ -277,6 +292,9 @@ export function serializeTask(q: Task): string {
     // Only written when set, so tasks without a time stay byte-identical. Always quoted: an unquoted
     // 14:30 would be read as a number by YAML 1.1 parsers.
     ...(q.targetTime === "" ? [] : [`targetTime: ${JSON.stringify(q.targetTime)}`]),
+    // The end, like the time: only written when set.
+    ...(q.targetEndDate === "" ? [] : [line("targetEndDate", scalar(q.targetEndDate))]),
+    ...(q.targetEndTime === "" ? [] : [`targetEndTime: ${JSON.stringify(q.targetEndTime)}`]),
     // Time tracking: only written when used, so other tasks stay byte-identical.
     ...(q.timeSpent > 0 ? [`timeSpent: ${q.timeSpent}`] : []),
     ...(q.timerStart === "" ? [] : [`timerStart: ${JSON.stringify(q.timerStart)}`]),
@@ -383,6 +401,8 @@ export interface NewTask {
   priority?: Priority;
   targetDate?: string;
   targetTime?: string;
+  targetEndDate?: string;
+  targetEndTime?: string;
   source?: string;
 }
 
@@ -397,6 +417,8 @@ export function createTask(init: NewTask, now: Date = new Date()): Task {
     related: [...(init.related ?? [])],
     targetDate: init.targetDate ?? "",
     targetTime: init.targetTime ?? "",
+    targetEndDate: init.targetEndDate ?? "",
+    targetEndTime: init.targetEndTime ?? "",
     timeSpent: 0,
     timerStart: "",
     order: init.order,

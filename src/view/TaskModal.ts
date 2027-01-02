@@ -1,12 +1,14 @@
-import { AbstractInputSuggest, App, Modal, Platform, setIcon } from "obsidian";
+import { AbstractInputSuggest, App, Modal, setIcon } from "obsidian";
 import { openRelated } from "../linkParts";
 import { addDayEntry } from "../model/dayLog";
+import { parseKey } from "../model/dates";
+import { endOf, formatRange, isDay, type DueRange } from "../model/range";
 import { relatedLink, relatedSuggestions } from "../model/related";
 import { dateKey, elapsedSeconds, formatDuration, PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Priority, type Status } from "../model/task";
 import type { TaskPatch, TaskStore } from "../store";
 import { openTaskFile } from "./taskMenu";
 import { mountNotesEditor, type NotesEditor } from "./notesEditor";
-import { openWhenPopup, type WhenField, type WhenPopup } from "./whenPopup";
+import { openWhenPopup, type WhenPopup } from "./whenPopup";
 
 interface Draft {
   title: string;
@@ -16,6 +18,8 @@ interface Draft {
   related: string[];
   targetDate: string;
   targetTime: string;
+  targetEndDate: string;
+  targetEndTime: string;
   notes: string;
 }
 
@@ -60,8 +64,8 @@ export class TaskModal extends Modal {
     super(app);
     const q = id ? store.get(id) : undefined;
     this.draft = q
-      ? { title: q.title, status: q.status, priority: q.priority, vault: q.vault, related: q.related, targetDate: q.targetDate, targetTime: q.targetTime, notes: q.notes }
-      : { title: "", status: init.status ?? "open", priority: "medium", vault: store.defaultVault(), related: [], targetDate: init.targetDate ?? "", targetTime: "", notes: "" };
+      ? { title: q.title, status: q.status, priority: q.priority, vault: q.vault, related: q.related, targetDate: q.targetDate, targetTime: q.targetTime, targetEndDate: q.targetEndDate, targetEndTime: q.targetEndTime, notes: q.notes }
+      : { title: "", status: init.status ?? "open", priority: "medium", vault: store.defaultVault(), related: [], targetDate: init.targetDate ?? "", targetTime: "", targetEndDate: "", targetEndTime: "", notes: "" };
   }
 
   onOpen(): void {
@@ -177,43 +181,52 @@ export class TaskModal extends Modal {
       }
     });
 
-    // Due date and time share one control; the time stays optional and independent of the date.
+    // Due date: the whole range as text; the popup edits it.
     const when = row("calendar-clock", "Due date").createDiv({ cls: "tb-when" });
-    const whenPart = (type: "date" | "time", key: "targetDate" | "targetTime", label: string, clearLabel: string): WhenField => {
-      const part = when.createDiv({ cls: "tb-when-part" });
-      const input = part.createEl("input", { cls: "tb-field", type, attr: { "aria-label": label, "aria-haspopup": "dialog" } });
-      input.value = this.draft[key];
-      input.readOnly = Platform.isMobile; // there, focusing the input would open the system picker
-      const clear = part.createEl("button", { cls: "clickable-icon tb-prop-clear", attr: { "aria-label": clearLabel } });
-      setIcon(clear, "x");
-      const save = () => {
-        clear.toggle(input.value !== "");
-        this.set({ [key]: input.value });
-        this.whenPopup?.refresh();
-      };
-      clear.toggle(input.value !== "");
-      input.addEventListener("change", save);
-      clear.addEventListener("click", () => {
-        input.value = "";
-        save();
-        input.focus();
+    const whenButton = when.createEl("button", { cls: "tb-when-value", attr: { type: "button", "aria-haspopup": "dialog" } });
+    whenButton.createSpan({ cls: "tb-sr-only", text: "Due date" });
+    const whenText = whenButton.createSpan();
+    const whenClear = when.createEl("button", { cls: "clickable-icon tb-prop-clear", attr: { type: "button", "aria-label": "Clear date (back to backlog)" } });
+    setIcon(whenClear, "x");
+    const showWhen = () => {
+      const text = formatRange(this.draft, (key) => (isDay(key) ? parseKey(key).toLocaleDateString("en-GB", { dateStyle: "medium" }) : key), features.targetTime);
+      whenText.empty();
+      // Start and end are a block each, so an end that does not fit begins a new line.
+      (text || "Empty").split(/ (?=→)/).forEach((part, i) => {
+        if (i > 0) whenText.createSpan({ text: " " });
+        // The date is a block too, so its time wraps first; the arrow stays with the day.
+        const [date, time] = part.replace("→ ", "→\u00a0").split(/ (?=\d\d:\d\d$)/);
+        const moment = whenText.createSpan({ cls: "tb-when-moment" });
+        moment.createSpan({ cls: "tb-when-moment", text: date });
+        if (time) moment.createSpan({ text: ` ${time}` });
       });
-      // preventDefault keeps the browser's own picker closed.
-      const openPopup = (e: Event) => {
-        e.preventDefault();
-        this.whenPopup ??= openWhenPopup(this, when, input, date, time, () => (this.whenPopup = null));
-      };
-      input.addEventListener("click", openPopup);
-      input.addEventListener("keydown", (e) => {
-        // The keys that open the browser's picker
-        if (e.key !== " " && e.key !== "F4" && !(e.altKey && e.key === "ArrowDown")) return;
-        openPopup(e);
-        this.whenPopup?.focus();
-      });
-      return { input, save };
+      whenButton.toggleClass("is-empty", text === "");
+      whenClear.toggle(text !== "");
     };
-    const date = whenPart("date", "targetDate", "Due date", "Clear date (back to backlog)");
-    const time = features.targetTime ? whenPart("time", "targetTime", "Due time", "Clear time") : null;
+    const due = {
+      // A hand-written end that does not count is not shown, and only replaced once the due date is edited.
+      get: (): DueRange => {
+        const { targetDate, targetTime, targetEndDate, targetEndTime } = this.draft;
+        const end = endOf(this.draft);
+        return { targetDate, targetTime, targetEndDate: end ? targetEndDate : "", targetEndTime: end ? (features.targetTime ? end.time : targetEndTime) : "" };
+      },
+      set: (range: DueRange) => {
+        const changed = Object.entries(range).filter(([key, value]) => this.draft[key as keyof DueRange] !== value);
+        if (changed.length > 0) this.set(Object.fromEntries(changed));
+        showWhen();
+      },
+    };
+    showWhen();
+    whenButton.addEventListener("click", () => {
+      this.whenPopup ??= openWhenPopup(this, when, whenButton, due, features.targetTime, () => (this.whenPopup = null));
+      this.whenPopup.focus();
+    });
+    whenClear.addEventListener("click", () => {
+      // A time that is hidden because the feature is off stays in the file.
+      due.set({ targetDate: "", targetTime: features.targetTime ? "" : this.draft.targetTime, targetEndDate: "", targetEndTime: "" });
+      this.whenPopup?.refresh();
+      whenButton.focus();
+    });
 
     // Vault
     const vaults = this.store.vaults();

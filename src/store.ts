@@ -1,10 +1,11 @@
 import { DEFAULT_FEATURES, type Features } from "./features";
-import { byPriority } from "./model/home";
+import { byPriorityOn } from "./model/home";
+import { coversDay, shiftDay, startOn, type DueRange } from "./model/range";
 import { createTask, elapsedSeconds, localTimestamp, newId, dateKey, orderBetween, withTitleAlias, STATUSES, type NewTask, type Task, type Status } from "./model/task";
 import { isOutbox, type Backend, type Source } from "./storage/adapter";
 
 export type TaskPatch = Partial<
-  Pick<Task, "title" | "status" | "priority" | "vault" | "related" | "targetDate" | "targetTime" | "timeSpent" | "timerStart" | "order" | "notes">
+  Pick<Task, "title" | "status" | "priority" | "vault" | "related" | "targetDate" | "targetTime" | "targetEndDate" | "targetEndTime" | "timeSpent" | "timerStart" | "order" | "notes">
 >;
 
 export type NewTaskInput = Omit<NewTask, "vault" | "order"> & { vault?: string; order?: number };
@@ -164,30 +165,19 @@ export class TaskStore {
     return this.sorted([...this.tasks.values()].filter((q) => q.targetDate === ""));
   }
 
-  /** Day lists: timed tasks first by time, then high priority first, then the manual order. */
-  private sortedByPriority(list: Task[]): Task[] {
-    return list.sort(byPriority);
-  }
-
   /** Tasks in the given board column, in order. */
   byColumn(column: Column): Task[] {
     return this.sorted([...this.tasks.values()].filter((q) => columnOf(q) === column));
   }
 
-  /** Tasks planned for `key` (YYYY-MM-DD). */
-  forDay(key: string): Task[] {
-    return this.sortedByPriority([...this.tasks.values()].filter((q) => q.targetDate === key));
+  /** Tasks whose due date or range covers `key` (YYYY-MM-DD): timed tasks first by time, then high priority first, then the manual order. `preview` replaces dates of one task without saving them. */
+  forDay(key: string, preview?: { id: string } & Partial<DueRange>): Task[] {
+    return [...this.tasks.values()].map((q) => (q.id === preview?.id ? { ...q, ...preview } : q)).filter((q) => coversDay(q, key)).sort(byPriorityOn(key));
   }
 
-  /** Tasks planned for any day, grouped by day, each list in order. */
-  scheduledByDay(): Map<string, Task[]> {
-    const byDay = new Map<string, Task[]>();
-    for (const q of this.tasks.values()) {
-      if (q.targetDate === "") continue;
-      byDay.set(q.targetDate, [...(byDay.get(q.targetDate) ?? []), q]);
-    }
-    for (const list of byDay.values()) this.sortedByPriority(list);
-    return byDay;
+  /** The tasks of each of the given days that has any. Only these days are looked at, so a range without a sensible end costs nothing. */
+  scheduledByDay(days: string[], preview?: { id: string } & Partial<DueRange>): Map<string, Task[]> {
+    return new Map(days.map((day): [string, Task[]] => [day, this.forDay(day, preview)]).filter(([, list]) => list.length > 0));
   }
 
   /** Related values in use, optionally only those of one vault. */
@@ -227,6 +217,8 @@ export class TaskStore {
       status: source.status,
       targetDate: source.targetDate,
       targetTime: source.targetTime,
+      targetEndDate: source.targetEndDate,
+      targetEndTime: source.targetEndTime,
       source: source.source,
     });
     if (source.notes !== "") this.update(copy.id, { notes: source.notes });
@@ -237,6 +229,8 @@ export class TaskStore {
     const current = this.tasks.get(id);
     if (!current) return;
     const next: Task = { ...current, ...patch, updated: localTimestamp(new Date()) };
+    // Without a start there is no end.
+    if (patch.targetDate === "" && current.targetDate !== "") next.targetEndDate = next.targetEndTime = "";
     // A task that changes vault leaves its old Related entries behind, unless new ones are given.
     if (patch.vault !== undefined && patch.vault !== current.vault && patch.related === undefined) next.related = [];
     // Only a changed Related replaces the file's own related / category lines.
@@ -313,11 +307,17 @@ export class TaskStore {
     await this.load();
   }
 
-  /** Plans a task for `key`, or sends it back to the backlog when `key` is empty. Goes to the end of that list. */
-  setDay(id: string, key: string): void {
-    if (this.tasks.get(id)?.targetDate === key) return;
+  /**
+   * Plans a task for `key`, or sends it back to the backlog when `key` is empty. Goes to the end of that list.
+   * `key` becomes the first day; with `from` (the day it was dragged from) the task moves by the days in between.
+   */
+  setDay(id: string, key: string, from = ""): void {
+    const task = this.tasks.get(id);
+    if (!task) return;
+    const start = from === "" ? key : shiftDay(task.targetDate, from, key);
+    if (task.targetDate === start) return;
     const list = (key === "" ? this.backlog() : this.forDay(key)).filter((q) => q.id !== id);
-    this.update(id, { targetDate: key, order: orderBetween(list.at(-1)?.order, undefined) });
+    this.update(id, { ...startOn(task, start), order: orderBetween(list.at(-1)?.order, undefined) });
   }
 
   /** Moves a task into a board column (= sets its status, and the date for Backlog and Open) in front of `beforeId`, or to the end when null. */
@@ -325,10 +325,13 @@ export class TaskStore {
     const list = this.byColumn(column).filter((q) => q.id !== id);
     const index = beforeId === null ? list.length : list.findIndex((q) => q.id === beforeId);
     if (index < 0) return;
-    const preset = columnPreset(column);
-    // A date the task already has is kept.
-    if (column === "open" && this.tasks.get(id)?.targetDate) delete preset.targetDate;
-    this.update(id, { ...preset, order: orderBetween(list[index - 1]?.order, list[index]?.order) });
+    const task = this.tasks.get(id);
+    if (!task) return;
+    const { status, targetDate } = columnPreset(column);
+    // Open keeps a date (or range) the task already has; Backlog clears it.
+    const keep = targetDate === undefined || targetDate === task.targetDate || (column === "open" && task.targetDate !== "");
+    const due = keep ? {} : startOn(task, targetDate);
+    this.update(id, { status, ...due, order: orderBetween(list[index - 1]?.order, list[index]?.order) });
   }
 
   /** Moves a task into the backlog in front of `beforeId` (or to the end when null). */

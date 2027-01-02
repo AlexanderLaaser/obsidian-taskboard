@@ -1,5 +1,7 @@
 import { toKey } from "../model/dates";
+import { isDay } from "../model/range";
 import type { Status } from "../model/task";
+import type { TaskStore } from "../store";
 
 /**
  * Drag & drop between the backlog and the day cells.
@@ -21,11 +23,18 @@ export function endDrag(): void {
   draggedFrom = "";
 }
 
-/** Where the current drag started (e.g. a Home section), empty if unknown. */
+/** Where the current drag started (a Home section or a planner day as YYYY-MM-DD), empty if unknown. */
 export const dragSource = () => draggedFrom;
 
 export function droppedId(event: DragEvent): string {
   return event.dataTransfer?.getData("text/plain") || draggedId;
+}
+
+/** From another day the whole range moves along; from anywhere else `key` becomes its first day. */
+export function dropOnDay(event: DragEvent, store: TaskStore, key: string): void {
+  const id = droppedId(event);
+  if (id !== "") store.setDay(id, key, isDay(draggedFrom) ? draggedFrom : "");
+  endDrag();
 }
 
 /** Presets for the "new task" dialog, depending on where its + button was clicked. */

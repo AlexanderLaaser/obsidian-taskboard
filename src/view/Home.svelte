@@ -66,7 +66,7 @@
       <h3>Today ({home.today.length})</h3>
     </div>
     {#each home.today as task (task.id)}
-      <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} postpone={() => moveToTomorrow(task.id)} />
+      <HomeTask {task} {store} {onopen} day={todayKey} pending={pendingIds.has(task.id)} postpone={() => moveToTomorrow(task.id)} />
     {:else}
       <div class="tb-home-empty">
         {total > 0 ? "All done for today. Nice work!" : "Nothing planned for today. Add one with the plus button or pull one from your backlog."}
@@ -83,7 +83,7 @@
       </div>
     </div>
     {#each home.doneToday as task (task.id)}
-      <HomeTask {task} {store} {onopen} pending={pendingIds.has(task.id)} />
+      <HomeTask {task} {store} {onopen} day={todayKey} pending={pendingIds.has(task.id)} />
     {:else}
       <div class="tb-home-empty">Nothing done yet today.</div>
     {/each}
@@ -121,7 +121,7 @@
       {#each home.tomorrow as task (task.id)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div draggable="true" ondragstart={(e) => startDrag(e, task.id, "tomorrow")} ondragend={endDrag}>
-          <HomeTask notes={false} {task} {store} {onopen} pending={pendingIds.has(task.id)} />
+          <HomeTask notes={false} day={tomorrowKey()} {task} {store} {onopen} pending={pendingIds.has(task.id)} />
         </div>
       {/each}
     </section>

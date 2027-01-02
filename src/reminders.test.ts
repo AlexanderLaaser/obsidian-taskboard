@@ -44,4 +44,10 @@ describe("reminderMessage / pruneKeys", () => {
     const keys = [reminderKey(task({ targetDate: "2026-11-28" })), reminderKey(task({ targetDate: "2026-11-30" }))];
     expect(pruneKeys(keys, at("2026-12-01T12:00:00"))).toEqual([keys[1]]);
   });
+
+  it("fires for the start of a range, not for its end", () => {
+    const trip = task({ targetEndDate: "2026-12-03", targetEndTime: "14:30" });
+    expect(dueReminders([trip], at("2026-12-01T14:20:00"), 15, new Set())).toHaveLength(1);
+    expect(dueReminders([trip], at("2026-12-03T14:20:00"), 15, new Set())).toHaveLength(0);
+  });
 });
